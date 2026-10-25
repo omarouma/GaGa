@@ -110,11 +110,22 @@ fun NotificationsSettingsScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val contextForNotifications = LocalContext.current
+    val openNotificationChannel: (String) -> Unit = { channelId ->
+        val action = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+            Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS
+        else
+            Settings.ACTION_APP_NOTIFICATION_SETTINGS
+        val intent = Intent(action).putExtra(Settings.EXTRA_APP_PACKAGE, contextForNotifications.packageName)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            intent.putExtra(Settings.EXTRA_CHANNEL_ID, channelId)
+        }
+        runCatching { contextForNotifications.startActivity(intent) }
+    }
     var selectingPreview by remember { mutableStateOf(false) }
     if (selectingPreview) AlertDialog(onDismissRequest = { selectingPreview = false }, title = { Text("Notification previews") }, text = { Column { app.gagachat.core.data.preferences.NotificationPreview.entries.forEach { value -> TextButton(onClick = { viewModel.setPreview(value); selectingPreview = false }) { Text(value.label) } } } }, confirmButton = {})
     GagaScaffold(title = "Notifications", onBack = onBack) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())) {
-            GagaSettingsRow(title = "Android notification settings", subtitle = "Manage message, group and call channels", onClick = { contextForNotifications.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, contextForNotifications.packageName)) })
+            GagaSettingsRow(title = "Android notification settings", subtitle = "Manage permission, sound and vibration per channel", onClick = { runCatching { contextForNotifications.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, contextForNotifications.packageName)) } })
             GagaSettingsRow(title = "Notification previews", subtitle = state.preview.label + " • this device", onClick = { selectingPreview = true })
             GagaDivider()
             GagaSettingsRow(
@@ -141,6 +152,23 @@ fun NotificationsSettingsScreen(
             )
             GagaDivider()
             GagaSettingsRow(
+                title = "Preview message sound",
+                subtitle = "Hear the system message tone · respects Silent and Do Not Disturb",
+                leadingIcon = Icons.Filled.NotificationsActive,
+                onClick = viewModel::previewMessageSound,
+            )
+            GagaSettingsRow(
+                title = "Direct-message channel",
+                subtitle = "Choose notification tone, vibration and priority in Android",
+                onClick = { openNotificationChannel("gaga_messages") },
+            )
+            GagaSettingsRow(
+                title = "Group-message channel",
+                subtitle = "Set a different group sound in Android",
+                onClick = { openNotificationChannel("gaga_group_messages") },
+            )
+            GagaDivider()
+            GagaSettingsRow(
                 title = "Call sounds",
                 subtitle = "Ringtone for incoming calls and ringback for outgoing",
                 leadingIcon = Icons.Filled.Call,
@@ -164,6 +192,23 @@ fun NotificationsSettingsScreen(
                 },
             )
             GagaDivider()
+            GagaSettingsRow(
+                title = "Incoming-call ringtone",
+                subtitle = "Manage the call alert channel and Android sound preferences",
+                leadingIcon = Icons.Filled.Call,
+                onClick = { openNotificationChannel("gaga_calls") },
+            )
+            GagaSettingsRow(
+                title = "Missed-call alerts",
+                subtitle = "Choose whether missed calls make a sound",
+                onClick = { openNotificationChannel("gaga_missed_calls") },
+            )
+            Text(
+                text = "Android controls background notification-channel sounds. GaGa's call ringtone and outgoing ringback use separate in-app audio; call sound and vibration switches apply to those tones.",
+                modifier = Modifier.padding(horizontal = GagaDimens.space16, vertical = GagaDimens.space8),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
