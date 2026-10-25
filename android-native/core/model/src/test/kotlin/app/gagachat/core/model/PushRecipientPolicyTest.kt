@@ -34,6 +34,22 @@ class PushRecipientPolicyTest {
         assertFalse(PushRecipientPolicy.canDisplay("", mapOf("type" to "security")))
     }
 
+    @Test fun sensitiveSecurityAndUnknownPushesMustNameTheSignedInAccount() {
+        assertFalse(PushRecipientPolicy.canDisplay(me, mapOf("type" to "security")))
+        assertFalse(PushRecipientPolicy.canDisplay(me, mapOf("type" to "security", "recipient_user_id" to other)))
+        assertTrue(PushRecipientPolicy.canDisplay(me, mapOf("type" to "security", "recipient_user_id" to me)))
+        assertFalse(PushRecipientPolicy.canDisplay(me, mapOf("type" to "task_reminder", "chat_id" to "some-chat")))
+        assertFalse(PushRecipientPolicy.canDisplay(me, mapOf("type" to "message", "chat_id" to "some-chat")))
+        assertTrue(PushRecipientPolicy.canDisplay(me, mapOf("type" to "task_reminder", "recipient_id" to me)))
+        assertFalse(PushRecipientPolicy.canDisplay(me, mapOf("chat_id" to "some-chat")))
+    }
+
+    @Test fun allPresentClaimsMustMatchEvenForNonPersonalUpdate() {
+        assertFalse(PushRecipientPolicy.canDisplay(me, mapOf("type" to "app_update", "user_id" to other)))
+        assertFalse(PushRecipientPolicy.canDisplay(me, mapOf("type" to "app_update", "user_id" to me, "recipient_user_id" to other)))
+        assertTrue(PushRecipientPolicy.canDisplay(me, mapOf("type" to "app_update", "user_id" to me)))
+    }
+
     @Test fun nonPersonalUpdateCanStillUseTheVerifiedReleaseFeed() {
         assertTrue(PushRecipientPolicy.canDisplay(me, mapOf("type" to "app_update")))
     }
