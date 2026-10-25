@@ -34,6 +34,8 @@ interface AuthRepository {
     suspend fun validateAndRefresh(): AppResult<Unit>
 
     suspend fun signIn(email: String?, phone: String?, password: String): AppResult<AuthSession>
+    /** Native Google Credential Manager token exchanged by Supabase Auth. */
+    suspend fun signInWithGoogle(idToken: String, nonce: String): AppResult<AuthSession>
     suspend fun signUp(
         email: String?,
         phone: String?,
@@ -135,6 +137,18 @@ class DefaultAuthRepository @Inject constructor(
         // Password login ⇒ an existing account. Profile setup must NOT run again.
         runAuth(newAccount = false) { authApi.signInWithPassword(email, phone, password).toSession() }
     }
+
+    /**
+     * Don't infer new-account status from an OAuth login: GoTrue can automatically
+     * link a verified Google email to a pre-existing Supabase identity. Let the
+     * onboarding gate inspect the persisted GaGa profile for this user ID.
+     */
+    override suspend fun signInWithGoogle(idToken: String, nonce: String): AppResult<AuthSession> =
+        withContext(dispatchers.io) {
+            runAuth(newAccount = null) {
+                authApi.signInWithGoogleIdToken(idToken, nonce).toSession()
+            }
+        }
 
     override suspend fun signUp(
         email: String?,
