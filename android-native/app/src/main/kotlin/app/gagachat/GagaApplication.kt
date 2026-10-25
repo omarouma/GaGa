@@ -156,7 +156,7 @@ class GagaApplication : Application(), Configuration.Provider, ImageLoaderFactor
     private fun publishPresence(isOnline: Boolean) {
         val userId = authRepository.sessionFlow.value?.userId ?: return
         // Privacy: when the user hides last seen we never advertise "online".
-        val online = isOnline && shareLastSeen
+        val online = presenceAllowed(isOnline, shareLastSeen)
         applicationScope.launch { userRepository.updatePresence(userId, online) }
     }
 
@@ -194,3 +194,7 @@ class GagaApplication : Application(), Configuration.Provider, ImageLoaderFactor
         val USER_AGENT = "GaGaChat/${BuildConfig.VERSION_NAME} (Android)"
     }
 }
+
+/** A locked-down app must never advertise online while visibility is disabled. */
+internal fun presenceAllowed(requestedOnline: Boolean, shareLastSeen: Boolean): Boolean =
+    requestedOnline && shareLastSeen
