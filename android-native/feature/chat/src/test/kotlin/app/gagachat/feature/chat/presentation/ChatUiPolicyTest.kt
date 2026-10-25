@@ -88,6 +88,27 @@ class ChatUiPolicyTest {
         assertTrue(endsRun(theirs, mine, window))
     }
 
+    @Test fun recentLocationFixIsShareable() {
+        val now = 1_800_000_000_000L
+        assertTrue(isUsableSharedLocationFix(23.87, 90.38, now - 3_000, now))
+        assertTrue(isUsableSharedLocationFix(23.87, 90.38, now - MAX_SHARE_LOCATION_FIX_AGE_MS, now))
+    }
+
+    @Test fun staleOrFutureLocationFixIsRejected() {
+        val now = 1_800_000_000_000L
+        assertFalse(isUsableSharedLocationFix(23.87, 90.38, now - MAX_SHARE_LOCATION_FIX_AGE_MS - 1, now))
+        assertFalse(isUsableSharedLocationFix(23.87, 90.38, now + 31_000, now))
+        assertFalse(isUsableSharedLocationFix(23.87, 90.38, 0L, now))
+    }
+
+    @Test fun invalidCoordinatesAreNeverShared() {
+        val now = 1_800_000_000_000L
+        assertFalse(isUsableSharedLocationFix(Double.NaN, 90.38, now, now))
+        assertFalse(isUsableSharedLocationFix(90.0, 90.38, now, now))
+        assertFalse(isUsableSharedLocationFix(23.87, Double.POSITIVE_INFINITY, now, now))
+        assertFalse(isUsableSharedLocationFix(23.87, 180.1, now, now))
+    }
+
     @Test fun forwardingDoesNotSilentlyDiscardMultiSelection() {
         assertFalse(canForwardSelection(0))
         assertTrue(canForwardSelection(1))
