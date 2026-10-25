@@ -69,6 +69,28 @@ class LoginViewModel @Inject constructor(
         }
     }
 
+    /** Server validates Google ID token and links only permitted Supabase identities. */
+    fun signInWithGoogle(idToken: String, nonce: String) {
+        if (_state.value.isSubmitting || _state.value.isAuthenticated) return
+        _state.update { it.copy(isSubmitting = true, errorMessage = null) }
+        viewModelScope.launch {
+            val result = authRepository.signInWithGoogle(idToken, nonce)
+            when (result) {
+                is AppResult.Success ->
+                    _state.update { it.copy(isSubmitting = false, isAuthenticated = true) }
+                is AppResult.Failure ->
+                    _state.update { it.copy(isSubmitting = false, errorMessage = result.error.toUserMessage()) }
+                AppResult.Loading -> _state.update { it.copy(isSubmitting = false) }
+            }
+        }
+    }
+
+    fun googleCredentialUnavailable() {
+        _state.update {
+            it.copy(errorMessage = "Google sign-in is unavailable. Use email or try again later.")
+        }
+    }
+
     fun requestRecovery(email: String) {
         val invalid = validateIdentifier(email)
         if (invalid != null) { _state.update { it.copy(recoveryNotice = invalid) }; return }
