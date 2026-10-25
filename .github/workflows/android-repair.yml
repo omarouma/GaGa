@@ -180,7 +180,7 @@ jobs:
             android-native/docs/PEOPLE_SYNC_NOTIFICATIONS_2.7.3.md
       - name: Compile release and test messaging and call contracts
         working-directory: android-native
-        run: gradle --no-daemon --no-build-cache --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx3072m -XX:MaxMetaspaceSize=2048m -Dfile.encoding=UTF-8' -Pksp.incremental=false :feature:dailylife:compileReleaseKotlin :feature:dailylife:testReleaseUnitTest :feature:profile:testReleaseUnitTest :feature:settings:compileReleaseKotlin :app:assembleRelease :app:bundleRelease :app:testReleaseUnitTest :core:model:test :core:ui:testReleaseUnitTest :core:data:testReleaseUnitTest :core:network:testReleaseUnitTest :feature:chat:testReleaseUnitTest :feature:home:testReleaseUnitTest :feature:qr:testReleaseUnitTest :feature:calls:testReleaseUnitTest :feature:wallet:testReleaseUnitTest
+        run: gradle --no-daemon --no-build-cache --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx3072m -XX:MaxMetaspaceSize=2048m -Dfile.encoding=UTF-8' -Pksp.incremental=false :feature:dailylife:compileReleaseKotlin :feature:dailylife:testReleaseUnitTest :feature:profile:testReleaseUnitTest :feature:settings:compileReleaseKotlin :app:assembleRelease :app:bundleRelease :app:testReleaseUnitTest :core:model:test :core:ui:testReleaseUnitTest :core:data:testReleaseUnitTest :core:network:testReleaseUnitTest :feature:chat:testReleaseUnitTest :feature:auth:testReleaseUnitTest :feature:home:testReleaseUnitTest :feature:qr:testReleaseUnitTest :feature:calls:testReleaseUnitTest :feature:wallet:testReleaseUnitTest
       - name: Package release artifacts
         run: |
           mkdir -p deliverables
@@ -256,6 +256,8 @@ jobs:
             android-native/feature/qr/build/test-results/testReleaseUnitTest/
             android-native/feature/chat/build/reports/tests/testReleaseUnitTest/
             android-native/feature/chat/build/test-results/testReleaseUnitTest/
+            android-native/feature/auth/build/reports/tests/testReleaseUnitTest/
+            android-native/feature/auth/build/test-results/testReleaseUnitTest/
             android-native/feature/home/build/reports/tests/testReleaseUnitTest/
             android-native/feature/home/build/test-results/testReleaseUnitTest/
             android-native/feature/calls/build/reports/tests/testReleaseUnitTest/
