@@ -19,6 +19,9 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.QrCode
+import androidx.compose.material.icons.filled.DoneAll
+import androidx.compose.material.icons.filled.Archive
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -84,7 +87,7 @@ fun HomeRoute(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
-    // Conversation awaiting delete confirmation (opened from the context menu).
+    // Conversation awaiting a per-user hide confirmation (opened from the context menu).
     var pendingDelete by remember { mutableStateOf<Conversation?>(null) }
     var currentFilter by rememberSaveable { mutableStateOf(ChatInboxFilter.ALL.name) }
     var createMenuExpanded by remember { mutableStateOf(false) }
@@ -146,7 +149,7 @@ fun HomeRoute(
         actions = {
             Box {
                 IconButton(onClick = { createMenuExpanded = true }) {
-                    Icon(Icons.Filled.Add, contentDescription = "Create chat or group")
+                    Icon(Icons.Filled.Add, contentDescription = "Chat actions and create")
                 }
                 DropdownMenu(
                     expanded = createMenuExpanded,
@@ -166,6 +169,23 @@ fun HomeRoute(
                         text = { Text("My QR code") },
                         leadingIcon = { Icon(Icons.Filled.QrCode, contentDescription = null) },
                         onClick = { createMenuExpanded = false; onOpenMyQr() },
+                    )
+                    HorizontalDivider()
+                    DropdownMenuItem(
+                        text = { Text("Mark all chats read") },
+                        leadingIcon = { Icon(Icons.Filled.DoneAll, contentDescription = null) },
+                        enabled = activeConversations.any { it.unreadCount > 0 },
+                        onClick = { createMenuExpanded = false; viewModel.markAllRead() },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Archived chats") },
+                        leadingIcon = { Icon(Icons.Filled.Archive, contentDescription = null) },
+                        onClick = { createMenuExpanded = false; currentFilter = ChatInboxFilter.ARCHIVED.name },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Refresh chats") },
+                        leadingIcon = { Icon(Icons.Filled.Refresh, contentDescription = null) },
+                        onClick = { createMenuExpanded = false; viewModel.refresh() },
                     )
                 }
             }
