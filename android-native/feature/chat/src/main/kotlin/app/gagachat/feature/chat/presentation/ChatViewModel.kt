@@ -337,6 +337,8 @@ class ChatViewModel @Inject constructor(
 
     // F21b: refreshes an active live-location share until it expires.
     private var liveLocationJob: Job? = null
+    private var activeLiveLocationId: String? = null
+    private var chatScreenVisible = false
 
     private val voiceRecorder = VoiceRecorder(context)
     private var recordingTicker: Job? = null
@@ -1199,29 +1201,55 @@ class ChatViewModel @Inject constructor(
                     expiresAt = expiresAt,
                 )
             ) {
-                is AppResult.Success -> startLiveLocationUpdates(result.data.localId, expiresAt)
+                is AppResult.Success -> {
+                    startLiveLocationUpdates(result.data.localId, expiresAt)
+                    // The user may navigate away before message creation finishes.
+                    // End the share rather than sending location in the background.
+                    if (!chatScreenVisible) stopActiveLiveLocation()
+                }
                 is AppResult.Failure -> error.value = result.error.toUserMessage()
                 AppResult.Loading -> Unit
             }
         }
     }
 
-    /** F21b: stops an active live-location share early. */
-    fun stopLiveLocation(message: Message) {
+    /** A location share only updates while its chat is visible. */
+    fun onChatScreenVisibilityChanged(visible: Boolean) {
+        chatScreenVisible = visible
+        if (!visible) stopActiveLiveLocation()
+    }
+
+    private fun stopActiveLiveLocation() {
+        val id = activeLiveLocationId ?: return
+        activeLiveLocationId = null
         liveLocationJob?.cancel()
         liveLocationJob = null
-        viewModelScope.launch { messageRepository.stopLiveLocation(message.localId) }
+        viewModelScope.launch { messageRepository.stopLiveLocation(id) }
+    }
+
+    /** F21b: stops an active live-location share early. */
+    fun stopLiveLocation(message: Message) {
+        if (message.localId == activeLiveLocationId) {
+            stopActiveLiveLocation()
+        } else {
+            viewModelScope.launch { messageRepository.stopLiveLocation(message.localId) }
+        }
     }
 
     private fun startLiveLocationUpdates(localId: String, expiresAt: Long) {
-        liveLocationJob?.cancel()
+        // At most one foreground share may update from this chat at a time.
+        stopActiveLiveLocation()
+        activeLiveLocationId = localId
         liveLocationJob = viewModelScope.launch {
             while (System.currentTimeMillis() < expiresAt) {
                 delay(30_000)
                 if (System.currentTimeMillis() >= expiresAt) break
                 val loc = acquireLocation() ?: continue
-                messageRepository.updateLiveLocation(localId, loc.latitude, loc.longitude)
+                if (chatScreenVisible && activeLiveLocationId == localId) {
+                    messageRepository.updateLiveLocation(localId, loc.latitude, loc.longitude)
+                }
             }
+            if (activeLiveLocationId == localId) activeLiveLocationId = null
         }
     }
 
