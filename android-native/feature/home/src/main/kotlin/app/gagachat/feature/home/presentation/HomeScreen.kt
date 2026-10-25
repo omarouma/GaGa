@@ -193,7 +193,7 @@ fun HomeRoute(
                     DropdownMenuItem(
                         text = { Text("Mark all chats read") },
                         leadingIcon = { Icon(Icons.Filled.DoneAll, contentDescription = null) },
-                        enabled = activeConversations.any { it.unreadCount > 0 },
+                        enabled = state.unreadConversationCount > 0,
                         onClick = { createMenuExpanded = false; viewModel.markAllRead() },
                     )
                     DropdownMenuItem(
