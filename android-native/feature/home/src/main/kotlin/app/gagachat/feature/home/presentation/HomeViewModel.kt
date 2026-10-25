@@ -160,6 +160,19 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    /** Restores a chat from the Undo snackbar without requiring the peer lookup. */
+    fun onRestore(conversationId: String) {
+        viewModelScope.launch {
+            try {
+                conversationRepository.restoreConversation(conversationId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                error.value = "Couldn't restore the chat. Open the contact or refresh to retry."
+            }
+        }
+    }
+
     private suspend fun sync(isPullToRefresh: Boolean = false, forceFull: Boolean = false) {
         if (isPullToRefresh) refreshing.value = true
         try {
