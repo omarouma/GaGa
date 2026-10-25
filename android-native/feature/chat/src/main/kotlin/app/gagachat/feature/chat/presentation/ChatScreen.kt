@@ -11,7 +11,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -92,6 +91,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
@@ -491,7 +491,9 @@ fun ChatRoute(
                         onClose = viewModel::toggleSearch,
                     )
                 }
-                val darkTheme = isSystemInDarkTheme()
+                // Follow the actual GaGa theme, which may be manually set to
+                // light/dark independently of Android's system appearance.
+                val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
                 val backgroundArgb = state.chatBackground.let { if (darkTheme) it.darkArgb else it.argb }
                 Box(
                     modifier = Modifier
@@ -945,8 +947,18 @@ fun ChatRoute(
         if (showBackgroundPicker) {
             ChatBackgroundPicker(
                 selected = state.chatBackground,
+                isCustom = state.hasCustomChatBackground,
                 onSelect = {
                     viewModel.selectChatBackground(it)
+                    showBackgroundPicker = false
+                },
+                onUseGlobal = {
+                    viewModel.useGlobalChatBackground()
+                    showBackgroundPicker = false
+                },
+                onSetGlobal = {
+                    viewModel.selectGlobalChatBackground(it)
+                    viewModel.useGlobalChatBackground()
                     showBackgroundPicker = false
                 },
                 onDismiss = { showBackgroundPicker = false },
@@ -955,16 +967,19 @@ fun ChatRoute(
     }
 }
 
-/** Bottom sheet that lets the user pick a chat wallpaper (applies app-wide). */
+/** A chat-scoped wallpaper picker; an explicit action changes the global default. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ChatBackgroundPicker(
     selected: ChatBackground,
+    isCustom: Boolean,
     onSelect: (ChatBackground) -> Unit,
+    onUseGlobal: () -> Unit,
+    onSetGlobal: (ChatBackground) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val darkTheme = isSystemInDarkTheme()
+    val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
             modifier = Modifier
@@ -979,7 +994,7 @@ private fun ChatBackgroundPicker(
                 modifier = Modifier.padding(bottom = GagaDimens.space4),
             )
             Text(
-                text = "Choose a wallpaper for all your conversations.",
+                text = "Pick a color for this chat. Other chats will not change.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = GagaDimens.space16),
@@ -990,10 +1005,28 @@ private fun ChatBackgroundPicker(
                     .heightIn(max = 420.dp)
                     .verticalScroll(rememberScrollState()),
             ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                        .clickable(onClick = onUseGlobal)
+                        .padding(vertical = GagaDimens.space12, horizontal = GagaDimens.space4),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "Use global chat background",
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (!isCustom) Icon(
+                        imageVector = Icons.Filled.Check,
+                        contentDescription = "Selected",
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                HorizontalDivider()
                 ChatBackground.entries.forEach { option ->
                     val argb = if (darkTheme) option.darkArgb else option.argb
                     val swatch = argb?.let { Color(it) } ?: MaterialTheme.colorScheme.surfaceVariant
-                    val isSelected = option == selected
+                    val isSelected = isCustom && option == selected
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1023,6 +1056,18 @@ private fun ChatBackgroundPicker(
                         }
                     }
                 }
+                HorizontalDivider()
+                Text(
+                    text = "To change the wallpaper for every chat:",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = GagaDimens.space12),
+                )
+                TextButton(
+                    onClick = { onSetGlobal(selected) },
+                    enabled = isCustom,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Use this color for all chats") }
             }
         }
     }
