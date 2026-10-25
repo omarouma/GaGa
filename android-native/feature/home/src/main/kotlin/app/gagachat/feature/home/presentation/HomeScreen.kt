@@ -36,6 +36,7 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -141,7 +142,13 @@ fun HomeRoute(
                 TextButton(
                     onClick = {
                         viewModel.onDelete(conversation) {
-                            scope.launch { snackbarHostState.showSnackbar("Chat hidden for you") }
+                            scope.launch {
+                                if (snackbarHostState.showSnackbar(
+                                        message = "Chat hidden for you",
+                                        actionLabel = "Undo",
+                                    ) == SnackbarResult.ActionPerformed
+                                ) viewModel.onRestore(conversation.id)
+                            }
                         }
                         pendingDelete = null
                     },
