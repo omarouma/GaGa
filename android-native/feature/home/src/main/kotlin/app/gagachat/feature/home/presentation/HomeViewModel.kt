@@ -52,7 +52,7 @@ class HomeViewModel @Inject constructor(
     }
 
     val state: StateFlow<HomeUiState> = combine(
-        conversationRepository.observeConversations(),
+        conversationRepository.observeInboxConversations(),
         queryWithSession,
         loading,
         refreshing,
@@ -89,7 +89,7 @@ class HomeViewModel @Inject constructor(
     }
 
     fun onQueryChange(value: String) {
-        query.value = value
+        query.value = value.take(160)
     }
 
     fun refresh() {
@@ -109,6 +109,20 @@ class HomeViewModel @Inject constructor(
     fun onToggleMute(conversation: Conversation) {
         viewModelScope.launch {
             conversationRepository.setMuted(conversation.id, !conversation.isMuted)
+        }
+    }
+
+    /** Archive/unarchive only for this account; failures remain visible. */
+    fun onToggleArchive(conversation: Conversation, onSaved: () -> Unit = {}) {
+        viewModelScope.launch {
+            try {
+                conversationRepository.setArchived(conversation.id, !conversation.isArchived)
+                onSaved()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                error.value = "Couldn't change archive status. Check your connection and retry."
+            }
         }
     }
 
@@ -132,11 +146,22 @@ class HomeViewModel @Inject constructor(
 
     private suspend fun sync(isPullToRefresh: Boolean = false) {
         if (isPullToRefresh) refreshing.value = true
-        when (val result = conversationRepository.syncConversations()) {
-            is AppResult.Failure -> error.value = result.error.toUserMessageOrNull(networkMonitor.isCurrentlyOnline())
-            else -> Unit
+        try {
+            when (val result = conversationRepository.syncConversations()) {
+                is AppResult.Failure ->
+                    error.value = result.error.toUserMessageOrNull(networkMonitor.isCurrentlyOnline())
+                is AppResult.Success -> error.value = null
+                else -> Unit
+            }
+            // The notification bell must also update when the user refreshes.
+            if (isPullToRefresh) runCatching { notificationRepository.refresh() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            error.value = "Couldn't refresh chats. Check your connection and try again."
+        } finally {
+            refreshing.value = false
+            loading.value = false
         }
-        refreshing.value = false
-        loading.value = false
     }
 }
