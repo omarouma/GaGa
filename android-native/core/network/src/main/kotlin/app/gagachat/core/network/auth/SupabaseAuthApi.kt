@@ -73,6 +73,24 @@ class SupabaseAuthApi @Inject constructor(
     }.body()
 
     /**
+     * Native Google Credential Manager sign-in: exchange the short-lived Google
+     * ID token for the authoritative Supabase session (never Firebase-only UID).
+     * GoTrue validates the provider token, audience, expiry and nonce.
+     */
+    suspend fun signInWithGoogleIdToken(idToken: String, nonce: String): TokenResponse {
+        require(idToken.isNotBlank() && nonce.isNotBlank()) { "Google credential is missing" }
+        return client.post("${config.authUrl}/token?grant_type=id_token") {
+            header("apikey", config.anonKey)
+            contentType(ContentType.Application.Json)
+            setBody(buildJsonObject {
+                put("provider", "google")
+                put("id_token", idToken)
+                put("nonce", nonce)
+            })
+        }.body()
+    }
+
+    /**
      * Sends a passwordless sign-in email. When [redirectTo] is supplied the
      * emailed link returns to the app (deep link) instead of the website, so a
      * tap on the link can sign the user straight in.
