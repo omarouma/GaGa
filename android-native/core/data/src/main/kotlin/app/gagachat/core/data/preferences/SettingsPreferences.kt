@@ -55,6 +55,9 @@ enum class ChatBackground(val label: String, val argb: Long?, val darkArgb: Long
     MINT("Mint", 0xFFE4F3E6, 0xFF16241B),
     SKY("Sky", 0xFFE4EEF7, 0xFF14202B),
     ROSE("Rose", 0xFFF7E7ED, 0xFF261A20),
+    PEACH("Peach", 0xFFFFEDE4, 0xFF2D201B),
+    LAVENDER("Lavender", 0xFFF0EAF7, 0xFF241D30),
+    SEA("Sea", 0xFFE2F1F1, 0xFF15282A),
     GRAPHITE("Graphite", 0xFFEDEFF2, 0xFF0B141A),
 }
 
