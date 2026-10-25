@@ -114,6 +114,8 @@ data class ChatUiState(
     val myLastReadMessageId: String? = null,
     /** User-selected chat wallpaper behind the message list. */
     val chatBackground: ChatBackground = ChatBackground.DEFAULT,
+    /** True if this conversation overrides the global wallpaper. */
+    val hasCustomChatBackground: Boolean = false,
     /** Whether notifications are muted for this conversation. */
     val isMuted: Boolean = false,
     /** F22: server-side search hits across the full history. */
@@ -151,6 +153,19 @@ data class RecordingState(
 
 /** Number of mic samples retained for the recording waveform. */
 private const val MAX_RECORDING_LEVELS = 48
+
+/** Cached fixes older than two minutes are never silently shared as "current". */
+internal const val MAX_SHARE_LOCATION_FIX_AGE_MS = 120_000L
+
+internal fun isUsableSharedLocationFix(
+    latitude: Double,
+    longitude: Double,
+    timestampMillis: Long,
+    nowMillis: Long,
+): Boolean = latitude.isFinite() && longitude.isFinite() &&
+    latitude in -85.0511..85.0511 && longitude in -180.0..180.0 &&
+    timestampMillis > 0L &&
+    (nowMillis - timestampMillis) in -30_000L..MAX_SHARE_LOCATION_FIX_AGE_MS
 
 /**
  * F21: a located fix waiting for the user to confirm before it is shared. The
@@ -384,8 +399,8 @@ class ChatViewModel @Inject constructor(
                 },
                 searchResults,
             ) { flags, results -> flags.copy(searchResults = results) },
-            settingsPreferences.chatBackground,
-        ) { flags, background -> flags to background },
+            settingsPreferences.chatBackgroundForConversation(conversationId),
+        ) { flags, selection -> flags to selection },
         combine(
             combine(replyTo, editing, selected) { r, ed, sel -> Triple(r, ed, sel) },
             combine(typingFlow, notice, recording) { t, n, rec -> Triple(t, n, rec) },
@@ -394,7 +409,7 @@ class ChatViewModel @Inject constructor(
             ComposerState(reply = r, editing = ed, selected = sel, typing = t, notice = n, recording = rec) to online
         },
     ) { messages, conversation, otherUser, flagsAndBackground, composerAndOnline ->
-        val (flags, chatBackground) = flagsAndBackground
+        val (flags, chatBackgroundSelection) = flagsAndBackground
         val (composer, online) = composerAndOnline
         ChatUiState(
             conversationId = conversationId,
@@ -430,7 +445,8 @@ class ChatViewModel @Inject constructor(
             myLastReadMessageId = conversation?.members
                 ?.firstOrNull { it.userId == currentUserId }
                 ?.lastReadMessageId,
-            chatBackground = chatBackground,
+            chatBackground = chatBackgroundSelection.background,
+            hasCustomChatBackground = chatBackgroundSelection.isConversationOverride,
             isMuted = conversation?.isMuted ?: false,
         )
     }.combine(draft) { ui, text -> ui.copy(draft = text) }
@@ -1028,7 +1044,7 @@ class ChatViewModel @Inject constructor(
             }
             val location = acquireLocation()
             if (location == null) {
-                notice.value = "Couldn't get your current location yet."
+                notice.value = "No recent location fix. Turn on Location and try again."
                 return@launch
             }
             _pendingLocation.value = LocationPreview(
@@ -1163,7 +1179,11 @@ class ChatViewModel @Inject constructor(
             }
             val location = acquireLocation()
             if (location == null) {
-                notice.value = "Couldn't get your current location yet."
+                notice.value = "No recent location fix. Turn on Location and try again."
+                return@launch
+            }
+            if (durationMillis !in setOf(15L * 60_000, 60L * 60_000, 8L * 60 * 60_000)) {
+                notice.value = "Choose a supported live location duration."
                 return@launch
             }
             val session = authRepository.sessionFlow.value
@@ -1233,11 +1253,18 @@ class ChatViewModel @Inject constructor(
                     }
                 }
             }
-            if (fresh != null) return fresh
+            if (fresh != null && isUsableSharedLocationFix(
+                    fresh.latitude, fresh.longitude, fresh.time, System.currentTimeMillis(),
+                )
+            ) return fresh
         }
 
+        // Android may cache fixes from hours or days ago. A recent-location
+        // confirmation must never quietly send such a fix as the user's position.
+        val now = System.currentTimeMillis()
         return providers
             .mapNotNull { provider -> runCatching { manager.getLastKnownLocation(provider) }.getOrNull() }
+            .filter { isUsableSharedLocationFix(it.latitude, it.longitude, it.time, now) }
             .maxByOrNull { it.time }
     }
 
@@ -1284,8 +1311,18 @@ class ChatViewModel @Inject constructor(
         notice.value = label
     }
 
-    /** Persists the user's chat wallpaper choice (applies to every conversation). */
+    /** Applies a wallpaper only to this signed-in user's current chat. */
     fun selectChatBackground(background: ChatBackground) {
+        viewModelScope.launch { settingsPreferences.setConversationChatBackground(conversationId, background) }
+    }
+
+    /** Revert this chat to the global wallpaper without changing any other chat. */
+    fun useGlobalChatBackground() {
+        viewModelScope.launch { settingsPreferences.clearConversationChatBackground(conversationId) }
+    }
+
+    /** Explicit action: change the wallpaper default for all chats. */
+    fun selectGlobalChatBackground(background: ChatBackground) {
         viewModelScope.launch { settingsPreferences.setChatBackground(background) }
     }
 
