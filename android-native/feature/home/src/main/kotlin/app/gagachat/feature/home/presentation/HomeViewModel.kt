@@ -27,6 +27,8 @@ data class HomeUiState(
     val isRefreshing: Boolean = false,
     val errorMessage: String? = null,
     val currentUserId: String = "",
+    /** Unread chat count from the whole inbox, independent of the search query. */
+    val unreadConversationCount: Int = 0,
 )
 
 @HiltViewModel
@@ -44,6 +46,8 @@ class HomeViewModel @Inject constructor(
     private val loading = MutableStateFlow(true)
     private val refreshing = MutableStateFlow(false)
     private val error = MutableStateFlow<String?>(null)
+    private val allInboxConversations = conversationRepository.observeInboxConversations()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     // Fold the session into the query stream so we stay within the 5-arg
     // combine overload while still reacting to sign-in / sign-out.
@@ -52,7 +56,7 @@ class HomeViewModel @Inject constructor(
     }
 
     val state: StateFlow<HomeUiState> = combine(
-        conversationRepository.observeInboxConversations(),
+        allInboxConversations,
         queryWithSession,
         loading,
         refreshing,
@@ -76,6 +80,7 @@ class HomeViewModel @Inject constructor(
             isRefreshing = isRefreshing,
             errorMessage = errorMessage,
             currentUserId = me,
+            unreadConversationCount = conversations.count { !it.isArchived && it.unreadCount > 0 },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
@@ -101,7 +106,7 @@ class HomeViewModel @Inject constructor(
     /** Mark all visible, non-archived inbox threads as read, preserving archived history. */
     fun markAllRead() {
         viewModelScope.launch {
-            val unread = state.value.conversations.filter { !it.isArchived && it.unreadCount > 0 }
+            val unread = allInboxConversations.value.filter { !it.isArchived && it.unreadCount > 0 }
             try {
                 unread.forEach { conversation ->
                     conversationRepository.markRead(conversation.id, conversation.lastMessageId.orEmpty())
