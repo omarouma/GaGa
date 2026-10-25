@@ -63,12 +63,29 @@ import kotlinx.coroutines.launch
  * Presentation-only filters. Conversation ordering and privacy remain owned by
  * HomeViewModel and ConversationRepository; these tabs never mutate messages.
  */
-private enum class ChatInboxFilter(val label: String) {
+internal enum class ChatInboxFilter(val label: String) {
     ALL("All"),
     UNREAD("Unread"),
     PINNED("Pinned"),
     GROUPS("Groups"),
     ARCHIVED("Archived"),
+}
+
+/** One source of truth for all inbox filters (including archived). */
+internal fun filterInboxConversations(
+    conversations: List<Conversation>,
+    filter: ChatInboxFilter,
+): List<Conversation> {
+    val active = conversations.filterNot { it.isArchived }
+    return when (filter) {
+        ChatInboxFilter.ALL -> active
+        ChatInboxFilter.UNREAD -> active.filter { it.unreadCount > 0 }
+        ChatInboxFilter.PINNED -> active.filter { it.isPinned }
+        ChatInboxFilter.GROUPS -> active.filter {
+            it.type != app.gagachat.core.model.ConversationType.DIRECT
+        }
+        ChatInboxFilter.ARCHIVED -> conversations.filter { it.isArchived }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -95,16 +112,11 @@ fun HomeRoute(
     val activeConversations = remember(state.conversations) {
         state.conversations.filterNot { it.isArchived }
     }
-    val visibleConversations = remember(activeConversations, state.conversations, currentFilter) {
-        when (currentFilter) {
-            ChatInboxFilter.UNREAD.name -> activeConversations.filter { it.unreadCount > 0 }
-            ChatInboxFilter.PINNED.name -> activeConversations.filter { it.isPinned }
-            ChatInboxFilter.GROUPS.name -> activeConversations.filter {
-                it.type != app.gagachat.core.model.ConversationType.DIRECT
-            }
-            ChatInboxFilter.ARCHIVED.name -> state.conversations.filter { it.isArchived }
-            else -> activeConversations
-        }
+    val visibleConversations = remember(state.conversations, currentFilter) {
+        filterInboxConversations(
+            conversations = state.conversations,
+            filter = ChatInboxFilter.entries.firstOrNull { it.name == currentFilter } ?: ChatInboxFilter.ALL,
+        )
     }
 
     LaunchedEffect(state.errorMessage) {
