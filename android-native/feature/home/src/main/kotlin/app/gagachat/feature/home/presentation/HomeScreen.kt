@@ -259,8 +259,7 @@ fun HomeRoute(
             ) {
             when {
                 state.isLoading && state.conversations.isEmpty() -> GagaLoading()
-                visibleConversations.isEmpty() -> Column {
-                    GagaEmptyState(
+                visibleConversations.isEmpty() -> GagaEmptyState(
                     icon = Icons.Filled.ChatBubbleOutline,
                     title = when {
                         state.query.isNotBlank() -> "No matching conversations"
@@ -279,18 +278,21 @@ fun HomeRoute(
                         currentFilter == ChatInboxFilter.ARCHIVED.name -> "Swipe a chat left or long-press to archive it."
                         else -> "Start a new chat to see it here."
                     },
+                    action = {
+                        Column {
+                            if (state.query.isBlank() && currentFilter == ChatInboxFilter.ALL.name) {
+                                TextButton(
+                                    onClick = onOpenNewChat,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) { Text("Start a new chat") }
+                            }
+                            TextButton(
+                                onClick = viewModel::refresh,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) { Text("Refresh chats") }
+                        }
+                    },
                 )
-                    if (state.query.isBlank() && currentFilter == ChatInboxFilter.ALL.name) {
-                        TextButton(
-                            onClick = onOpenNewChat,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) { Text("Start a new chat") }
-                    }
-                    TextButton(
-                        onClick = viewModel::refresh,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) { Text("Refresh chats") }
-                }
                 else -> {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
