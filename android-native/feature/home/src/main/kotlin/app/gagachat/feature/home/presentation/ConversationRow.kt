@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Archive
+import androidx.compose.material.icons.filled.Unarchive
 import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
@@ -54,8 +56,8 @@ import app.gagachat.core.ui.util.TimeFormat
  *
  * Interactions (reference screenshots 174101 / 174108):
  *  - Tap opens the chat.
- *  - Long-press opens a context menu: Pin/Unpin, Mute/Unmute, Mark as read, Delete.
- *  - Swipe right-to-left asks for confirmation before deleting for everyone.
+ *  - Long-press offers per-user Pin, Mute, Mark read, Archive and Hide.
+ *  - Swipe left archives this thread, never deletes other members' messages.
  */
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -66,6 +68,7 @@ fun ConversationRow(
     onTogglePin: () -> Unit,
     onToggleMute: () -> Unit,
     onMarkRead: () -> Unit,
+    onToggleArchive: () -> Unit,
     onRequestDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -79,10 +82,9 @@ fun ConversationRow(
     val dismissState = rememberSwipeToDismissBoxState(
         confirmValueChange = { value ->
             if (value == SwipeToDismissBoxValue.EndToStart) {
-                // F20: a swipe must not delete on its own. Route it through the
-                // same confirmation the long-press menu uses and keep the row in
-                // place until the user confirms.
-                onRequestDelete()
+                // Swiping the inbox should never invoke destructive shared
+                // operations. Archive is a reversible per-user preference.
+                onToggleArchive()
             }
             false
         },
@@ -92,7 +94,7 @@ fun ConversationRow(
         state = dismissState,
         enableDismissFromStartToEnd = false,
         enableDismissFromEndToStart = true,
-        backgroundContent = { DeleteBackground() },
+        backgroundContent = { ArchiveBackground(conversation.isArchived) },
         modifier = modifier,
     ) {
         Box {
@@ -193,6 +195,8 @@ fun ConversationRow(
                 onTogglePin = { menuExpanded = false; onTogglePin() },
                 onToggleMute = { menuExpanded = false; onToggleMute() },
                 onMarkRead = { menuExpanded = false; onMarkRead() },
+                isArchived = conversation.isArchived,
+                onToggleArchive = { menuExpanded = false; onToggleArchive() },
                 onDelete = { menuExpanded = false; onRequestDelete() },
             )
         }
@@ -209,6 +213,8 @@ private fun ConversationContextMenu(
     onTogglePin: () -> Unit,
     onToggleMute: () -> Unit,
     onMarkRead: () -> Unit,
+    isArchived: Boolean,
+    onToggleArchive: () -> Unit,
     onDelete: () -> Unit,
 ) {
     DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
@@ -230,7 +236,12 @@ private fun ConversationContextMenu(
             )
         }
         ContextMenuItem(
-            label = "Delete for everyone",
+            label = if (isArchived) "Unarchive" else "Archive",
+            icon = if (isArchived) Icons.Filled.Unarchive else Icons.Filled.Archive,
+            onClick = onToggleArchive,
+        )
+        ContextMenuItem(
+            label = "Hide chat for me",
             icon = Icons.Filled.Delete,
             onClick = onDelete,
         )
@@ -251,18 +262,18 @@ private fun ContextMenuItem(
 }
 
 @Composable
-private fun DeleteBackground() {
+private fun ArchiveBackground(isArchived: Boolean) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.errorContainer)
+            .background(MaterialTheme.colorScheme.primaryContainer)
             .padding(horizontal = GagaDimens.space24),
         contentAlignment = Alignment.CenterEnd,
     ) {
         Icon(
-            Icons.Filled.Delete,
-            contentDescription = "Confirm delete for everyone",
-            tint = MaterialTheme.colorScheme.onErrorContainer,
+            if (isArchived) Icons.Filled.Unarchive else Icons.Filled.Archive,
+            contentDescription = if (isArchived) "Unarchive chat" else "Archive chat",
+            tint = MaterialTheme.colorScheme.onPrimaryContainer,
         )
     }
 }
