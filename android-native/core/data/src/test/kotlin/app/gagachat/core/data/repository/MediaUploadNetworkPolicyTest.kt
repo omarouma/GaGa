@@ -43,12 +43,14 @@ class MediaUploadNetworkPolicyTest {
         uploadDao: UploadDao,
         scope: CoroutineScope,
         d: CoroutineDispatcher,
+        messageDao: MessageDao = mockk(relaxed = true),
+        messageRepository: MessageRepository = mockk(relaxed = true),
     ) = DefaultMediaRepository(
         context = mockk<Context>(relaxed = true),
-        messageDao = mockk<MessageDao>(relaxed = true),
+        messageDao = messageDao,
         uploadDao = uploadDao,
         storageApi = mockk<SupabaseStorageApi>(relaxed = true),
-        messageRepository = mockk<MessageRepository>(relaxed = true),
+        messageRepository = messageRepository,
         idGenerator = mockk<IdGenerator>(relaxed = true),
         timeProvider = mockk<TimeProvider>(relaxed = true),
         dispatchers = dispatchers(d),
@@ -75,6 +77,53 @@ class MediaUploadNetworkPolicyTest {
         // drain. Rows remain untouched and resume when Wi-Fi is permitted.
         org.junit.Assert.assertTrue(result.exceptionOrNull() is java.io.IOException)
         coVerify(exactly = 1) { uploadDao.getQueued() }
+        coVerify(exactly = 0) { uploadDao.updateState(any(), any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `album with a terminally failed item never sends a partial album`() = runTest {
+        val d = UnconfinedTestDispatcher(testScheduler)
+        val settingsCenter = mockk<SettingsCenterPreferences>()
+        coEvery { settingsCenter.shouldDeferMediaUpload(any()) } returns false
+        val networkMonitor = mockk<NetworkMonitor>()
+        every { networkMonitor.isCurrentlyMetered() } returns false
+        val uploadDao = mockk<UploadDao>(relaxed = true)
+        val messageDao = mockk<MessageDao>(relaxed = true)
+        val messageRepository = mockk<MessageRepository>(relaxed = true)
+
+        fun item(id: String, state: String, remoteUrl: String? = null) =
+            app.gagachat.core.database.entity.PendingUploadEntity(
+                uploadId = id,
+                clientMessageId = "album-id",
+                conversationId = "chat-id",
+                localPath = "/unused/$id",
+                mime = "image/jpeg",
+                size = 100,
+                type = "IMAGE",
+                progress = if (remoteUrl == null) 0 else 100,
+                attempts = if (state == "FAILED") 5 else 0,
+                remoteUrl = remoteUrl,
+                thumbnailUrl = null,
+                state = state,
+            )
+
+        val first = item("a", "UPLOADED", "https://example.test/a")
+        val second = item("b", "FAILED")
+        val third = item("c", "QUEUED")
+        // Only non-failed items appear in getQueued(), reproducing the
+        // old partial-album bug. forMessage() must restore the full set.
+        coEvery { uploadDao.getQueued() } returns listOf(first, third)
+        coEvery { uploadDao.forMessage("album-id") } returns listOf(first, second, third)
+
+        repo(settingsCenter, networkMonitor, uploadDao, this, d, messageDao, messageRepository)
+            .processQueue()
+
+        coVerify(exactly = 1) {
+            messageDao.updateStatus("album-id", "FAILED", null, null)
+        }
+        coVerify(exactly = 0) { messageDao.updateMediaAlbum(any(), any(), any()) }
+        coVerify(exactly = 0) { messageDao.updateMedia(any(), any(), any()) }
+        coVerify(exactly = 0) { messageRepository.retry(any()) }
         coVerify(exactly = 0) { uploadDao.updateState(any(), any(), any(), any(), any()) }
     }
 
