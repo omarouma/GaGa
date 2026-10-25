@@ -116,7 +116,7 @@ fun LiveLocationDurationDialog(
         text = {
             Column {
                 Text(
-                    text = "Choose how long to share your live location.",
+                    text = "Choose how long to share your location. Your position updates while this chat is open; closing the chat stops updates on this device. The shared pin expires automatically.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Spacer(Modifier.height(GagaDimens.space8))
