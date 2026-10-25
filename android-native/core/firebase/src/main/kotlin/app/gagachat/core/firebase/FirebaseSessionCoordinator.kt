@@ -3,6 +3,7 @@ package app.gagachat.core.firebase
 import app.gagachat.core.network.session.AuthSession
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -22,11 +23,12 @@ class FirebaseSessionCoordinator @Inject constructor(
     private val mirror: FirestoreChatMirror,
     private val config: FirebaseTransportConfig,
 ) {
-    fun start(scope: CoroutineScope, sessions: Flow<AuthSession?>) {
+    fun start(scope: CoroutineScope, sessions: Flow<AuthSession?>, shareLastSeen: Flow<Boolean>) {
         if (!config.enabled || !environment.isConfigured) return
         scope.launch {
             var mirroredUid: String? = null
-            sessions.collect { session ->
+            combine(sessions, shareLastSeen) { session, visible -> session to visible }
+                .collect { (session, visible) ->
                 runCatching {
                     val nextUid = session?.userId
                     if (mirroredUid != null && mirroredUid != nextUid) {
@@ -36,7 +38,7 @@ class FirebaseSessionCoordinator @Inject constructor(
                         bridge.signOut()
                         mirroredUid = null
                     } else if (bridge.ensureSignedIn(session.userId)) {
-                        mirror.mirrorPresence(session.userId, online = true)
+                        mirror.mirrorPresence(session.userId, online = visible)
                         mirroredUid = session.userId
                     }
                 }
