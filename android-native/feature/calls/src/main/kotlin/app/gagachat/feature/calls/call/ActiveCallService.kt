@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import app.gagachat.feature.calls.R
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -36,7 +37,7 @@ class ActiveCallService : Service() {
         val end = PendingIntent.getService(this, 1, Intent(this, ActiveCallService::class.java).setAction(ACTION_END), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val launch = packageManager.getLaunchIntentForPackage(packageName)
         val notification = NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(android.R.drawable.sym_action_call)
+            .setSmallIcon(R.drawable.ic_call_status)
             .setContentTitle("GaGa call")
             .setContentText("Call in progress")
             .setOngoing(true).setSilent(true)
