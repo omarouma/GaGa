@@ -53,6 +53,7 @@ class AppViewModel @Inject constructor(
     private val privacyApi: app.gagachat.core.network.rest.SupabaseRestApi,
     private val userRepository: UserRepository,
     private val onboardingPreferences: OnboardingPreferences,
+    private val settingsPreferences: app.gagachat.core.data.preferences.SettingsPreferences,
     private val syncInitializer: SyncInitializer,
     private val realtimeCoordinator: RealtimeCoordinator,
     private val networkMonitor: NetworkMonitor,
@@ -152,7 +153,11 @@ class AppViewModel @Inject constructor(
         // Keep Firebase Auth in lock-step with the Supabase session so the
         // Firestore/RTDB mirror is authorised (uid == Supabase uid). No-op unless
         // the Hybrid transport flag is enabled at build time.
-        firebaseSessionCoordinator.start(applicationScope, authRepository.sessionFlow)
+        firebaseSessionCoordinator.start(
+            applicationScope,
+            authRepository.sessionFlow,
+            settingsPreferences.shareLastSeenEnabled,
+        )
         // Complete emailed sign-in / recovery links that returned to the app.
         observeAuthCallbacks()
     }
