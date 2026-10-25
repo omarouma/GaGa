@@ -65,7 +65,7 @@ class GagaApplication : Application(), Configuration.Provider, ImageLoaderFactor
     /** Cached privacy flag — when false we never advertise "online" (Master Spec §C). */
     @Volatile
     @javax.inject.Inject lateinit var userDao: app.gagachat.core.database.dao.UserDao
-    private var shareLastSeen: Boolean = true
+    private var shareLastSeen: Boolean = false
 
     /** Periodic presence heartbeat, alive only while the app is foregrounded. */
     private var presenceJob: Job? = null
@@ -101,6 +101,8 @@ class GagaApplication : Application(), Configuration.Provider, ImageLoaderFactor
                 runCatching { settingsPreferences.refreshAccountPrivacy() }
             }
         }
+        runCatching { observePrivacyForPresence() }
+            .onFailure { Log.w(TAG, "Presence privacy observer failed", it) }
         runCatching { observeAppLifecycleForPresence() }
             .onFailure { Log.w(TAG, "Lifecycle observer failed", it) }
     }
@@ -154,7 +156,7 @@ class GagaApplication : Application(), Configuration.Provider, ImageLoaderFactor
     private fun publishPresence(isOnline: Boolean) {
         val userId = authRepository.sessionFlow.value?.userId ?: return
         // Privacy: when the user hides last seen we never advertise "online".
-        val online = isOnline
+        val online = isOnline && shareLastSeen
         applicationScope.launch { userRepository.updatePresence(userId, online) }
     }
 
