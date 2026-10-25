@@ -36,13 +36,16 @@ import javax.inject.Singleton
  */
 interface ConversationRepository {
     fun observeConversations(): Flow<List<Conversation>>
+    /** Inbox including archived threads, used only by the Chats filter. */
+    fun observeInboxConversations(): Flow<List<Conversation>>
     fun observeConversation(id: String): Flow<Conversation?>
     suspend fun syncConversations(): AppResult<Unit>
     suspend fun markRead(conversationId: String, messageId: String)
     suspend fun setPinned(conversationId: String, pinned: Boolean)
     suspend fun setMuted(conversationId: String, muted: Boolean)
+    suspend fun setArchived(conversationId: String, archived: Boolean)
 
-    /** Remove a conversation locally and on the server (best-effort). */
+    /** Hide the conversation only for the current user, not for all participants. */
     suspend fun deleteConversation(conversationId: String)
 
     /**
@@ -64,8 +67,16 @@ class DefaultConversationRepository @Inject constructor(
 ) : ConversationRepository {
 
     override fun observeConversations(): Flow<List<Conversation>> =
+        observeMappedConversations(conversationDao.observeAll())
+
+    override fun observeInboxConversations(): Flow<List<Conversation>> =
+        observeMappedConversations(conversationDao.observeAllIncludingArchived())
+
+    private fun observeMappedConversations(
+        rows: Flow<List<app.gagachat.core.database.entity.ConversationEntity>>,
+    ): Flow<List<Conversation>> =
         combine(
-            conversationDao.observeAll(),
+            rows,
             conversationDao.observeAllMembers(),
             userDao.observeAll(),
         ) { entities, members, users ->
@@ -165,6 +176,14 @@ class DefaultConversationRepository @Inject constructor(
         withContext(dispatchers.io) {
             conversationDao.setMuted(conversationId, muted)
             runCatching { restApi.updateConversationFlags(conversationId, muted = muted) }
+            Unit
+        }
+
+    /** Per-user server state: a failed request leaves the local inbox unchanged. */
+    override suspend fun setArchived(conversationId: String, archived: Boolean) =
+        withContext(dispatchers.io) {
+            restApi.updateConversationFlags(conversationId, archived = archived)
+            conversationDao.setArchived(conversationId, archived)
             Unit
         }
 
