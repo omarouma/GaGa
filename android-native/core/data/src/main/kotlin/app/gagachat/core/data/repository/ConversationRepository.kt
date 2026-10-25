@@ -39,7 +39,7 @@ interface ConversationRepository {
     /** Inbox including archived threads, used only by the Chats filter. */
     fun observeInboxConversations(): Flow<List<Conversation>>
     fun observeConversation(id: String): Flow<Conversation?>
-    suspend fun syncConversations(): AppResult<Unit>
+    suspend fun syncConversations(forceFull: Boolean = false): AppResult<Unit>
     suspend fun markRead(conversationId: String, messageId: String)
     suspend fun setPinned(conversationId: String, pinned: Boolean)
     suspend fun setMuted(conversationId: String, muted: Boolean)
@@ -114,16 +114,20 @@ class DefaultConversationRepository @Inject constructor(
         )
     }
 
-    override suspend fun syncConversations(): AppResult<Unit> = withContext(dispatchers.io) {
+    override suspend fun syncConversations(forceFull: Boolean): AppResult<Unit> = withContext(dispatchers.io) {
         try {
+            // Per-user pinned/muted/archived changes do not update chats.updated_at.
+            // The home screen therefore requests a full refresh to pick up edits
+            // from other devices instead of relying only on the message cursor.
             val cursor = syncStateDao.get(KEY)?.lastSyncedAt
+            val deltaCursor = if (forceFull) null else cursor
             val rows = mutableListOf<ConversationRow>()
             var offset = 0
             do {
-                val page = if (cursor == null) {
+                val page = if (deltaCursor == null) {
                     restApi.getConversations(Constants.CONVERSATION_PAGE_SIZE, offset)
                 } else {
-                    restApi.getConversationsUpdatedSince(cursor, Constants.CONVERSATION_PAGE_SIZE, offset)
+                    restApi.getConversationsUpdatedSince(deltaCursor, Constants.CONVERSATION_PAGE_SIZE, offset)
                 }
                 rows.addAll(page)
                 offset += page.size
