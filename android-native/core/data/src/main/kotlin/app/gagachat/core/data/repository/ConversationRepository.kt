@@ -48,6 +48,9 @@ interface ConversationRepository {
     /** Hide the conversation only for the current user, not for all participants. */
     suspend fun deleteConversation(conversationId: String)
 
+    /** Undo a per-user hide and allow the chat to sync into the inbox again. */
+    suspend fun restoreConversation(conversationId: String)
+
     /**
      * Returns the id of the DIRECT conversation between the two users, creating
      * it (locally + on the server) when it does not yet exist.
@@ -197,6 +200,15 @@ class DefaultConversationRepository @Inject constructor(
             conversationDao.deleteMembers(conversationId)
             conversationDao.deleteById(conversationId)
             Unit
+        }
+
+    override suspend fun restoreConversation(conversationId: String) =
+        withContext(dispatchers.io) {
+            restApi.unhideConversation(conversationId)
+            when (val result = syncConversations(forceFull = true)) {
+                is AppResult.Failure -> throw IllegalStateException("Chat restored remotely, but the local inbox could not refresh.")
+                else -> Unit
+            }
         }
 
     override suspend fun openDirectConversation(
