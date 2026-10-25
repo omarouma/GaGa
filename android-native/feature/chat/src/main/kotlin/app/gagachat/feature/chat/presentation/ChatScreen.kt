@@ -971,8 +971,9 @@ fun ChatRoute(
                 selected = state.chatBackground,
                 isCustom = state.hasCustomChatBackground,
                 onSelect = {
+                    // Keep the picker open so the user can preview several
+                    // palettes before choosing one or applying it globally.
                     viewModel.selectChatBackground(it)
-                    showBackgroundPicker = false
                 },
                 onUseGlobal = {
                     viewModel.useGlobalChatBackground()
@@ -1090,6 +1091,9 @@ private fun ChatBackgroundPicker(
                     enabled = isCustom,
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("Use this color for all chats") }
+                TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
+                    Text("Done")
+                }
             }
         }
     }
