@@ -83,6 +83,7 @@ class SettingsViewModel @Inject constructor(
     private val userRepository: UserRepository,
     private val settingsPreferences: SettingsPreferences,
     private val messageSoundPlayer: app.gagachat.core.data.media.GagaSoundPlayer,
+    private val callSoundPlayer: app.gagachat.feature.calls.call.CallSoundPlayer,
     private val api: app.gagachat.core.network.rest.SupabaseRestApi,
     private val updates: AppUpdateRepository,
 ) : ViewModel() {
@@ -268,6 +269,10 @@ class SettingsViewModel @Inject constructor(
 
     /** Plays the same default system notification tone as foreground chat. */
     fun previewMessageSound() = messageSoundPlayer.previewMessageSound()
+    /** Brief previews of the same GaGa sounds used during real calls. */
+    fun previewCallRingtone() = callSoundPlayer.previewIncoming()
+
+    fun previewOutgoingRingback() = callSoundPlayer.previewOutgoing()
 
     fun setCallSoundsEnabled(enabled: Boolean) =
         viewModelScope.launch { settingsPreferences.setCallSoundsEnabled(enabled) }

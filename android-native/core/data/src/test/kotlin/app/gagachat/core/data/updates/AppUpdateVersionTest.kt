@@ -32,6 +32,24 @@ class AppUpdateVersionTest {
         assertFalse(AppUpdateRepository.shouldOfferUpdate(48, 47, 48))
     }
 
+    // ---- Background polling and update-push dedup ----
+
+    @Test fun newlyPublishedUpdateProducesOneAlert() {
+        assertTrue(shouldAnnounceUpdate(75, 74, 0))
+        assertFalse(shouldAnnounceUpdate(75, 75, 0))
+    }
+
+    @Test fun dismissedUpdateMustNotReappearFromFcm() {
+        assertFalse(shouldAnnounceUpdate(75, 0, 75))
+        assertTrue(shouldAnnounceUpdate(76, 75, 75))
+    }
+
+    @Test fun invalidAndOlderUpdateClaimsAreIgnored() {
+        assertFalse(shouldAnnounceUpdate(0, 0, 0))
+        assertFalse(shouldAnnounceUpdate(-1, 0, 0))
+        assertFalse(shouldAnnounceUpdate(74, 75, 0))
+    }
+
     // ---- In-app installability ----
 
     @Test fun apkChannelOverHttpsIsInAppInstallable() {
