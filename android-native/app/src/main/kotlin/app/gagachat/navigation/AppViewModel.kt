@@ -88,27 +88,21 @@ class AppViewModel @Inject constructor(
             if (session == null) {
                 flowOf<Boolean?>(null)
             } else {
-                flow<Boolean?> {
-                    val userId = session.userId
-                    when (onboardingPreferences.status(userId).first()) {
-                        true -> emit(false)
-                        false -> emit(true)
-                        null -> {
-                            // Unknown → resolve from the account's real profile.
-                            emit(null)
-                            val hasProfile = runCatching {
-                                val result = userRepository.getUser(userId)
-                                (result as? AppResult.Success)?.data?.username?.isNotBlank() == true
-                            }.getOrDefault(false)
-                            if (hasProfile) {
-                                onboardingPreferences.markCompleted(userId)
-                                emit(false)
-                            } else {
-                                emit(true)
-                            }
-                        }
-                    }
-                }
+                val userId = session.userId
+                // Observe DataStore continuously. Reading status.first() once
+                // trapped newly onboarded users on the Welcome screen: the
+                // "Start chatting" button persisted completion, but this gate
+                // never emitted false and the root graph never opened Home.
+                observeOnboardingStatus(
+                    status = onboardingPreferences.status(userId),
+                    hasExistingProfile = {
+                        val result = userRepository.getUser(userId)
+                        (result as? AppResult.Success)?.data?.username?.isNotBlank() == true
+                    },
+                    markExistingProfileCompleted = {
+                        onboardingPreferences.markCompleted(userId)
+                    },
+                )
             }
         }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -281,6 +275,36 @@ class AppViewModel @Inject constructor(
         session.value?.let { current ->
             liveKitCallManager.ensureInitialized()
             callSignalingCoordinator.start(applicationScope, current.userId)
+        }
+    }
+}
+
+/**
+ * Reactive account-specific onboarding gate.
+ *
+ * A successfully completed onboarding step updates the per-account DataStore,
+ * immediately emitting false (show Home) even if the session itself did not
+ * change. Unknown restored accounts are still checked against their real
+ * existing profile before deciding whether to show setup.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+internal fun observeOnboardingStatus(
+    status: kotlinx.coroutines.flow.Flow<Boolean?>,
+    hasExistingProfile: suspend () -> Boolean,
+    markExistingProfileCompleted: suspend () -> Unit,
+): kotlinx.coroutines.flow.Flow<Boolean?> = status.flatMapLatest { completed ->
+    when (completed) {
+        true -> flowOf(false)
+        false -> flowOf(true)
+        null -> flow {
+            emit(null)
+            val hasProfile = runCatching { hasExistingProfile() }.getOrDefault(false)
+            if (hasProfile) {
+                markExistingProfileCompleted()
+                emit(false)
+            } else {
+                emit(true)
+            }
         }
     }
 }
