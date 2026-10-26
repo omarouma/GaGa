@@ -17,6 +17,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
@@ -69,6 +70,25 @@ class CallSoundPlayer @Inject constructor(
 
     /** Starts the looping outgoing ringback (no-op if already ringing). */
     fun startOutgoing() = start(CallTone.OUTGOING)
+
+    /**
+     * Settings-only audible preview of the actual GaGa bundled tone. Never
+     * interrupts an active call and always tears down after 2.5 seconds.
+     * Silent/vibrate and DND are still respected by the incoming-tone path.
+     */
+    fun previewIncoming() = preview(CallTone.INCOMING)
+
+    fun previewOutgoing() = preview(CallTone.OUTGOING)
+
+    private fun preview(tone: CallTone) {
+        if (active != null) return
+        start(tone)
+        val request = generation.get()
+        scope.launch {
+            delay(2_500L)
+            if (generation.get() == request && active == tone) stop()
+        }
+    }
 
     /**
      * Stops every tone and the vibration. Safe to call at any time and any number

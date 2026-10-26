@@ -25,6 +25,15 @@ interface ConversationDao {
     )
     fun observeAll(): Flow<List<ConversationEntity>>
 
+    /** Includes archived rows for the inbox's Archived tab only. */
+    @Query(
+        """
+        SELECT * FROM conversations
+        ORDER BY isPinned DESC, COALESCE(lastMessageAt, updatedAt) DESC
+        """,
+    )
+    fun observeAllIncludingArchived(): Flow<List<ConversationEntity>>
+
     @Query("SELECT * FROM conversations WHERE id = :id LIMIT 1")
     fun observeById(id: String): Flow<ConversationEntity?>
 
@@ -56,6 +65,9 @@ interface ConversationDao {
 
     @Query("UPDATE conversations SET isMuted = :muted WHERE id = :conversationId")
     suspend fun setMuted(conversationId: String, muted: Boolean)
+
+    @Query("UPDATE conversations SET isArchived = :archived WHERE id = :conversationId")
+    suspend fun setArchived(conversationId: String, archived: Boolean)
 
     @Upsert
     suspend fun upsertMembers(members: List<ConversationMemberEntity>)

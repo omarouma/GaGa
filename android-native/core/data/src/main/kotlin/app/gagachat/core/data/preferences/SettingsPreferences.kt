@@ -55,8 +55,21 @@ enum class ChatBackground(val label: String, val argb: Long?, val darkArgb: Long
     MINT("Mint", 0xFFE4F3E6, 0xFF16241B),
     SKY("Sky", 0xFFE4EEF7, 0xFF14202B),
     ROSE("Rose", 0xFFF7E7ED, 0xFF261A20),
+    PEACH("Peach", 0xFFFFEDE4, 0xFF2D201B),
+    LAVENDER("Lavender", 0xFFF0EAF7, 0xFF241D30),
+    SEA("Sea", 0xFFE2F1F1, 0xFF15282A),
     GRAPHITE("Graphite", 0xFFEDEFF2, 0xFF0B141A),
 }
+
+/**
+ * A conversation may override the global wallpaper. Keeping the explicit
+ * override flag is important: selecting "Default" for this chat must not
+ * mean "inherit another color the user picked for all chats".
+ */
+data class ChatBackgroundSelection(
+    val background: ChatBackground,
+    val isConversationOverride: Boolean,
+)
 
 /**
  * User-configurable settings persisted locally (Master Spec §C — full settings).
@@ -261,6 +274,41 @@ class SettingsPreferences @Inject constructor(
 
     suspend fun setChatBackground(value: ChatBackground) {
         context.settingsDataStore.edit { it[chatBackgroundKey] = value.name }
+    }
+
+    /**
+     * Device-local and account-scoped: switching accounts must never expose
+     * another user's preferred wallpaper for the same conversation ID.
+     */
+    private fun conversationBackgroundKey(userId: String, conversationId: String) =
+        stringPreferencesKey("chat_bg_" + userId + "_" + conversationId)
+
+    fun chatBackgroundForConversation(conversationId: String): Flow<ChatBackgroundSelection> =
+        context.settingsDataStore.data.map { prefs ->
+            val global = ChatBackground.entries.firstOrNull {
+                it.name == prefs[chatBackgroundKey]
+            } ?: ChatBackground.DEFAULT
+            val userId = sessionStore.userId()
+            val custom = if (userId.isNullOrBlank() || conversationId.isBlank()) null
+            else prefs[conversationBackgroundKey(userId, conversationId)]
+            ChatBackgroundSelection(
+                background = ChatBackground.entries.firstOrNull { it.name == custom } ?: global,
+                isConversationOverride = custom != null,
+            )
+        }
+
+    suspend fun setConversationChatBackground(conversationId: String, background: ChatBackground) {
+        val userId = sessionStore.userId() ?: return
+        if (conversationId.isBlank()) return
+        context.settingsDataStore.edit {
+            it[conversationBackgroundKey(userId, conversationId)] = background.name
+        }
+    }
+
+    suspend fun clearConversationChatBackground(conversationId: String) {
+        val userId = sessionStore.userId() ?: return
+        if (conversationId.isBlank()) return
+        context.settingsDataStore.edit { it.remove(conversationBackgroundKey(userId, conversationId)) }
     }
 
     suspend fun setLanguage(value: AppLanguage) {

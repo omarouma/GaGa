@@ -118,6 +118,29 @@ fun LocationPreviewDialog(
                         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
                     ) { Text("Send") }
                 }
+                val usesCapturedFix = kotlin.math.abs(latitude - preview.latitude) < 0.00001 &&
+                    kotlin.math.abs(longitude - preview.longitude) < 0.00001
+                val accuracy = preview.accuracyMeters
+                val fixAgeSeconds = (preview.ageMillis / 1000).coerceAtLeast(0)
+                Text(
+                    text = if (usesCapturedFix) {
+                        val accuracyText = accuracy?.let { " · ±${it.toInt()} m accuracy" }.orEmpty()
+                        "Position captured ${fixAgeSeconds}s ago${accuracyText}"
+                    } else {
+                        "Custom map pin · not your live position"
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+                if (usesCapturedFix && accuracy != null && accuracy > 1000f) {
+                    Text(
+                        "Approximate GPS fix — move the pin if needed before sending.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
+                    )
+                }
                 Box(Modifier.fillMaxWidth().weight(1f)) {
                     GagaTiledMap(
                         latitude = latitude, longitude = longitude, zoom = zoom,

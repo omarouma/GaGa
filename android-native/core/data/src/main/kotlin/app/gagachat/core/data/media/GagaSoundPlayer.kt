@@ -36,9 +36,14 @@ class GagaSoundPlayer @Inject constructor(
     private var current: Ringtone? = null
     private var lastToneAt = 0L
 
-    fun playMessageSound() {
+    fun playMessageSound() = playTone(forcePreview = false)
+
+    /** User-initiated settings preview. Never bypasses Android Silent / DND. */
+    fun previewMessageSound() = playTone(forcePreview = true)
+
+    private fun playTone(forcePreview: Boolean) {
         scope.launch {
-            if (!settingsPreferences.messageSoundsEnabled.first()) return@launch
+            if (!forcePreview && !settingsPreferences.messageSoundsEnabled.first()) return@launch
             runCatching {
                 val audio = context.getSystemService(AudioManager::class.java) ?: return@runCatching
                 val notifications = context.getSystemService(NotificationManager::class.java)

@@ -72,14 +72,41 @@ class ChatUiPolicyTest {
         val older = message("m1", "alice", t0)
         val newer = message("m2", "alice", t0 + 30_000L)
         // `newer` is drawn below `older`, so `older` is not the run end.
-        assertFalse(endsRun(newer, older))
-        assertTrue(endsRun(null, newer))
+        assertFalse(endsRun(newer, older, window))
+        assertTrue(endsRun(null, newer, window))
+    }
+
+    @Test fun timeGapEndsRunAndShowsAvatarAgain() {
+        val older = message("m1", "alice", t0)
+        val newer = message("m2", "alice", t0 + window + 1)
+        assertTrue(endsRun(newer, older, window))
     }
 
     @Test fun senderChangeEndsRun() {
         val mine = message("m1", "alice", t0)
         val theirs = message("m2", "bob", t0 + 30_000L)
-        assertTrue(endsRun(theirs, mine))
+        assertTrue(endsRun(theirs, mine, window))
+    }
+
+    @Test fun recentLocationFixIsShareable() {
+        val now = 1_800_000_000_000L
+        assertTrue(isUsableSharedLocationFix(23.87, 90.38, now - 3_000, now))
+        assertTrue(isUsableSharedLocationFix(23.87, 90.38, now - MAX_SHARE_LOCATION_FIX_AGE_MS, now))
+    }
+
+    @Test fun staleOrFutureLocationFixIsRejected() {
+        val now = 1_800_000_000_000L
+        assertFalse(isUsableSharedLocationFix(23.87, 90.38, now - MAX_SHARE_LOCATION_FIX_AGE_MS - 1, now))
+        assertFalse(isUsableSharedLocationFix(23.87, 90.38, now + 31_000, now))
+        assertFalse(isUsableSharedLocationFix(23.87, 90.38, 0L, now))
+    }
+
+    @Test fun invalidCoordinatesAreNeverShared() {
+        val now = 1_800_000_000_000L
+        assertFalse(isUsableSharedLocationFix(Double.NaN, 90.38, now, now))
+        assertFalse(isUsableSharedLocationFix(90.0, 90.38, now, now))
+        assertFalse(isUsableSharedLocationFix(23.87, Double.POSITIVE_INFINITY, now, now))
+        assertFalse(isUsableSharedLocationFix(23.87, 180.1, now, now))
     }
 
     @Test fun forwardingDoesNotSilentlyDiscardMultiSelection() {

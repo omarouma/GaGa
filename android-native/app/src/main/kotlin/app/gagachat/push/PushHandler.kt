@@ -3,6 +3,7 @@ package app.gagachat.push
 import android.content.Context
 import app.gagachat.core.data.preferences.SettingsPreferences
 import app.gagachat.core.data.updates.AppUpdateRepository
+import app.gagachat.core.data.updates.UpdatePreferences
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
@@ -40,6 +41,7 @@ class PushHandler @Inject constructor(
     private val sessionStore: app.gagachat.core.network.session.SessionStore,
     private val privacyApi: app.gagachat.core.network.rest.SupabaseRestApi,
     private val updates: AppUpdateRepository,
+    private val updatePreferences: UpdatePreferences,
 ) {
 
     /**
@@ -79,14 +81,19 @@ class PushHandler @Inject constructor(
 
         when (type) {
             "app_update" -> {
-                // Never trust release URLs or version claims delivered inside FCM.
+                // FCM is only a wake-up hint. Trust the first-party registry,
+                // not any version or APK URL from the incoming push. Share the
+                // same dedup/dismiss preference as periodic background checks.
+                if (!updatePreferences.autoCheckEnabled.first()) return
                 val available = updates.availableUpdate(force = true) ?: return
-                NotificationHelper.showAppUpdate(
+                if (!updatePreferences.shouldNotify(available.versionCode)) return
+                val posted = NotificationHelper.showAppUpdate(
                     context = context,
                     versionName = available.versionName,
                     required = available.required,
                     notificationsEnabled = notificationsEnabled,
                 )
+                if (posted) updatePreferences.markNotified(available.versionCode)
             }
             "call", "incoming_call" -> {
                 if (callId == null || !privacyApi.validateIncomingCall(callId, data["caller_id"] ?: data["callerId"])) return

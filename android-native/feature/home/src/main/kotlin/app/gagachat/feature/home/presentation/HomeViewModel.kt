@@ -27,6 +27,8 @@ data class HomeUiState(
     val isRefreshing: Boolean = false,
     val errorMessage: String? = null,
     val currentUserId: String = "",
+    /** Unread chat count from the whole inbox, independent of the search query. */
+    val unreadConversationCount: Int = 0,
 )
 
 @HiltViewModel
@@ -44,6 +46,8 @@ class HomeViewModel @Inject constructor(
     private val loading = MutableStateFlow(true)
     private val refreshing = MutableStateFlow(false)
     private val error = MutableStateFlow<String?>(null)
+    private val allInboxConversations = conversationRepository.observeInboxConversations()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     // Fold the session into the query stream so we stay within the 5-arg
     // combine overload while still reacting to sign-in / sign-out.
@@ -52,7 +56,7 @@ class HomeViewModel @Inject constructor(
     }
 
     val state: StateFlow<HomeUiState> = combine(
-        conversationRepository.observeConversations(),
+        allInboxConversations,
         queryWithSession,
         loading,
         refreshing,
@@ -76,27 +80,44 @@ class HomeViewModel @Inject constructor(
             isRefreshing = isRefreshing,
             errorMessage = errorMessage,
             currentUserId = me,
+            unreadConversationCount = conversations.count { !it.isArchived && it.unreadCount > 0 },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
     init {
         // Local-first: cached rows render immediately; sync runs in background.
         viewModelScope.launch {
-            sync()
+            sync(forceFull = true)
         }
         // Populate the notification bell badge without blocking the chat list.
         viewModelScope.launch { runCatching { notificationRepository.refresh() } }
     }
 
     fun onQueryChange(value: String) {
-        query.value = value
+        query.value = value.take(160)
     }
 
     fun refresh() {
-        viewModelScope.launch { sync(isPullToRefresh = true) }
+        viewModelScope.launch { sync(isPullToRefresh = true, forceFull = true) }
     }
 
     fun consumeError() = error.update { null }
+
+    /** Mark all visible, non-archived inbox threads as read, preserving archived history. */
+    fun markAllRead() {
+        viewModelScope.launch {
+            val unread = allInboxConversations.value.filter { !it.isArchived && it.unreadCount > 0 }
+            try {
+                unread.forEach { conversation ->
+                    conversationRepository.markRead(conversation.id, conversation.lastMessageId.orEmpty())
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                error.value = "Couldn't mark every chat as read. Please try again."
+            }
+        }
+    }
 
     /** Pin/unpin a conversation (also mirrored to the server). */
     fun onTogglePin(conversation: Conversation) {
@@ -109,6 +130,20 @@ class HomeViewModel @Inject constructor(
     fun onToggleMute(conversation: Conversation) {
         viewModelScope.launch {
             conversationRepository.setMuted(conversation.id, !conversation.isMuted)
+        }
+    }
+
+    /** Archive/unarchive only for this account; failures remain visible. */
+    fun onToggleArchive(conversation: Conversation, onSaved: () -> Unit = {}) {
+        viewModelScope.launch {
+            try {
+                conversationRepository.setArchived(conversation.id, !conversation.isArchived)
+                onSaved()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                error.value = "Couldn't change archive status. Check your connection and retry."
+            }
         }
     }
 
@@ -130,13 +165,37 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    private suspend fun sync(isPullToRefresh: Boolean = false) {
-        if (isPullToRefresh) refreshing.value = true
-        when (val result = conversationRepository.syncConversations()) {
-            is AppResult.Failure -> error.value = result.error.toUserMessageOrNull(networkMonitor.isCurrentlyOnline())
-            else -> Unit
+    /** Restores a chat from the Undo snackbar without requiring the peer lookup. */
+    fun onRestore(conversationId: String) {
+        viewModelScope.launch {
+            try {
+                conversationRepository.restoreConversation(conversationId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                error.value = "Couldn't restore the chat. Open the contact or refresh to retry."
+            }
         }
-        refreshing.value = false
-        loading.value = false
+    }
+
+    private suspend fun sync(isPullToRefresh: Boolean = false, forceFull: Boolean = false) {
+        if (isPullToRefresh) refreshing.value = true
+        try {
+            when (val result = conversationRepository.syncConversations(forceFull = forceFull)) {
+                is AppResult.Failure ->
+                    error.value = result.error.toUserMessageOrNull(networkMonitor.isCurrentlyOnline())
+                is AppResult.Success -> error.value = null
+                else -> Unit
+            }
+            // The notification bell must also update when the user refreshes.
+            if (isPullToRefresh) runCatching { notificationRepository.refresh() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            error.value = "Couldn't refresh chats. Check your connection and try again."
+        } finally {
+            refreshing.value = false
+            loading.value = false
+        }
     }
 }

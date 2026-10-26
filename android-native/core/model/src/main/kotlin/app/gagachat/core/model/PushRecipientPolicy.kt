@@ -18,19 +18,11 @@ object PushRecipientPolicy {
         "callee_id",
     )
 
-    private val addressedEvents = setOf(
-        "message",
-        "group",
-        "group_message",
-        "call",
-        "incoming_call",
-        "call_cancel",
-        "call_ended",
-        "missed_call",
-        "friend_request",
-        "friend_accepted",
-        "friend",
-    )
+    // Only a registry-validated app update is genuinely account-neutral.
+    // All personal events, including security alerts and future event types,
+    // must carry an explicit recipient identity before they can be displayed.
+    // This prevents stale FCM tokens from showing another account's data.
+    private const val ACCOUNT_NEUTRAL_TYPE = "app_update"
 
     fun canDisplay(activeUserId: String?, data: Map<String, String>): Boolean {
         val owner = activeUserId?.takeIf { it.isNotBlank() } ?: return false
@@ -38,6 +30,6 @@ object PushRecipientPolicy {
             data[key]?.trim()?.takeIf(String::isNotBlank)
         }
         if (recipientValues.any { it != owner }) return false
-        return recipientValues.isNotEmpty() || data["type"].orEmpty() !in addressedEvents
+        return recipientValues.isNotEmpty() || data["type"] == ACCOUNT_NEUTRAL_TYPE
     }
 }

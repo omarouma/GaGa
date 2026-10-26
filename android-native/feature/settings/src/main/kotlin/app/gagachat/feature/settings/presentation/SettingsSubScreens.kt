@@ -110,16 +110,49 @@ fun NotificationsSettingsScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val contextForNotifications = LocalContext.current
+    val openNotificationChannel: (String) -> Unit = { channelId ->
+        val action = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+            Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS
+        else
+            Settings.ACTION_APP_NOTIFICATION_SETTINGS
+        val intent = Intent(action).putExtra(Settings.EXTRA_APP_PACKAGE, contextForNotifications.packageName)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            intent.putExtra(Settings.EXTRA_CHANNEL_ID, channelId)
+        }
+        runCatching { contextForNotifications.startActivity(intent) }
+    }
+    // Android 14+ grants full-screen calling separately from the normal
+    // notification permission. Never pretend that a settings switch can grant it.
+    var fullScreenCallAllowed by remember {
+        mutableStateOf(
+            if (Build.VERSION.SDK_INT >= 34) {
+                contextForNotifications.getSystemService(android.app.NotificationManager::class.java)
+                    ?.canUseFullScreenIntent() == true
+            } else true,
+        )
+    }
+    val callPermissionsOwner = LocalLifecycleOwner.current
+    DisposableEffect(callPermissionsOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME && Build.VERSION.SDK_INT >= 34) {
+                fullScreenCallAllowed =
+                    contextForNotifications.getSystemService(android.app.NotificationManager::class.java)
+                        ?.canUseFullScreenIntent() == true
+            }
+        }
+        callPermissionsOwner.lifecycle.addObserver(observer)
+        onDispose { callPermissionsOwner.lifecycle.removeObserver(observer) }
+    }
     var selectingPreview by remember { mutableStateOf(false) }
     if (selectingPreview) AlertDialog(onDismissRequest = { selectingPreview = false }, title = { Text("Notification previews") }, text = { Column { app.gagachat.core.data.preferences.NotificationPreview.entries.forEach { value -> TextButton(onClick = { viewModel.setPreview(value); selectingPreview = false }) { Text(value.label) } } } }, confirmButton = {})
     GagaScaffold(title = "Notifications", onBack = onBack) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())) {
-            GagaSettingsRow(title = "Android notification settings", subtitle = "Manage message, group and call channels", onClick = { contextForNotifications.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, contextForNotifications.packageName)) })
+            GagaSettingsRow(title = "Android notification settings", subtitle = "Manage permission, sound and vibration per channel", onClick = { runCatching { contextForNotifications.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, contextForNotifications.packageName)) } })
             GagaSettingsRow(title = "Notification previews", subtitle = state.preview.label + " • this device", onClick = { selectingPreview = true })
             GagaDivider()
             GagaSettingsRow(
-                title = "Message notifications",
-                subtitle = "Alerts for new messages",
+                title = "GaGa notifications",
+                subtitle = "Master switch for messages, calls and other alerts",
                 leadingIcon = Icons.Filled.Notifications,
                 trailing = {
                     Switch(
@@ -138,6 +171,23 @@ fun NotificationsSettingsScreen(
                         onCheckedChange = viewModel::setMessageSoundsEnabled,
                     )
                 },
+            )
+            GagaDivider()
+            GagaSettingsRow(
+                title = "Preview message sound",
+                subtitle = "Hear the system message tone · respects Silent and Do Not Disturb",
+                leadingIcon = Icons.Filled.NotificationsActive,
+                onClick = viewModel::previewMessageSound,
+            )
+            GagaSettingsRow(
+                title = "Direct-message channel",
+                subtitle = "Choose notification tone, vibration and priority in Android",
+                onClick = { openNotificationChannel("gaga_messages") },
+            )
+            GagaSettingsRow(
+                title = "Group-message channel",
+                subtitle = "Set a different group sound in Android",
+                onClick = { openNotificationChannel("gaga_group_messages") },
             )
             GagaDivider()
             GagaSettingsRow(
@@ -164,6 +214,61 @@ fun NotificationsSettingsScreen(
                 },
             )
             GagaDivider()
+            GagaSettingsRow(
+                title = "Preview GaGa ringtone",
+                subtitle = "Hear the real incoming-call tone for 2.5 seconds",
+                leadingIcon = Icons.Filled.Call,
+                onClick = viewModel::previewCallRingtone,
+            )
+            GagaSettingsRow(
+                title = "Preview outgoing ringback",
+                subtitle = "Hear what GaGa plays while you call someone",
+                leadingIcon = Icons.Filled.Call,
+                onClick = viewModel::previewOutgoingRingback,
+            )
+            GagaSettingsRow(
+                title = "Incoming-call ringtone",
+                subtitle = "Choose the Android background-call notification sound",
+                leadingIcon = Icons.Filled.Call,
+                onClick = { openNotificationChannel("gaga_calls") },
+            )
+            if (Build.VERSION.SDK_INT >= 34) {
+                GagaSettingsRow(
+                    title = "Full-screen incoming calls",
+                    subtitle = if (fullScreenCallAllowed)
+                        "Allowed by Android — calls can open over the lock screen"
+                    else "Not allowed — incoming calls may appear as heads-up alerts instead",
+                    leadingIcon = Icons.Filled.Call,
+                    onClick = {
+                        runCatching {
+                            contextForNotifications.startActivity(
+                                Intent(
+                                    Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                                    Uri.parse("package:${contextForNotifications.packageName}"),
+                                ),
+                            )
+                        }.onFailure {
+                            runCatching {
+                                contextForNotifications.startActivity(
+                                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                        Uri.parse("package:${contextForNotifications.packageName}")),
+                                )
+                            }
+                        }
+                    },
+                )
+            }
+            GagaSettingsRow(
+                title = "Missed-call alerts",
+                subtitle = "Choose whether missed calls make a sound",
+                onClick = { openNotificationChannel("gaga_missed_calls") },
+            )
+            Text(
+                text = "Android controls background notification tones and full-screen call access. GaGa's in-call ringtone and ringback use separate bundled audio. Preview tones never override Silent/Do Not Disturb for incoming calls. Check battery and notification permissions if calls arrive late.",
+                modifier = Modifier.padding(horizontal = GagaDimens.space16, vertical = GagaDimens.space8),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

@@ -7,6 +7,7 @@ import app.gagachat.core.common.network.NetworkMonitor
 import app.gagachat.core.common.result.AppError
 import app.gagachat.core.common.result.AppResult
 import app.gagachat.core.common.util.IdGenerator
+import app.gagachat.core.common.util.MediaFileTypes
 import app.gagachat.core.common.util.TimeProvider
 import app.gagachat.core.database.dao.MessageDao
 import app.gagachat.core.database.dao.UploadDao
@@ -321,8 +322,20 @@ class DefaultMediaRepository @Inject constructor(
         // Group by target message, preserving rowid (insertion) order so album
         // photos upload and are stored in the exact order the user chose (F13).
         val groups = queued.groupBy { it.clientMessageId }
+        val blockedMessages = mutableSetOf<String>()
 
-        for ((clientMessageId, uploads) in groups) {
+        for ((clientMessageId, _) in groups) {
+            // getQueued excludes FAILED rows, but an album may contain a mixture
+            // of UPLOADED, QUEUED and FAILED rows. Never publish a partial album:
+            // recover the entire ordered set before deciding to dispatch.
+            val uploads = uploadDao.forMessage(clientMessageId)
+            if (uploads.isEmpty()) continue
+            if (uploads.any { it.state == UploadState.FAILED.name }) {
+                blockedMessages.add(clientMessageId)
+                messageDao.updateStatus(clientMessageId, MessageStatus.FAILED.name, null, null)
+                continue
+            }
+
             // The storage bucket's RLS policy scopes writes to the caller's own
             // top-level folder (`<userId>/...`), so the path MUST be prefixed with
             // the SENDER's user id -- not the conversation id.
@@ -332,6 +345,7 @@ class DefaultMediaRepository @Inject constructor(
                     uploadDao.updateState(it.uploadId, UploadState.FAILED.name, it.attempts + 1, null, null)
                 }
                 messageDao.updateStatus(clientMessageId, MessageStatus.FAILED.name, null, null)
+                blockedMessages.add(clientMessageId)
                 continue
             }
 
@@ -360,10 +374,18 @@ class DefaultMediaRepository @Inject constructor(
                             null,
                         )
                         messageDao.updateStatus(clientMessageId, MessageStatus.FAILED.name, null, null)
+                        blockedMessages.add(clientMessageId)
                         failed = true
                         break
                     }
-                    val extension = upload.mime.substringAfterLast('/', "bin")
+                    // Derive a real extension. `mime.substringAfterLast('/')`
+                    // produced "jpeg", "quicktime", "mpeg" and -- for Office
+                    // documents -- a 60 character pseudo-extension that
+                    // corrupted the object path. See MediaFileTypes.
+                    val extension = MediaFileTypes.extensionForMime(
+                        mime = upload.mime,
+                        fileName = file.name,
+                    )
                     val objectPath = storageApi.objectPath(
                         userId = senderId,
                         uploadId = upload.uploadId,
@@ -423,6 +445,7 @@ class DefaultMediaRepository @Inject constructor(
                     uploadDao.updateState(upload.uploadId, state.name, attempts, null, null)
                     if (state == UploadState.FAILED) {
                         messageDao.updateStatus(clientMessageId, MessageStatus.FAILED.name, null, null)
+                        blockedMessages.add(clientMessageId)
                     }
                     failed = true
                     break
@@ -447,7 +470,11 @@ class DefaultMediaRepository @Inject constructor(
                 }
             }
         }
-        if (uploadDao.getQueued().isNotEmpty()) throw java.io.IOException("Media uploads pending retry")
+        // A failed album must remain tappable for *user-initiated* retry, not
+        // spin WorkManager forever on its already-uploaded siblings.
+        if (uploadDao.getQueued().any { it.clientMessageId !in blockedMessages }) {
+            throw java.io.IOException("Media uploads pending retry")
+        }
     }
 
     /**

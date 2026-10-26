@@ -20,6 +20,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import androidx.credentials.exceptions.GetCredentialCancellationException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -46,6 +51,9 @@ fun LoginRoute(
     viewModel: LoginViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var googleChooserOpen by remember { mutableStateOf(false) }
     var recoveryVisible by remember { mutableStateOf(false) }
     var recoveryEmail by remember { mutableStateOf("") }
     var recoveryProof by remember { mutableStateOf("") }
@@ -153,6 +161,32 @@ fun LoginRoute(
                 },
             )
             Spacer(Modifier.height(GagaDimens.space4))
+            // Opt-in only after Google OAuth / Supabase provider readiness,
+            // existing-user linking and a Play-signed device test have passed.
+            if (GoogleCredentialSignIn.enabled) {
+                GagaTextButton(
+                    text = if (googleChooserOpen) "Opening Google accounts…" else "Continue with Google",
+                    onClick = {
+                        if (!googleChooserOpen && !state.isSubmitting) {
+                            googleChooserOpen = true
+                            scope.launch {
+                                try {
+                                    val proof = GoogleCredentialSignIn.request(context)
+                                    viewModel.signInWithGoogle(proof.idToken, proof.rawNonce)
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (_: GetCredentialCancellationException) {
+                                    // User explicitly cancelled the account picker.
+                                } catch (_: Exception) {
+                                    viewModel.googleCredentialUnavailable()
+                                } finally {
+                                    googleChooserOpen = false
+                                }
+                            }
+                        }
+                    },
+                )
+            }
             GagaTextButton(
                 text = "Don't have an account? Create one",
                 onClick = onNavigateToRegister,

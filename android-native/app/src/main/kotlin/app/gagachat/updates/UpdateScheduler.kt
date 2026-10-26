@@ -46,6 +46,16 @@ class UpdateScheduler @Inject constructor(
         )
     }
 
+    /**
+     * A user turning off automatic checks must stop scheduled background
+     * network work, not just make the worker return early. Manual checks from
+     * the Update screen use the repository and remain available.
+     */
+    fun cancelAutomaticChecks() {
+        workManager.cancelUniqueWork(UpdateCheckWorker.UNIQUE_NAME)
+        workManager.cancelUniqueWork("${UpdateCheckWorker.UNIQUE_NAME}_now")
+    }
+
     /** Runs a single check as soon as the network allows. */
     fun checkNow() {
         val request = OneTimeWorkRequestBuilder<UpdateCheckWorker>()

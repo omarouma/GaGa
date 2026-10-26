@@ -19,6 +19,9 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.QrCode
+import androidx.compose.material.icons.filled.DoneAll
+import androidx.compose.material.icons.filled.Archive
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -33,6 +36,7 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -60,11 +64,29 @@ import kotlinx.coroutines.launch
  * Presentation-only filters. Conversation ordering and privacy remain owned by
  * HomeViewModel and ConversationRepository; these tabs never mutate messages.
  */
-private enum class ChatInboxFilter(val label: String) {
+internal enum class ChatInboxFilter(val label: String) {
     ALL("All"),
     UNREAD("Unread"),
     PINNED("Pinned"),
     GROUPS("Groups"),
+    ARCHIVED("Archived"),
+}
+
+/** One source of truth for all inbox filters (including archived). */
+internal fun filterInboxConversations(
+    conversations: List<Conversation>,
+    filter: ChatInboxFilter,
+): List<Conversation> {
+    val active = conversations.filterNot { it.isArchived }
+    return when (filter) {
+        ChatInboxFilter.ALL -> active
+        ChatInboxFilter.UNREAD -> active.filter { it.unreadCount > 0 }
+        ChatInboxFilter.PINNED -> active.filter { it.isPinned }
+        ChatInboxFilter.GROUPS -> active.filter {
+            it.type != app.gagachat.core.model.ConversationType.DIRECT
+        }
+        ChatInboxFilter.ARCHIVED -> conversations.filter { it.isArchived }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -76,6 +98,9 @@ fun HomeRoute(
     onOpenQrScan: () -> Unit,
     onOpenMyQr: () -> Unit,
     onOpenNotifications: () -> Unit = {},
+    onOpenToday: () -> Unit = {},
+    onCreateTask: () -> Unit = {},
+    onOpenCircles: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -83,18 +108,25 @@ fun HomeRoute(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
-    // Conversation awaiting delete confirmation (opened from the context menu).
+    // Conversation awaiting a per-user hide confirmation (opened from the context menu).
     var pendingDelete by remember { mutableStateOf<Conversation?>(null) }
     var currentFilter by rememberSaveable { mutableStateOf(ChatInboxFilter.ALL.name) }
     var createMenuExpanded by remember { mutableStateOf(false) }
 
+    val activeConversations = remember(state.conversations) {
+        state.conversations.filterNot { it.isArchived }
+    }
+    // Display the signature action panel only on the unfiltered inbox.
+    // It scrolls away with the list, preserving space for fast messaging.
+    val showMomentum = state.query.isBlank() && currentFilter == ChatInboxFilter.ALL.name
+    val circleCount = activeConversations.count {
+        it.type != app.gagachat.core.model.ConversationType.DIRECT
+    }
     val visibleConversations = remember(state.conversations, currentFilter) {
-        when (currentFilter) {
-            ChatInboxFilter.UNREAD.name -> state.conversations.filter { it.unreadCount > 0 }
-            ChatInboxFilter.PINNED.name -> state.conversations.filter { it.isPinned }
-            ChatInboxFilter.GROUPS.name -> state.conversations.filter { it.type != app.gagachat.core.model.ConversationType.DIRECT }
-            else -> state.conversations
-        }
+        filterInboxConversations(
+            conversations = state.conversations,
+            filter = ChatInboxFilter.entries.firstOrNull { it.name == currentFilter } ?: ChatInboxFilter.ALL,
+        )
     }
 
     LaunchedEffect(state.errorMessage) {
@@ -107,22 +139,29 @@ fun HomeRoute(
     pendingDelete?.let { conversation ->
         AlertDialog(
             onDismissRequest = { pendingDelete = null },
-            title = { Text("Delete chat for everyone?") },
+            title = { Text("Hide chat for me?") },
             text = {
                 Text(
-                    "This permanently removes the shared conversation and messages for all participants. " +
-                        "This is not the same as archiving or deleting only for yourself. This can't be undone.",
+                    "This hides the conversation from your own chat list on your devices. " +
+                        "It does not delete messages for other participants. " +
+                        "You can reopen the chat later, or a new message may make it visible again.",
                 )
             },
             confirmButton = {
                 TextButton(
                     onClick = {
                         viewModel.onDelete(conversation) {
-                            scope.launch { snackbarHostState.showSnackbar("Conversation deleted") }
+                            scope.launch {
+                                if (snackbarHostState.showSnackbar(
+                                        message = "Chat hidden for you",
+                                        actionLabel = "Undo",
+                                    ) == SnackbarResult.ActionPerformed
+                                ) viewModel.onRestore(conversation.id)
+                            }
                         }
                         pendingDelete = null
                     },
-                ) { Text("Delete for everyone") }
+                ) { Text("Hide chat") }
             },
             dismissButton = {
                 TextButton(onClick = { pendingDelete = null }) { Text("Cancel") }
@@ -138,7 +177,7 @@ fun HomeRoute(
         actions = {
             Box {
                 IconButton(onClick = { createMenuExpanded = true }) {
-                    Icon(Icons.Filled.Add, contentDescription = "Create chat or group")
+                    Icon(Icons.Filled.Add, contentDescription = "Chat actions and create")
                 }
                 DropdownMenu(
                     expanded = createMenuExpanded,
@@ -158,6 +197,23 @@ fun HomeRoute(
                         text = { Text("My QR code") },
                         leadingIcon = { Icon(Icons.Filled.QrCode, contentDescription = null) },
                         onClick = { createMenuExpanded = false; onOpenMyQr() },
+                    )
+                    HorizontalDivider()
+                    DropdownMenuItem(
+                        text = { Text("Mark all chats read") },
+                        leadingIcon = { Icon(Icons.Filled.DoneAll, contentDescription = null) },
+                        enabled = state.unreadConversationCount > 0,
+                        onClick = { createMenuExpanded = false; viewModel.markAllRead() },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Archived chats") },
+                        leadingIcon = { Icon(Icons.Filled.Archive, contentDescription = null) },
+                        onClick = { createMenuExpanded = false; currentFilter = ChatInboxFilter.ARCHIVED.name },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Refresh chats") },
+                        leadingIcon = { Icon(Icons.Filled.Refresh, contentDescription = null) },
+                        onClick = { createMenuExpanded = false; viewModel.refresh() },
                     )
                 }
             }
@@ -185,7 +241,7 @@ fun HomeRoute(
             GagaSearchBar(
                 query = state.query,
                 onQueryChange = viewModel::onQueryChange,
-                placeholder = "Search people, messages…",
+                placeholder = "Search chats and recent previews",
             )
             Row(
                 modifier = Modifier
@@ -200,10 +256,11 @@ fun HomeRoute(
                         onClick = { currentFilter = filter.name },
                         label = {
                             val count = when (filter) {
-                                ChatInboxFilter.ALL -> state.conversations.size
-                                ChatInboxFilter.UNREAD -> state.conversations.count { it.unreadCount > 0 }
-                                ChatInboxFilter.PINNED -> state.conversations.count { it.isPinned }
-                                ChatInboxFilter.GROUPS -> state.conversations.count { it.type != app.gagachat.core.model.ConversationType.DIRECT }
+                                ChatInboxFilter.ALL -> activeConversations.size
+                                ChatInboxFilter.UNREAD -> activeConversations.count { it.unreadCount > 0 }
+                                ChatInboxFilter.PINNED -> activeConversations.count { it.isPinned }
+                                ChatInboxFilter.GROUPS -> activeConversations.count { it.type != app.gagachat.core.model.ConversationType.DIRECT }
+                                ChatInboxFilter.ARCHIVED -> state.conversations.count { it.isArchived }
                             }
                             Text(if (state.isLoading) filter.label else "${filter.label} $count")
                         },
@@ -211,15 +268,33 @@ fun HomeRoute(
                 }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.40f))
+            PullToRefreshBox(
+                isRefreshing = state.isRefreshing,
+                onRefresh = viewModel::refresh,
+                modifier = Modifier.fillMaxSize(),
+            ) {
             when {
                 state.isLoading && state.conversations.isEmpty() -> GagaLoading()
-                visibleConversations.isEmpty() -> GagaEmptyState(
+                visibleConversations.isEmpty() -> {
+                    Column(Modifier.fillMaxSize()) {
+                        if (showMomentum && !state.isLoading) {
+                            GagaMomentumPanel(
+                                unreadConversations = state.unreadConversationCount,
+                                circleConversations = circleCount,
+                                onSeeUnread = { currentFilter = ChatInboxFilter.UNREAD.name },
+                                onOpenToday = onOpenToday,
+                                onCreateTask = onCreateTask,
+                                onOpenCircles = onOpenCircles,
+                            )
+                        }
+                        GagaEmptyState(
                     icon = Icons.Filled.ChatBubbleOutline,
                     title = when {
                         state.query.isNotBlank() -> "No matching conversations"
                         currentFilter == ChatInboxFilter.UNREAD.name -> "You're all caught up"
                         currentFilter == ChatInboxFilter.PINNED.name -> "No pinned chats"
                         currentFilter == ChatInboxFilter.GROUPS.name -> "No group conversations"
+                        currentFilter == ChatInboxFilter.ARCHIVED.name -> "No archived conversations"
                         else -> "No conversations yet"
                     },
                     brandMark = state.query.isBlank() && currentFilter == ChatInboxFilter.ALL.name,
@@ -228,18 +303,44 @@ fun HomeRoute(
                         currentFilter == ChatInboxFilter.UNREAD.name -> "Unread conversations will appear here."
                         currentFilter == ChatInboxFilter.PINNED.name -> "Long-press a chat to pin it."
                         currentFilter == ChatInboxFilter.GROUPS.name -> "Your group chats will appear here."
+                        currentFilter == ChatInboxFilter.ARCHIVED.name -> "Swipe a chat left or long-press to archive it."
                         else -> "Start a new chat to see it here."
                     },
-                )
-                else -> PullToRefreshBox(
-                    isRefreshing = state.isRefreshing,
-                    onRefresh = viewModel::refresh,
-                    modifier = Modifier.fillMaxSize(),
-                ) {
+                    action = {
+                        Column {
+                            if (state.query.isBlank() && currentFilter == ChatInboxFilter.ALL.name) {
+                                TextButton(
+                                    onClick = onOpenNewChat,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) { Text("Start a new chat") }
+                            }
+                            TextButton(
+                                onClick = viewModel::refresh,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) { Text("Refresh chats") }
+                        }
+                    },
+                        modifier = Modifier.weight(1f),
+                    )
+                    }
+                }
+                else -> {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(bottom = GagaDimens.space24),
                     ) {
+                        if (showMomentum) {
+                            item(key = "gaga-momentum") {
+                                GagaMomentumPanel(
+                                    unreadConversations = state.unreadConversationCount,
+                                    circleConversations = circleCount,
+                                    onSeeUnread = { currentFilter = ChatInboxFilter.UNREAD.name },
+                                    onOpenToday = onOpenToday,
+                                    onCreateTask = onCreateTask,
+                                    onOpenCircles = onOpenCircles,
+                                )
+                            }
+                        }
                         val sections = listOf("Pinned" to visibleConversations.filter { it.isPinned },
                             "Recent" to visibleConversations.filterNot { it.isPinned })
                         sections.forEach { (heading, conversations) ->
@@ -258,6 +359,15 @@ fun HomeRoute(
                                         onTogglePin = { viewModel.onTogglePin(conversation) },
                                         onToggleMute = { viewModel.onToggleMute(conversation) },
                                         onMarkRead = { viewModel.onMarkRead(conversation) },
+                                        onToggleArchive = {
+                                            viewModel.onToggleArchive(conversation) {
+                                                scope.launch {
+                                                    snackbarHostState.showSnackbar(
+                                                        if (conversation.isArchived) "Chat restored" else "Chat archived",
+                                                    )
+                                                }
+                                            }
+                                        },
                                         onRequestDelete = { pendingDelete = conversation },
                                     )
                                 }
@@ -265,6 +375,7 @@ fun HomeRoute(
                         }
                     }
                 }
+            }
             }
         }
     }

@@ -16,6 +16,16 @@ import kotlinx.coroutines.flow.map
 
 private val Context.updateDataStore: DataStore<Preferences> by preferencesDataStore(name = "gaga_updates")
 
+/** Shared decision for polling and FCM update notifications, safe to unit test. */
+internal fun shouldAnnounceUpdate(
+    candidateVersion: Long,
+    lastNotifiedVersion: Long,
+    dismissedVersion: Long,
+): Boolean =
+    candidateVersion > 0L &&
+        candidateVersion > lastNotifiedVersion &&
+        candidateVersion != dismissedVersion
+
 /**
  * Device-local state for the update system: whether the periodic background
  * check runs, the last version the user was notified about (so a notification is
@@ -66,10 +76,9 @@ class UpdatePreferences @Inject constructor(
      * not already been told about this release, and has not dismissed it.
      */
     suspend fun shouldNotify(versionCode: Long): Boolean {
-        if (versionCode <= 0L) return false
         val notified = currentLastNotified()
         val dismissed = currentDismissed()
-        return versionCode > notified && versionCode != dismissed
+        return shouldAnnounceUpdate(versionCode, notified, dismissed)
     }
 
     private companion object {

@@ -15,6 +15,7 @@ import androidx.lifecycle.viewModelScope
 import app.gagachat.core.common.Constants
 import app.gagachat.core.common.network.NetworkMonitor
 import app.gagachat.core.common.result.AppResult
+import app.gagachat.core.common.util.MediaFileTypes
 import app.gagachat.core.data.repository.AlbumUploadItem
 import app.gagachat.core.data.repository.AuthRepository
 import app.gagachat.core.data.repository.BlockRepository
@@ -113,6 +114,8 @@ data class ChatUiState(
     val myLastReadMessageId: String? = null,
     /** User-selected chat wallpaper behind the message list. */
     val chatBackground: ChatBackground = ChatBackground.DEFAULT,
+    /** True if this conversation overrides the global wallpaper. */
+    val hasCustomChatBackground: Boolean = false,
     /** Whether notifications are muted for this conversation. */
     val isMuted: Boolean = false,
     /** F22: server-side search hits across the full history. */
@@ -150,6 +153,19 @@ data class RecordingState(
 
 /** Number of mic samples retained for the recording waveform. */
 private const val MAX_RECORDING_LEVELS = 48
+
+/** Cached fixes older than two minutes are never silently shared as "current". */
+internal const val MAX_SHARE_LOCATION_FIX_AGE_MS = 120_000L
+
+internal fun isUsableSharedLocationFix(
+    latitude: Double,
+    longitude: Double,
+    timestampMillis: Long,
+    nowMillis: Long,
+): Boolean = latitude.isFinite() && longitude.isFinite() &&
+    latitude in -85.0511..85.0511 && longitude in -180.0..180.0 &&
+    timestampMillis > 0L &&
+    (nowMillis - timestampMillis) in -30_000L..MAX_SHARE_LOCATION_FIX_AGE_MS
 
 /**
  * F21: a located fix waiting for the user to confirm before it is shared. The
@@ -321,6 +337,8 @@ class ChatViewModel @Inject constructor(
 
     // F21b: refreshes an active live-location share until it expires.
     private var liveLocationJob: Job? = null
+    private var activeLiveLocationId: String? = null
+    private var chatScreenVisible = false
 
     private val voiceRecorder = VoiceRecorder(context)
     private var recordingTicker: Job? = null
@@ -328,6 +346,32 @@ class ChatViewModel @Inject constructor(
 
     private val currentUserId: String
         get() = authRepository.sessionFlow.value?.userId.orEmpty()
+
+    /**
+     * The signed-in user's own cached profile row.
+     *
+     * Every outgoing message used to be created with `senderAvatar = null`,
+     * which meant the recipient's bubble had no picture to show and fell back
+     * to a generic initial even though the sender was perfectly well known.
+     * Reading the avatar from the local user cache (the same row the header
+     * uses) fixes photos, videos, voice notes, contacts, locations, polls and
+     * forwarded messages in one place.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val selfUserFlow: Flow<User?> = authRepository.sessionFlow
+        .map { it?.userId.orEmpty() }
+        .distinctUntilChanged()
+        .flatMapLatest { id -> if (id.isBlank()) flowOf(null) else userRepository.observeUser(id) }
+
+    /**
+     * Hot cache of [selfUserFlow]'s avatar so the send paths (which are plain
+     * `suspend` calls, not flows) can read it synchronously. `Eagerly` keeps it
+     * warm from the moment the room opens; a null value is harmless because the
+     * bubble already falls back to the member row and then to an initial.
+     */
+    private val myAvatar: StateFlow<String?> = selfUserFlow
+        .map { it?.avatar }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /** Whether the other participant is currently typing (from the realtime cache). */
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -357,8 +401,8 @@ class ChatViewModel @Inject constructor(
                 },
                 searchResults,
             ) { flags, results -> flags.copy(searchResults = results) },
-            settingsPreferences.chatBackground,
-        ) { flags, background -> flags to background },
+            settingsPreferences.chatBackgroundForConversation(conversationId),
+        ) { flags, selection -> flags to selection },
         combine(
             combine(replyTo, editing, selected) { r, ed, sel -> Triple(r, ed, sel) },
             combine(typingFlow, notice, recording) { t, n, rec -> Triple(t, n, rec) },
@@ -367,7 +411,7 @@ class ChatViewModel @Inject constructor(
             ComposerState(reply = r, editing = ed, selected = sel, typing = t, notice = n, recording = rec) to online
         },
     ) { messages, conversation, otherUser, flagsAndBackground, composerAndOnline ->
-        val (flags, chatBackground) = flagsAndBackground
+        val (flags, chatBackgroundSelection) = flagsAndBackground
         val (composer, online) = composerAndOnline
         ChatUiState(
             conversationId = conversationId,
@@ -403,7 +447,8 @@ class ChatViewModel @Inject constructor(
             myLastReadMessageId = conversation?.members
                 ?.firstOrNull { it.userId == currentUserId }
                 ?.lastReadMessageId,
-            chatBackground = chatBackground,
+            chatBackground = chatBackgroundSelection.background,
+            hasCustomChatBackground = chatBackgroundSelection.isConversationOverride,
             isMuted = conversation?.isMuted ?: false,
         )
     }.combine(draft) { ui, text -> ui.copy(draft = text) }
@@ -518,7 +563,7 @@ class ChatViewModel @Inject constructor(
                 conversationId = conversationId,
                 senderId = currentUserId,
                 senderName = session?.displayName,
-                senderAvatar = null,
+                senderAvatar = myAvatar.value,
                 text = text,
                 replyToMessageId = replyId,
             )
@@ -558,7 +603,7 @@ class ChatViewModel @Inject constructor(
                         conversationId = conversationId,
                         senderId = currentUserId,
                         senderName = session?.displayName,
-                        senderAvatar = null,
+                        senderAvatar = myAvatar.value,
                         text = text,
                         scheduledAt = scheduledAt,
                     )
@@ -636,7 +681,7 @@ class ChatViewModel @Inject constructor(
                 conversationId = conversationId,
                 senderId = currentUserId,
                 senderName = session?.displayName,
-                senderAvatar = null,
+                senderAvatar = myAvatar.value,
                 localPath = resolved.first,
                 mime = resolved.second,
                 size = resolved.third,
@@ -715,7 +760,7 @@ class ChatViewModel @Inject constructor(
                 conversationId = conversationId,
                 senderId = currentUserId,
                 senderName = session?.displayName,
-                senderAvatar = null,
+                senderAvatar = myAvatar.value,
                 items = items,
                 caption = caption,
             )
@@ -811,7 +856,7 @@ class ChatViewModel @Inject constructor(
                 conversationId = conversationId,
                 senderId = currentUserId,
                 senderName = session?.displayName,
-                senderAvatar = null,
+                senderAvatar = myAvatar.value,
                 localPath = path,
                 mime = "audio/mp4",
                 size = size,
@@ -922,7 +967,7 @@ class ChatViewModel @Inject constructor(
             val session = authRepository.sessionFlow.value ?: return@launch
             val result = messageRepository.forwardMessage(
                 source = message, conversationId = conversationId, senderId = session.userId,
-                senderName = session.displayName, senderAvatar = null,
+                senderName = session.displayName, senderAvatar = myAvatar.value,
             )
             if (session.userId == currentUserId) notice.value = when (result) {
                 is AppResult.Success -> "Attachment added to the send queue"
@@ -940,7 +985,7 @@ class ChatViewModel @Inject constructor(
                 conversationId = conversationId,
                 senderId = currentUserId,
                 senderName = session?.displayName,
-                senderAvatar = null,
+                senderAvatar = myAvatar.value,
                 contactName = contactName,
                 contactPhone = contactPhone,
             )
@@ -1001,7 +1046,7 @@ class ChatViewModel @Inject constructor(
             }
             val location = acquireLocation()
             if (location == null) {
-                notice.value = "Couldn't get your current location yet."
+                notice.value = "No recent location fix. Turn on Location and try again."
                 return@launch
             }
             _pendingLocation.value = LocationPreview(
@@ -1030,7 +1075,7 @@ class ChatViewModel @Inject constructor(
                 conversationId = conversationId,
                 senderId = currentUserId,
                 senderName = session?.displayName,
-                senderAvatar = null,
+                senderAvatar = myAvatar.value,
                 latitude = latitude,
                 longitude = longitude,
             )
@@ -1105,7 +1150,7 @@ class ChatViewModel @Inject constructor(
                 conversationId = conversationId,
                 senderId = currentUserId,
                 senderName = session?.displayName,
-                senderAvatar = null,
+                senderAvatar = myAvatar.value,
                 question = q,
                 options = clean,
             )
@@ -1136,7 +1181,11 @@ class ChatViewModel @Inject constructor(
             }
             val location = acquireLocation()
             if (location == null) {
-                notice.value = "Couldn't get your current location yet."
+                notice.value = "No recent location fix. Turn on Location and try again."
+                return@launch
+            }
+            if (durationMillis !in setOf(15L * 60_000, 60L * 60_000, 8L * 60 * 60_000)) {
+                notice.value = "Choose a supported live location duration."
                 return@launch
             }
             val session = authRepository.sessionFlow.value
@@ -1146,35 +1195,61 @@ class ChatViewModel @Inject constructor(
                     conversationId = conversationId,
                     senderId = currentUserId,
                     senderName = session?.displayName,
-                    senderAvatar = null,
+                    senderAvatar = myAvatar.value,
                     latitude = location.latitude,
                     longitude = location.longitude,
                     expiresAt = expiresAt,
                 )
             ) {
-                is AppResult.Success -> startLiveLocationUpdates(result.data.localId, expiresAt)
+                is AppResult.Success -> {
+                    startLiveLocationUpdates(result.data.localId, expiresAt)
+                    // The user may navigate away before message creation finishes.
+                    // End the share rather than sending location in the background.
+                    if (!chatScreenVisible) stopActiveLiveLocation()
+                }
                 is AppResult.Failure -> error.value = result.error.toUserMessage()
                 AppResult.Loading -> Unit
             }
         }
     }
 
-    /** F21b: stops an active live-location share early. */
-    fun stopLiveLocation(message: Message) {
+    /** A location share only updates while its chat is visible. */
+    fun onChatScreenVisibilityChanged(visible: Boolean) {
+        chatScreenVisible = visible
+        if (!visible) stopActiveLiveLocation()
+    }
+
+    private fun stopActiveLiveLocation() {
+        val id = activeLiveLocationId ?: return
+        activeLiveLocationId = null
         liveLocationJob?.cancel()
         liveLocationJob = null
-        viewModelScope.launch { messageRepository.stopLiveLocation(message.localId) }
+        viewModelScope.launch { messageRepository.stopLiveLocation(id) }
+    }
+
+    /** F21b: stops an active live-location share early. */
+    fun stopLiveLocation(message: Message) {
+        if (message.localId == activeLiveLocationId) {
+            stopActiveLiveLocation()
+        } else {
+            viewModelScope.launch { messageRepository.stopLiveLocation(message.localId) }
+        }
     }
 
     private fun startLiveLocationUpdates(localId: String, expiresAt: Long) {
-        liveLocationJob?.cancel()
+        // At most one foreground share may update from this chat at a time.
+        stopActiveLiveLocation()
+        activeLiveLocationId = localId
         liveLocationJob = viewModelScope.launch {
             while (System.currentTimeMillis() < expiresAt) {
                 delay(30_000)
                 if (System.currentTimeMillis() >= expiresAt) break
                 val loc = acquireLocation() ?: continue
-                messageRepository.updateLiveLocation(localId, loc.latitude, loc.longitude)
+                if (chatScreenVisible && activeLiveLocationId == localId) {
+                    messageRepository.updateLiveLocation(localId, loc.latitude, loc.longitude)
+                }
             }
+            if (activeLiveLocationId == localId) activeLiveLocationId = null
         }
     }
 
@@ -1206,11 +1281,18 @@ class ChatViewModel @Inject constructor(
                     }
                 }
             }
-            if (fresh != null) return fresh
+            if (fresh != null && isUsableSharedLocationFix(
+                    fresh.latitude, fresh.longitude, fresh.time, System.currentTimeMillis(),
+                )
+            ) return fresh
         }
 
+        // Android may cache fixes from hours or days ago. A recent-location
+        // confirmation must never quietly send such a fix as the user's position.
+        val now = System.currentTimeMillis()
         return providers
             .mapNotNull { provider -> runCatching { manager.getLastKnownLocation(provider) }.getOrNull() }
+            .filter { isUsableSharedLocationFix(it.latitude, it.longitude, it.time, now) }
             .maxByOrNull { it.time }
     }
 
@@ -1257,8 +1339,18 @@ class ChatViewModel @Inject constructor(
         notice.value = label
     }
 
-    /** Persists the user's chat wallpaper choice (applies to every conversation). */
+    /** Applies a wallpaper only to this signed-in user's current chat. */
     fun selectChatBackground(background: ChatBackground) {
+        viewModelScope.launch { settingsPreferences.setConversationChatBackground(conversationId, background) }
+    }
+
+    /** Revert this chat to the global wallpaper without changing any other chat. */
+    fun useGlobalChatBackground() {
+        viewModelScope.launch { settingsPreferences.clearConversationChatBackground(conversationId) }
+    }
+
+    /** Explicit action: change the wallpaper default for all chats. */
+    fun selectGlobalChatBackground(background: ChatBackground) {
         viewModelScope.launch { settingsPreferences.setChatBackground(background) }
     }
 
@@ -1287,49 +1379,21 @@ class ChatViewModel @Inject constructor(
         Triple(target.absolutePath, mime, target.length())
     }.getOrNull()
 
-    /** Best-effort MIME guess from the Uri path/extension when the provider is silent. */
-    private fun guessMime(uri: Uri): String {
-        val path = uri.lastPathSegment ?: uri.toString()
-        return when (path.substringAfterLast('.', "").lowercase()) {
-            "jpg", "jpeg" -> "image/jpeg"
-            "png" -> "image/png"
-            "gif" -> "image/gif"
-            "webp" -> "image/webp"
-            "heic", "heif" -> "image/heic"
-            "bmp" -> "image/bmp"
-            "mp4", "m4v" -> "video/mp4"
-            "mov" -> "video/quicktime"
-            "3gp" -> "video/3gpp"
-            "webm" -> "video/webm"
-            "mkv" -> "video/x-matroska"
-            "m4a" -> "audio/mp4"
-            "mp3" -> "audio/mpeg"
-            "wav" -> "audio/wav"
-            "ogg", "oga" -> "audio/ogg"
-            "aac" -> "audio/aac"
-            "pdf" -> "application/pdf"
-            else -> "application/octet-stream"
-        }
-    }
+    /**
+     * Best-effort MIME guess from the Uri path/extension when the provider is
+     * silent. Delegates to [MediaFileTypes] so the picker and the upload queue
+     * can never disagree about what a file is.
+     */
+    private fun guessMime(uri: Uri): String =
+        MediaFileTypes.mimeForFileName(uri.lastPathSegment ?: uri.toString())
 
-    /** Maps a MIME type to a storage-friendly file extension (never blank). */
-    private fun extensionFor(mime: String, uri: Uri): String {
-        val fromMime = mime.substringAfterLast('/', "").lowercase()
-        if (fromMime.isNotBlank() && fromMime.length <= 5 && fromMime.all { it.isLetterOrDigit() }) {
-            return when (fromMime) {
-                "jpeg" -> "jpg"
-                "quicktime" -> "mov"
-                "mpeg" -> "mp3"
-                "x-matroska" -> "mkv"
-                else -> fromMime
-            }
-        }
-        val fromPath = (uri.lastPathSegment ?: "").substringAfterLast('.', "").lowercase()
-        if (fromPath.isNotBlank() && fromPath.length <= 5 && fromPath.all { it.isLetterOrDigit() }) {
-            return fromPath
-        }
-        return "bin"
-    }
+    /**
+     * Maps a MIME type to a storage-friendly file extension (never blank).
+     * Delegates to [MediaFileTypes]: the old local copy produced `jpeg`,
+     * `quicktime` and `mpeg` for perfectly ordinary media.
+     */
+    private fun extensionFor(mime: String, uri: Uri): String =
+        MediaFileTypes.extensionForMime(mime, uri.lastPathSegment)
 
     fun loadOlder() {
         if (loadingOlder.value || !hasMoreOlder.value) return

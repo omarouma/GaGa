@@ -11,7 +11,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -80,6 +79,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -92,6 +92,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
@@ -103,6 +104,9 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.gagachat.core.data.preferences.ChatBackground
 import app.gagachat.core.model.ConversationMember
 import app.gagachat.core.model.LinkPreview
@@ -223,6 +227,24 @@ fun ChatRoute(
     onOpenPaymentHistory: () -> Unit = {},
     viewModel: ChatViewModel = hiltViewModel(),
 ) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(viewModel, lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> viewModel.onChatScreenVisibilityChanged(true)
+                Lifecycle.Event.ON_STOP -> viewModel.onChatScreenVisibilityChanged(false)
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        viewModel.onChatScreenVisibilityChanged(
+            lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED),
+        )
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            viewModel.onChatScreenVisibilityChanged(false)
+        }
+    }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val pendingLocation by viewModel.pendingLocation.collectAsStateWithLifecycle()
     val savedPlaces by viewModel.savedPlaces.collectAsStateWithLifecycle()
@@ -491,7 +513,9 @@ fun ChatRoute(
                         onClose = viewModel::toggleSearch,
                     )
                 }
-                val darkTheme = isSystemInDarkTheme()
+                // Follow the actual GaGa theme, which may be manually set to
+                // light/dark independently of Android's system appearance.
+                val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
                 val backgroundArgb = state.chatBackground.let { if (darkTheme) it.darkArgb else it.argb }
                 Box(
                     modifier = Modifier
@@ -945,8 +969,19 @@ fun ChatRoute(
         if (showBackgroundPicker) {
             ChatBackgroundPicker(
                 selected = state.chatBackground,
+                isCustom = state.hasCustomChatBackground,
                 onSelect = {
+                    // Keep the picker open so the user can preview several
+                    // palettes before choosing one or applying it globally.
                     viewModel.selectChatBackground(it)
+                },
+                onUseGlobal = {
+                    viewModel.useGlobalChatBackground()
+                    showBackgroundPicker = false
+                },
+                onSetGlobal = {
+                    viewModel.selectGlobalChatBackground(it)
+                    viewModel.useGlobalChatBackground()
                     showBackgroundPicker = false
                 },
                 onDismiss = { showBackgroundPicker = false },
@@ -955,16 +990,19 @@ fun ChatRoute(
     }
 }
 
-/** Bottom sheet that lets the user pick a chat wallpaper (applies app-wide). */
+/** A chat-scoped wallpaper picker; an explicit action changes the global default. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ChatBackgroundPicker(
     selected: ChatBackground,
+    isCustom: Boolean,
     onSelect: (ChatBackground) -> Unit,
+    onUseGlobal: () -> Unit,
+    onSetGlobal: (ChatBackground) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val darkTheme = isSystemInDarkTheme()
+    val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
             modifier = Modifier
@@ -979,7 +1017,7 @@ private fun ChatBackgroundPicker(
                 modifier = Modifier.padding(bottom = GagaDimens.space4),
             )
             Text(
-                text = "Choose a wallpaper for all your conversations.",
+                text = "Pick a color for this chat. Other chats will not change.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = GagaDimens.space16),
@@ -990,10 +1028,28 @@ private fun ChatBackgroundPicker(
                     .heightIn(max = 420.dp)
                     .verticalScroll(rememberScrollState()),
             ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                        .clickable(onClick = onUseGlobal)
+                        .padding(vertical = GagaDimens.space12, horizontal = GagaDimens.space4),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "Use global chat background",
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (!isCustom) Icon(
+                        imageVector = Icons.Filled.Check,
+                        contentDescription = "Selected",
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                HorizontalDivider()
                 ChatBackground.entries.forEach { option ->
                     val argb = if (darkTheme) option.darkArgb else option.argb
                     val swatch = argb?.let { Color(it) } ?: MaterialTheme.colorScheme.surfaceVariant
-                    val isSelected = option == selected
+                    val isSelected = isCustom && option == selected
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1022,6 +1078,21 @@ private fun ChatBackgroundPicker(
                             )
                         }
                     }
+                }
+                HorizontalDivider()
+                Text(
+                    text = "To change the wallpaper for every chat:",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = GagaDimens.space12),
+                )
+                TextButton(
+                    onClick = { onSetGlobal(selected) },
+                    enabled = isCustom,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Use this color for all chats") }
+                TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
+                    Text("Done")
                 }
             }
         }
@@ -1415,7 +1486,7 @@ private fun MessageList(
             val sameRunAsAbove = continuesRun(older, message, CONSECUTIVE_MESSAGE_WINDOW_MS)
             // The avatar belongs to the newest message of a run, i.e. the row
             // whose neighbour below belongs to someone else.
-            val isRunEnd = endsRun(below, message)
+            val isRunEnd = endsRun(below, message, CONSECUTIVE_MESSAGE_WINDOW_MS)
             // Prefer the message's denormalised sender fields (correct even for
             // historical senders who left a group), then the member row, then
             // the 1:1 peer.
@@ -1424,7 +1495,7 @@ private fun MessageList(
                 isOutgoing -> null
                 else -> message.senderAvatar
                     ?: member?.avatar
-                    ?: peerAvatarUrl
+                    ?: peerAvatarUrl.takeUnless { isGroup }
             }
             val senderName = message.senderName
                 ?: member?.displayName

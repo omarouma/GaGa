@@ -36,14 +36,20 @@ import javax.inject.Singleton
  */
 interface ConversationRepository {
     fun observeConversations(): Flow<List<Conversation>>
+    /** Inbox including archived threads, used only by the Chats filter. */
+    fun observeInboxConversations(): Flow<List<Conversation>>
     fun observeConversation(id: String): Flow<Conversation?>
-    suspend fun syncConversations(): AppResult<Unit>
+    suspend fun syncConversations(forceFull: Boolean = false): AppResult<Unit>
     suspend fun markRead(conversationId: String, messageId: String)
     suspend fun setPinned(conversationId: String, pinned: Boolean)
     suspend fun setMuted(conversationId: String, muted: Boolean)
+    suspend fun setArchived(conversationId: String, archived: Boolean)
 
-    /** Remove a conversation locally and on the server (best-effort). */
+    /** Hide the conversation only for the current user, not for all participants. */
     suspend fun deleteConversation(conversationId: String)
+
+    /** Undo a per-user hide and allow the chat to sync into the inbox again. */
+    suspend fun restoreConversation(conversationId: String)
 
     /**
      * Returns the id of the DIRECT conversation between the two users, creating
@@ -64,8 +70,16 @@ class DefaultConversationRepository @Inject constructor(
 ) : ConversationRepository {
 
     override fun observeConversations(): Flow<List<Conversation>> =
+        observeMappedConversations(conversationDao.observeAll())
+
+    override fun observeInboxConversations(): Flow<List<Conversation>> =
+        observeMappedConversations(conversationDao.observeAllIncludingArchived())
+
+    private fun observeMappedConversations(
+        rows: Flow<List<app.gagachat.core.database.entity.ConversationEntity>>,
+    ): Flow<List<Conversation>> =
         combine(
-            conversationDao.observeAll(),
+            rows,
             conversationDao.observeAllMembers(),
             userDao.observeAll(),
         ) { entities, members, users ->
@@ -103,16 +117,20 @@ class DefaultConversationRepository @Inject constructor(
         )
     }
 
-    override suspend fun syncConversations(): AppResult<Unit> = withContext(dispatchers.io) {
+    override suspend fun syncConversations(forceFull: Boolean): AppResult<Unit> = withContext(dispatchers.io) {
         try {
+            // Per-user pinned/muted/archived changes do not update chats.updated_at.
+            // The home screen therefore requests a full refresh to pick up edits
+            // from other devices instead of relying only on the message cursor.
             val cursor = syncStateDao.get(KEY)?.lastSyncedAt
+            val deltaCursor = if (forceFull) null else cursor
             val rows = mutableListOf<ConversationRow>()
             var offset = 0
             do {
-                val page = if (cursor == null) {
+                val page = if (deltaCursor == null) {
                     restApi.getConversations(Constants.CONVERSATION_PAGE_SIZE, offset)
                 } else {
-                    restApi.getConversationsUpdatedSince(cursor, Constants.CONVERSATION_PAGE_SIZE, offset)
+                    restApi.getConversationsUpdatedSince(deltaCursor, Constants.CONVERSATION_PAGE_SIZE, offset)
                 }
                 rows.addAll(page)
                 offset += page.size
@@ -168,12 +186,29 @@ class DefaultConversationRepository @Inject constructor(
             Unit
         }
 
+    /** Per-user server state: a failed request leaves the local inbox unchanged. */
+    override suspend fun setArchived(conversationId: String, archived: Boolean) =
+        withContext(dispatchers.io) {
+            restApi.updateConversationFlags(conversationId, archived = archived)
+            conversationDao.setArchived(conversationId, archived)
+            Unit
+        }
+
     override suspend fun deleteConversation(conversationId: String) =
         withContext(dispatchers.io) {
             restApi.deleteConversation(conversationId)
             conversationDao.deleteMembers(conversationId)
             conversationDao.deleteById(conversationId)
             Unit
+        }
+
+    override suspend fun restoreConversation(conversationId: String) =
+        withContext(dispatchers.io) {
+            restApi.unhideConversation(conversationId)
+            when (val result = syncConversations(forceFull = true)) {
+                is AppResult.Failure -> throw IllegalStateException("Chat restored remotely, but the local inbox could not refresh.")
+                else -> Unit
+            }
         }
 
     override suspend fun openDirectConversation(
