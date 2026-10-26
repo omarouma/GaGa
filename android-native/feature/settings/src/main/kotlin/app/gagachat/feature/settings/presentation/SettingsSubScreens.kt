@@ -215,8 +215,20 @@ fun NotificationsSettingsScreen(
             )
             GagaDivider()
             GagaSettingsRow(
+                title = "Preview GaGa ringtone",
+                subtitle = "Hear the real incoming-call tone for 2.5 seconds",
+                leadingIcon = Icons.Filled.Call,
+                onClick = viewModel::previewCallRingtone,
+            )
+            GagaSettingsRow(
+                title = "Preview outgoing ringback",
+                subtitle = "Hear what GaGa plays while you call someone",
+                leadingIcon = Icons.Filled.Call,
+                onClick = viewModel::previewOutgoingRingback,
+            )
+            GagaSettingsRow(
                 title = "Incoming-call ringtone",
-                subtitle = "Manage the call alert channel and Android sound preferences",
+                subtitle = "Choose the Android background-call notification sound",
                 leadingIcon = Icons.Filled.Call,
                 onClick = { openNotificationChannel("gaga_calls") },
             )
@@ -252,7 +264,7 @@ fun NotificationsSettingsScreen(
                 onClick = { openNotificationChannel("gaga_missed_calls") },
             )
             Text(
-                text = "Android controls background notification-channel sounds. GaGa's call ringtone and outgoing ringback use separate in-app audio; call sound and vibration switches apply to those tones.",
+                text = "Android controls background notification tones and full-screen call access. GaGa's in-call ringtone and ringback use separate bundled audio. Preview tones never override Silent/Do Not Disturb for incoming calls. Check battery and notification permissions if calls arrive late.",
                 modifier = Modifier.padding(horizontal = GagaDimens.space16, vertical = GagaDimens.space8),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
