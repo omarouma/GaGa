@@ -60,6 +60,26 @@ class SmartActionDetectorTest {
     }
 
     @Test
+    fun friendlyConversationDoesNotBecomeAnUnrequestedTask() {
+        val message = "What a beautiful day, I loved our conversations yesterday."
+        assertTrue(SmartActionDetector.detect(message, isGroup = false).isEmpty())
+    }
+
+    @Test
+    fun longNonActionParagraphDoesNotTriggerTask() {
+        val text = "This is a description of our favorite restaurant and how peaceful it feels there."
+        assertTrue(SmartActionDetector.detect(text, isGroup = false).isEmpty())
+    }
+
+    @Test
+    fun explicitActionStillCreatesTaskSuggestion() {
+        assertTrue(SmartActionDetector.detect(
+            "Please send the quotation to Karim.",
+            isGroup = false,
+        ).any { it.kind == SmartActionKind.TASK })
+    }
+
+    @Test
     fun blankTextHasNoSuggestions() {
         assertTrue(SmartActionDetector.detect("   ", isGroup = true).isEmpty())
     }
