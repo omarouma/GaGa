@@ -15,6 +15,7 @@ import app.gagachat.core.data.sync.RealtimeCoordinator
 import app.gagachat.diagnostics.CrashReporter
 import app.gagachat.push.NotificationChannels
 import app.gagachat.updates.UpdateScheduler
+import app.gagachat.core.data.updates.UpdatePreferences
 import coil.imageLoader
 import coil.ImageLoader
 import coil.ImageLoaderFactory
@@ -62,6 +63,9 @@ class GagaApplication : Application(), Configuration.Provider, ImageLoaderFactor
     @Inject
     lateinit var updateScheduler: UpdateScheduler
 
+    @Inject
+    lateinit var updatePreferences: UpdatePreferences
+
     /** Cached privacy flag — when false we never advertise "online" (Master Spec §C). */
     @Volatile
     @javax.inject.Inject lateinit var userDao: app.gagachat.core.database.dao.UserDao
@@ -83,13 +87,21 @@ class GagaApplication : Application(), Configuration.Provider, ImageLoaderFactor
         // before a session exists: subscriptions are re-joined on reconnect.
         runCatching { realtimeCoordinator.start(applicationScope) }
             .onFailure { Log.w(TAG, "Realtime start failed", it) }
-        // Register the periodic update check (PDF §8 — update notifications).
-        // Idempotent: re-running keeps the existing schedule.
-        runCatching {
-            updateScheduler.schedulePeriodic()
-            updateScheduler.checkNow()
+        // Honor the device's automatic-update preference continuously, including
+        // after the user changes it without restarting GaGa. WorkManager runs on
+        // its own OS schedule; no live background service is held open.
+        applicationScope.launch {
+            updatePreferences.autoCheckEnabled.collect { enabled ->
+                runCatching {
+                    if (enabled) {
+                        updateScheduler.schedulePeriodic()
+                        updateScheduler.checkNow()
+                    } else {
+                        updateScheduler.cancelAutomaticChecks()
+                    }
+                }.onFailure { Log.w(TAG, "Update check scheduling failed", it) }
+            }
         }
-            .onFailure { Log.w(TAG, "Update check scheduling failed", it) }
 
         applicationScope.launch {
             authRepository.sessionFlow.collect { session ->
