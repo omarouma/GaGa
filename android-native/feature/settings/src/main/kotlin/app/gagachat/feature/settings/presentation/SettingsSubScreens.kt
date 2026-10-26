@@ -121,6 +121,28 @@ fun NotificationsSettingsScreen(
         }
         runCatching { contextForNotifications.startActivity(intent) }
     }
+    // Android 14+ grants full-screen calling separately from the normal
+    // notification permission. Never pretend that a settings switch can grant it.
+    var fullScreenCallAllowed by remember {
+        mutableStateOf(
+            if (Build.VERSION.SDK_INT >= 34) {
+                contextForNotifications.getSystemService(android.app.NotificationManager::class.java)
+                    ?.canUseFullScreenIntent() == true
+            } else true,
+        )
+    }
+    val callPermissionsOwner = LocalLifecycleOwner.current
+    DisposableEffect(callPermissionsOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME && Build.VERSION.SDK_INT >= 34) {
+                fullScreenCallAllowed =
+                    contextForNotifications.getSystemService(android.app.NotificationManager::class.java)
+                        ?.canUseFullScreenIntent() == true
+            }
+        }
+        callPermissionsOwner.lifecycle.addObserver(observer)
+        onDispose { callPermissionsOwner.lifecycle.removeObserver(observer) }
+    }
     var selectingPreview by remember { mutableStateOf(false) }
     if (selectingPreview) AlertDialog(onDismissRequest = { selectingPreview = false }, title = { Text("Notification previews") }, text = { Column { app.gagachat.core.data.preferences.NotificationPreview.entries.forEach { value -> TextButton(onClick = { viewModel.setPreview(value); selectingPreview = false }) { Text(value.label) } } } }, confirmButton = {})
     GagaScaffold(title = "Notifications", onBack = onBack) { padding ->
@@ -129,8 +151,8 @@ fun NotificationsSettingsScreen(
             GagaSettingsRow(title = "Notification previews", subtitle = state.preview.label + " • this device", onClick = { selectingPreview = true })
             GagaDivider()
             GagaSettingsRow(
-                title = "Message notifications",
-                subtitle = "Alerts for new messages",
+                title = "GaGa notifications",
+                subtitle = "Master switch for messages, calls and other alerts",
                 leadingIcon = Icons.Filled.Notifications,
                 trailing = {
                     Switch(
@@ -198,6 +220,32 @@ fun NotificationsSettingsScreen(
                 leadingIcon = Icons.Filled.Call,
                 onClick = { openNotificationChannel("gaga_calls") },
             )
+            if (Build.VERSION.SDK_INT >= 34) {
+                GagaSettingsRow(
+                    title = "Full-screen incoming calls",
+                    subtitle = if (fullScreenCallAllowed)
+                        "Allowed by Android — calls can open over the lock screen"
+                    else "Not allowed — incoming calls may appear as heads-up alerts instead",
+                    leadingIcon = Icons.Filled.Call,
+                    onClick = {
+                        runCatching {
+                            contextForNotifications.startActivity(
+                                Intent(
+                                    Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                                    Uri.parse("package:${contextForNotifications.packageName}"),
+                                ),
+                            )
+                        }.onFailure {
+                            runCatching {
+                                contextForNotifications.startActivity(
+                                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                        Uri.parse("package:${contextForNotifications.packageName}")),
+                                )
+                            }
+                        }
+                    },
+                )
+            }
             GagaSettingsRow(
                 title = "Missed-call alerts",
                 subtitle = "Choose whether missed calls make a sound",
