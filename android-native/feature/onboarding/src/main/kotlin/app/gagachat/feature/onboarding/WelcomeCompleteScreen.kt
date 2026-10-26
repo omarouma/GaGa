@@ -50,6 +50,8 @@ private data class Recap(val icon: ImageVector, val tint: Color, val text: Strin
 @Composable
 fun WelcomeCompleteScreen(
     onFinish: () -> Unit,
+    isCompleting: Boolean = false,
+    completionError: String? = null,
 ) {
     val recaps = listOf(
         Recap(Icons.Filled.ChatBubble, GagaGreen, "Message and call your friends in real time"),
@@ -134,9 +136,19 @@ fun WelcomeCompleteScreen(
 
         Spacer(Modifier.height(GagaDimens.space32))
 
+        if (completionError != null) {
+            Text(
+                text = completionError,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(GagaDimens.space8))
+        }
         GagaPrimaryButton(
             text = "Start chatting",
             onClick = onFinish,
+            loading = isCompleting,
             leadingIcon = Icons.Filled.ChatBubble,
             modifier = Modifier.fillMaxWidth(),
         )
