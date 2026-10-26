@@ -34,9 +34,10 @@ val DarkOutline = Color(0xFF2A3942)
 val DarkOnSurface = Color(0xFFE9EDEF)
 val DarkOnSurfaceVariant = Color(0xFFA2B4A8)
 
-// Chat bubbles
-val OutgoingBubbleLight = Color(0xFFDCF5D9)
-val OutgoingBubbleDark = Color(0xFF005C4B)
+// Distinct GaGa sea-glass / deep-petrol outgoing bubbles (not WhatsApp green).
+// Text pairs are checked against the actual background in ColorContrastTest.
+val OutgoingBubbleLight = Color(0xFFE0F3F3)
+val OutgoingBubbleDark = Color(0xFF25485C)
 val IncomingBubbleLight = Color(0xFFFFFFFF)
 val IncomingBubbleDark = Color(0xFF22352B)
 

@@ -98,6 +98,9 @@ fun HomeRoute(
     onOpenQrScan: () -> Unit,
     onOpenMyQr: () -> Unit,
     onOpenNotifications: () -> Unit = {},
+    onOpenToday: () -> Unit = {},
+    onCreateTask: () -> Unit = {},
+    onOpenCircles: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -112,6 +115,12 @@ fun HomeRoute(
 
     val activeConversations = remember(state.conversations) {
         state.conversations.filterNot { it.isArchived }
+    }
+    // Display the signature action panel only on the unfiltered inbox.
+    // It scrolls away with the list, preserving space for fast messaging.
+    val showMomentum = state.query.isBlank() && currentFilter == ChatInboxFilter.ALL.name
+    val circleCount = activeConversations.count {
+        it.type != app.gagachat.core.model.ConversationType.DIRECT
     }
     val visibleConversations = remember(state.conversations, currentFilter) {
         filterInboxConversations(
@@ -266,7 +275,19 @@ fun HomeRoute(
             ) {
             when {
                 state.isLoading && state.conversations.isEmpty() -> GagaLoading()
-                visibleConversations.isEmpty() -> GagaEmptyState(
+                visibleConversations.isEmpty() -> {
+                    Column(Modifier.fillMaxSize()) {
+                        if (showMomentum && !state.isLoading) {
+                            GagaMomentumPanel(
+                                unreadConversations = state.unreadConversationCount,
+                                circleConversations = circleCount,
+                                onSeeUnread = { currentFilter = ChatInboxFilter.UNREAD.name },
+                                onOpenToday = onOpenToday,
+                                onCreateTask = onCreateTask,
+                                onOpenCircles = onOpenCircles,
+                            )
+                        }
+                        GagaEmptyState(
                     icon = Icons.Filled.ChatBubbleOutline,
                     title = when {
                         state.query.isNotBlank() -> "No matching conversations"
@@ -299,12 +320,27 @@ fun HomeRoute(
                             ) { Text("Refresh chats") }
                         }
                     },
-                )
+                        modifier = Modifier.weight(1f),
+                    )
+                    }
+                }
                 else -> {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(bottom = GagaDimens.space24),
                     ) {
+                        if (showMomentum) {
+                            item(key = "gaga-momentum") {
+                                GagaMomentumPanel(
+                                    unreadConversations = state.unreadConversationCount,
+                                    circleConversations = circleCount,
+                                    onSeeUnread = { currentFilter = ChatInboxFilter.UNREAD.name },
+                                    onOpenToday = onOpenToday,
+                                    onCreateTask = onCreateTask,
+                                    onOpenCircles = onOpenCircles,
+                                )
+                            }
+                        }
                         val sections = listOf("Pinned" to visibleConversations.filter { it.isPinned },
                             "Recent" to visibleConversations.filterNot { it.isPinned })
                         sections.forEach { (heading, conversations) ->

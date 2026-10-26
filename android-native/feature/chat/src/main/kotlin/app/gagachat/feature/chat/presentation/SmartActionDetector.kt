@@ -55,7 +55,10 @@ object SmartActionDetector {
         }
         if (hasLocation(raw)) suggestions[SmartActionKind.LOCATION] = SmartActionSuggestion(SmartActionKind.LOCATION, "Open location")
         if (isGroup && looksLikeQuestion) suggestions[SmartActionKind.POLL] = SmartActionSuggestion(SmartActionKind.POLL, "Turn into poll")
-        if (taskLanguage.containsMatchIn(raw) || (detectedMoney == null && !hasDateOrTime && raw.length >= 18)) {
+        // A long message is not necessarily an instruction. Previously any
+        // ordinary paragraph >=18 characters produced a noisy "Create task"
+        // prompt, making everyday chat feel pushy. Require explicit intent.
+        if (taskLanguage.containsMatchIn(raw)) {
             suggestions[SmartActionKind.TASK] = SmartActionSuggestion(SmartActionKind.TASK, "Create task")
         }
         return suggestions.values.take(4)
