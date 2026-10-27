@@ -4,7 +4,6 @@ on:
     branches: [main]
     paths:
       - 'hosting/public/app-updates/android.json'
-      - '.github/workflows/publish-signed-android.yml'
   workflow_dispatch:
 concurrency:
   group: signed-android-release
@@ -31,8 +30,8 @@ jobs:
           assert isinstance(code, int) and code > 0
           pin = json.loads(pathlib.Path('android-native/ci/release-signing-public.json').read_text())['sha256']
           stage = 'https://fcjgbbmfqdkucfpqjxae.supabase.co/storage/v1/object/public/gaga-app-releases/' + version + '/'
-          release = 'https://github.com/omarouma/app/releases/download/android-' + version + '/'
-          bundle_release = 'https://github.com/omarouma/app/releases/download/bundle-' + version + '/'
+          release = 'https://github.com/omarouma/GaGa/releases/download/android-' + version + '/'
+          bundle_release = 'https://github.com/omarouma/GaGa/releases/download/bundle-' + version + '/'
           out = pathlib.Path('signed-release'); out.mkdir()
           def download(name):
               for base in (stage, bundle_release if name.endswith('.aab') else release):
