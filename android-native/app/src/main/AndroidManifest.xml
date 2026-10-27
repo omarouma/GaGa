@@ -32,7 +32,13 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL" />
+    <!-- ActiveCallService uses microphone|camera, not the phoneCall FGS type. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL"
+        tools:node="remove" />
+    <!-- LiveKit includes screen capture in its library manifest. GaGa does not
+         expose screen sharing, so exclude this unused permission and service. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"
+        tools:node="remove" />
     <uses-permission android:name="android.permission.MANAGE_OWN_CALLS" />
 
     <!-- Full-screen incoming calls + audio routing (PDF 8) -->
@@ -98,6 +104,9 @@
                 <data android:scheme="https" android:host="gagachat.app" />
             </intent-filter>
         </activity>
+
+        <service android:name="io.livekit.android.room.track.screencapture.ScreenCaptureService"
+            tools:node="remove" />
 
         <!-- FCM push routing (PDF §8) -->
         <!-- The app owns its own FirebaseMessagingService: ZEGOCLOUD's Call Kit
