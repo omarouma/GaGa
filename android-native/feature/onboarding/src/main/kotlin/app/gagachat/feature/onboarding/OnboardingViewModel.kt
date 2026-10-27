@@ -50,6 +50,8 @@ data class OnboardingUiState(
     val privacyMessages: PrivacyAudience = PrivacyAudience.FRIENDS,
     val readReceipts: Boolean = true,
     val privacySaving: Boolean = false,
+    val isCompleting: Boolean = false,
+    val completionError: String? = null,
 )
 
 @HiltViewModel
@@ -247,11 +249,32 @@ class OnboardingViewModel @Inject constructor(
         }
     }
 
-    /** Marks profile setup complete for this account and hands control back. */
+    /**
+     * Finishes onboarding only after the completion flag is safely persisted.
+     * Expose in-progress/error feedback instead of leaving the user with an
+     * apparently dead "Start chatting" button if storage or the session fails.
+     */
     fun complete(onDone: () -> Unit) {
+        if (_state.value.isCompleting) return
+        val userId = sessionStore.userId()
+        if (userId == null) {
+            _state.update { it.copy(completionError = "Your session has expired. Please sign in again.") }
+            return
+        }
         viewModelScope.launch {
-            sessionStore.userId()?.let { onboardingPreferences.markCompleted(it) }
-            onDone()
+            _state.update { it.copy(isCompleting = true, completionError = null) }
+            try {
+                onboardingPreferences.markCompleted(userId)
+                onDone()
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                _state.update {
+                    it.copy(completionError = "Could not finish setup. Please try again.")
+                }
+            } finally {
+                _state.update { it.copy(isCompleting = false) }
+            }
         }
     }
 }
