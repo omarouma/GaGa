@@ -23,7 +23,7 @@ def deploy(publish=False, receipt=None):
     parsed = urllib.parse.urlparse(apk_url)
     version_name = manifest['latestVersionName']
     assert parsed.scheme == 'https' and parsed.hostname == 'github.com'
-    assert parsed.path == f'/omarouma/app/releases/download/android-{version_name}/GaGa-{version_name}-release.apk'
+    assert parsed.path == f'/omarouma/GaGa/releases/download/android-{version_name}/GaGa-{version_name}-release.apk'
     # Public files are fetched separately, with no Google token or shared headers.
     with urllib.request.urlopen(apk_url, timeout=120) as response:
         digest, size = hashlib.sha256(), 0
@@ -33,7 +33,7 @@ def deploy(publish=False, receipt=None):
     assert size == channel['sizeBytes'] and digest.hexdigest() == channel['sha256']
     # A partial mirror phase must never expose a broken public App Bundle link.
     bundle = manifest['artifacts']['aab']
-    assert bundle['url'] == f'https://github.com/omarouma/app/releases/download/bundle-{version_name}/GaGa-{version_name}-release.aab'
+    assert bundle['url'] == f'https://github.com/omarouma/GaGa/releases/download/bundle-{version_name}/GaGa-{version_name}-release.aab'
     with urllib.request.urlopen(bundle['url'], timeout=120) as response:
         digest, size = hashlib.sha256(), 0
         while chunk := response.read(1024 * 1024):
