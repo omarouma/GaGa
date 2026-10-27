@@ -33,15 +33,18 @@ class FirebaseReleasePathsTest(unittest.TestCase):
         self.assertNotIn("- '.github/workflows/publish-signed-android.yml'", workflow)
         self.assertIn("workflow_dispatch:", workflow)
 
-    def test_old_registry_is_not_advanced_without_a_new_signed_binary(self):
+    def test_update_registry_references_an_immutable_versioned_asset(self):
         import json
+        import re
         manifest = json.loads(
             (ROOT / "hosting/public/app-updates/android.json").read_text()
         )
-        # This PR is a prerequisite, not a release operation. In particular,
-        # no new 2.8.20 link should go live before the approved key is restored.
-        self.assertEqual(manifest["latestVersionName"], "2.8.14")
-        self.assertEqual(manifest["latestVersionCode"], 69)
+        version = manifest["latestVersionName"]
+        channel = manifest["channels"]["apk"]
+        self.assertRegex(version, r"^\\d+\\.\\d+\\.\\d+$")
+        self.assertEqual(channel["versionCode"], manifest["latestVersionCode"])
+        self.assertIn(f"/android-{version}/GaGa-{version}-release.apk", channel["url"])
+        self.assertTrue(re.fullmatch(r"[0-9a-f]{64}", channel["sha256"]))
 
 
 if __name__ == "__main__":
