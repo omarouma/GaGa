@@ -296,7 +296,7 @@ internal fun observeOnboardingStatus(
     when (completed) {
         true -> flowOf(false)
         false -> flowOf(true)
-        null -> flow {
+        null -> flow<Boolean?> {
             emit(null)
             val hasProfile = runCatching { hasExistingProfile() }.getOrDefault(false)
             if (hasProfile) {
