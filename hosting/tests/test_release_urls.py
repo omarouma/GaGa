@@ -41,7 +41,7 @@ class FirebaseReleasePathsTest(unittest.TestCase):
         )
         version = manifest["latestVersionName"]
         channel = manifest["channels"]["apk"]
-        self.assertRegex(version, r"^\\d+\\.\\d+\\.\\d+$")
+        self.assertRegex(version, r"^\d+\.\d+\.\d+$")
         self.assertEqual(channel["versionCode"], manifest["latestVersionCode"])
         self.assertIn(f"/android-{version}/GaGa-{version}-release.apk", channel["url"])
         self.assertTrue(re.fullmatch(r"[0-9a-f]{64}", channel["sha256"]))
