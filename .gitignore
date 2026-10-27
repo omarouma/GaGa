@@ -64,3 +64,10 @@ hosting-preview/
 
 # Firebase CLI deploy cache
 .firebase/
+
+# Private signing/export files and deobfuscation data
+*.p12
+*.pfx
+*.key
+*private-key*.pem
+mapping.txt

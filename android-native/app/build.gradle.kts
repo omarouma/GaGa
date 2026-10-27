@@ -43,8 +43,8 @@ android {
 
     defaultConfig {
         applicationId = "gagachat.app"
-        versionCode = 74
-        versionName = "2.8.19"
+        versionCode = 75
+        versionName = "2.8.20"
 
         // LiveKit ships its WebRTC native libraries for the two ABIs every real
         // Android phone uses (64-bit and 32-bit ARM). Restricting the set keeps
@@ -88,16 +88,10 @@ android {
             isMinifyEnabled = false
         }
         release {
-            // R8 minification + resource shrinking are DISABLED for this build.
-            //
-            // The app was reported to crash on launch ("GaGa has stopped") even
-            // though the start-up path is defensively coded and every native
-            // library/resource is present. The remaining plausible cause is an
-            // R8 optimisation/stripping side effect, so we ship an un-minified
-            // release to rule that out, together with the CrashReporter that
-            // captures any residual failure to a retrievable file.
-            isMinifyEnabled = false
-            isShrinkResources = false
+            // Obfuscate production app code; native/reflection integrations retain
+            // their explicit keep rules. Validate startup and calls before rollout.
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
