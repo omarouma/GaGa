@@ -13,7 +13,12 @@ Current direct APK: 2.8.20, version code 75. Website: https://gagachat.app/downl
   Its SHA-1 and SHA-256 are registered in Firebase.
 - Firebase Cloud Messaging accepted a `validate_only` request with the supplied
   administrative credential. No notification was sent to any user. This does not
-  prove device delivery or the credentials used by Supabase push functions.
+  prove device delivery. A separate live `send-fcm-push` configuration check using
+  its actual deployed credentials also returned success with `sent: 0`. The
+  Firebase bridge project/issuer configuration was present and its private key
+  parsed successfully; a real user session/token exchange is still untested.
+- Realtime Database rules match the reviewed source, including deny-by-default
+  root access and owner-only presence writes.
 - Firebase Hosting serves the 2.8.20 home/download pages and update registry.
   The public APK's size and SHA-256 were verified after following the website link.
 - Billing is disabled. No Cloud Storage bucket is provisioned. GaGa's existing
@@ -35,7 +40,8 @@ matched GitHub exactly. The previous ruleset is retained for rollback. The suppl
 account can create rulesets and update releases but cannot call `rulesets.test`.
 The local emulator could not be rerun because required dependency downloads were
 rejected in this workspace; existing successful same-byte emulator evidence was
-verified instead.
+verified instead. A fresh GitHub Rules Emulator run on PR #181 also passed:
+https://github.com/omarouma/GaGa/actions/runs/40605157512 (11 test groups).
 
 ## Fixed release tooling
 
@@ -62,7 +68,9 @@ verified instead.
    and public certificate files cannot sign APK/AAB artifacts.
 3. Install the approved private signing secrets in GitHub Actions. The current
    connector cannot set repository Actions secrets. Never commit them to git.
-4. Complete Play Console access/reviewer credentials, Data safety, permissions,
+4. The supplied administrative credential received HTTP 403 from the Google
+   Play Developer API, so Play Console publication cannot be performed with it.
+   Complete Play Console access/reviewer credentials, Data safety, permissions,
    content rating, store assets, testing-track requirements and account-specific
    review/production access. Firebase deployment does not complete these steps.
 5. Test sign-in, account linking/deletion, media, calls, background/terminated
