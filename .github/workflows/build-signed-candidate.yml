@@ -1,7 +1,12 @@
 name: Build approved signed GaGa candidate
 
-# Deliberately manual: never auto-publish an untested APK or alter the live update manifest.
+# Builds candidates only; never changes the live update manifest or publishes a release.
 on:
+  push:
+    branches: [main]
+    paths:
+      - "android-native/app/build.gradle.kts"
+      - ".github/workflows/build-signed-candidate.yml"
   workflow_dispatch:
 
 permissions:
@@ -23,6 +28,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
+
+      - name: Check tracked source for credentials
+        run: python3 android-native/ci/verify_release_privacy.py
 
       - name: Restore approved keystore and verify certificate before building
         env:
@@ -103,11 +111,6 @@ jobs:
               "Not Play Console-approved or real-device tested. Manual release approval required.\n")
           print(f"Verified signed candidate GaGa {version} ({code})")
           PY
-
-      - name: Package exact source snapshot
-        shell: bash
-        run: |
-          git archive --format=zip             --output="signed-candidate/GaGa-$(sed -n 's/.*versionName = "\([0-9.]*\)".*/\1/p' android-native/app/build.gradle.kts | head -1)-complete-source.zip"             HEAD
 
       - uses: actions/upload-artifact@v4
         with:

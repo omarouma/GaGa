@@ -122,62 +122,10 @@ jobs:
         run: python3 android-native/ci/verify_firebase_release_config.py
       - name: Check Firebase Android OAuth clients and Admin-key separation
         run: python3 -m unittest discover -s android-native/ci -p 'test_firebase_public_client_config.py' -v
-      - name: Package complete verified source snapshot
+      - name: Record build commit without distributing source
         run: |
           mkdir -p deliverables
-          git archive --format=zip --output=deliverables/GaGa-${GAGA_VERSION}-complete-source.zip HEAD
           git rev-parse HEAD > deliverables/SOURCE-COMMIT.txt
-      - name: Package professional chat source files
-        # Source can still be inspected if later Android compilation fails.
-        run: |
-          mkdir -p deliverables
-          zip -q deliverables/GaGa-2.7.3-professional-chat-source.zip \
-            android-native/feature/home/src/main/kotlin/app/gagachat/feature/home/presentation/HomeScreen.kt \
-            android-native/feature/home/src/main/kotlin/app/gagachat/feature/home/presentation/HomeViewModel.kt \
-            android-native/feature/home/src/main/kotlin/app/gagachat/feature/home/presentation/ConversationRow.kt \
-            android-native/feature/chat/src/main/kotlin/app/gagachat/feature/chat/presentation/ChatScreen.kt \
-            android-native/feature/chat/src/main/kotlin/app/gagachat/feature/chat/presentation/ChatUiPolicy.kt \
-            android-native/feature/chat/src/main/kotlin/app/gagachat/feature/chat/presentation/components/MessageBubble.kt \
-            android-native/feature/chat/src/main/kotlin/app/gagachat/feature/chat/presentation/components/MessageComposer.kt \
-            android-native/feature/chat/src/test/kotlin/app/gagachat/feature/chat/presentation/ChatUiPolicyTest.kt \
-            android-native/docs/PROFESSIONAL_CHAT_UI_2.7.3.md
-      - name: Package QR and People source files
-        run: |
-          mkdir -p deliverables
-          zip -q deliverables/GaGa-2.7.3-QR-People-improvements-source.zip \
-            android-native/feature/qr/src/main/kotlin/app/gagachat/feature/qr/MyQrViewModel.kt \
-            android-native/feature/qr/src/main/kotlin/app/gagachat/feature/qr/MyQrScreen.kt \
-            android-native/feature/qr/src/main/kotlin/app/gagachat/feature/qr/AddByCodeViewModel.kt \
-            android-native/feature/qr/src/main/kotlin/app/gagachat/feature/qr/AddByCodeScreen.kt \
-            android-native/feature/qr/src/main/kotlin/app/gagachat/feature/qr/QrCameraScanner.kt \
-            android-native/feature/qr/src/main/kotlin/app/gagachat/feature/qr/QrImageDecoder.kt \
-            android-native/feature/qr/src/main/kotlin/app/gagachat/feature/qr/QrNavigation.kt \
-            android-native/feature/qr/src/test/kotlin/app/gagachat/feature/qr/QrPayloadTest.kt \
-            android-native/feature/qr/build.gradle.kts \
-            android-native/feature/people/src/main/kotlin/app/gagachat/feature/people/PeopleScreen.kt \
-            android-native/feature/people/src/main/kotlin/app/gagachat/feature/people/PeopleViewModel.kt \
-            android-native/feature/people/src/main/kotlin/app/gagachat/feature/people/PeopleNavigation.kt \
-            android-native/feature/people/src/main/kotlin/app/gagachat/feature/people/DiscoverScreen.kt \
-            android-native/feature/people/src/main/kotlin/app/gagachat/feature/people/DiscoverViewModel.kt \
-            android-native/app/src/main/kotlin/app/gagachat/navigation/MainNavHost.kt \
-            android-native/docs/QR_PEOPLE_PROFESSIONAL_2.7.3.md
-      - name: Package People synchronization sources
-        run: |
-          mkdir -p deliverables
-          zip -q deliverables/GaGa-2.7.3-People-Sync-Notifications-source.zip \
-            android-native/core/network/src/main/kotlin/app/gagachat/core/network/rest/SupabaseRestApi.kt \
-            android-native/core/data/src/main/kotlin/app/gagachat/core/data/preferences/FavoritePeoplePreferences.kt \
-            android-native/core/data/src/main/kotlin/app/gagachat/core/data/repository/FriendsRepository.kt \
-            android-native/feature/people/src/main/kotlin/app/gagachat/feature/people/PeopleViewModel.kt \
-            android-native/feature/people/src/main/kotlin/app/gagachat/feature/people/DiscoverScreen.kt \
-            android-native/app/src/main/kotlin/app/gagachat/push/PushHandler.kt \
-            android-native/app/src/main/kotlin/app/gagachat/push/NotificationHelper.kt \
-            android-native/app/src/main/kotlin/app/gagachat/push/NotificationChannels.kt \
-            supabase/migrations/20261015000000_favorite_friends_and_friend_events.sql \
-            supabase/functions/friend-event-push/index.ts \
-            supabase/functions/friend-event-push/tests/dispatch.test.mjs \
-            supabase/functions/send-fcm-push/index.ts \
-            android-native/docs/PEOPLE_SYNC_NOTIFICATIONS_2.7.3.md
       - name: Compile release and test messaging and call contracts
         working-directory: android-native
         run: gradle --no-daemon --no-build-cache --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx3072m -XX:MaxMetaspaceSize=2048m -Dfile.encoding=UTF-8' -Pksp.incremental=false :feature:dailylife:compileReleaseKotlin :feature:dailylife:testReleaseUnitTest :feature:profile:testReleaseUnitTest :feature:settings:compileReleaseKotlin :app:assembleRelease :app:bundleRelease :app:testReleaseUnitTest :core:model:test :core:ui:testReleaseUnitTest :core:data:testReleaseUnitTest :core:network:testReleaseUnitTest :feature:chat:testReleaseUnitTest :feature:auth:testReleaseUnitTest :feature:home:testReleaseUnitTest :feature:qr:testReleaseUnitTest :feature:calls:testReleaseUnitTest :feature:wallet:testReleaseUnitTest

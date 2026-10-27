@@ -78,6 +78,7 @@ jobs:
           repository = os.environ['GITHUB_REPOSITORY']
           existing = subprocess.run(['gh','release','view',tag,'--repo',repository,'--json','assets'],capture_output=True,text=True)
           out = pathlib.Path('signed-release')
+          subprocess.run(['python3', 'android-native/ci/verify_release_privacy.py', '--public-dir', str(out), '--version', version], check=True)
           if existing.returncode == 0:
               names = {item['name'] for item in json.loads(existing.stdout)['assets']}
               for path in sorted(out.iterdir()):
@@ -89,9 +90,7 @@ jobs:
                   else:
                       subprocess.run(['gh','release','upload',tag,str(path),'--repo',repository],check=True)
           else:
-              source = out / ('GaGa-' + version + '-complete-source.zip')
-              subprocess.run(['git','archive','--format=zip','--output='+str(source),'HEAD'],check=True)
-              notes = 'Signed GaGa Android release with the existing approved certificate. Includes the tested native source and verified public APK. Update installation requires user confirmation. Physical-device and Google Play internal-track qualification remain separate.'
+              notes = 'Signed GaGa Android release with the existing approved certificate. Includes the verified public APK; implementation sources and signing material are not distributed. Update installation requires user confirmation. Physical-device and Google Play internal-track qualification remain separate.'
               subprocess.run(['gh','release','create',tag,*[str(p) for p in sorted(out.iterdir()) if p.suffix != '.aab'],'--repo',repository,'--target',os.environ['GITHUB_SHA'],'--title','GaGa '+version,'--notes',notes],check=True)
           bundle = out / ('GaGa-' + version + '-release.aab')
           if bundle.is_file():
@@ -105,7 +104,7 @@ jobs:
                           digest = hashlib.sha256(response.read()).hexdigest()
                       assert digest == hashlib.sha256(path.read_bytes()).hexdigest(), 'Companion asset mismatch'
               else:
-                  notes = 'Signed GaGa ' + version + ' Android App Bundle companion. Matches the approved native release identity. APK and native source: https://github.com/' + repository + '/releases/tag/' + tag + '. Google Play upload and internal-track qualification remain separate.'
+                  notes = 'Signed GaGa ' + version + ' Android App Bundle companion. Matches the approved native release identity. APK: https://github.com/' + repository + '/releases/tag/' + tag + '. Google Play upload and internal-track qualification remain separate.'
                   subprocess.run(['gh','release','create',bundle_tag,str(bundle),str(out / 'SHA256SUMS.txt'),'--repo',repository,'--target',os.environ['GITHUB_SHA'],'--title','GaGa '+version+' App Bundle','--latest=false','--notes',notes],check=True)
 
           PY
