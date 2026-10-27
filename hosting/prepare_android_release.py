@@ -32,8 +32,8 @@ def prepare(artifacts: pathlib.Path, apksigner: pathlib.Path, include_bundle=Fal
     sums = ''.join(f'{digest}  {name}\n' for name, digest in hashes.items())
     (directory / 'SHA256SUMS.txt').write_text(sums)
     (directory / 'signature-verification.txt').write_text(report)
-    public_base = f'https://github.com/omarouma/app/releases/download/android-{version}/'
-    bundle_base = f'https://github.com/omarouma/app/releases/download/bundle-{version}/'
+    public_base = f'https://github.com/omarouma/GaGa/releases/download/android-{version}/'
+    bundle_base = f'https://github.com/omarouma/GaGa/releases/download/bundle-{version}/'
     manifest = json.loads((ROOT / 'hosting/public/app-updates/android.json').read_text())
     assert code >= manifest['latestVersionCode'], 'Refusing version rollback'
     manifest.update(latestVersionName=version, latestVersionCode=code,
