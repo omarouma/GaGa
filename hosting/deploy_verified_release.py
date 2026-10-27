@@ -4,10 +4,15 @@ import gzip
 import hashlib
 import json
 import os
+import re
+import shutil
+import subprocess
+import tempfile
 from pathlib import Path
 import urllib.parse
 import urllib.request
 from google_release_identity import google_token, NoRedirect
+from release_policy import validate_manifest
 
 ROOT = Path(__file__).resolve().parents[1]
 API = 'https://firebasehosting.googleapis.com/v1beta1/'
@@ -20,26 +25,50 @@ def deploy(publish=False, receipt=None):
     manifest = json.loads((public / 'app-updates/android.json').read_text())
     channel = manifest['channels']['apk']
     apk_url = channel['url']
-    parsed = urllib.parse.urlparse(apk_url)
+    validate_manifest(manifest)
     version_name = manifest['latestVersionName']
-    assert parsed.scheme == 'https' and parsed.hostname == 'github.com'
-    assert parsed.path == f'/omarouma/GaGa/releases/download/android-{version_name}/GaGa-{version_name}-release.apk'
-    # Public files are fetched separately, with no Google token or shared headers.
-    with urllib.request.urlopen(apk_url, timeout=120) as response:
-        digest, size = hashlib.sha256(), 0
-        while chunk := response.read(1024 * 1024):
-            digest.update(chunk)
-            size += len(chunk)
-    assert size == channel['sizeBytes'] and digest.hexdigest() == channel['sha256']
-    # A partial mirror phase must never expose a broken public App Bundle link.
-    bundle = manifest['artifacts']['aab']
-    assert bundle['url'] == f'https://github.com/omarouma/GaGa/releases/download/bundle-{version_name}/GaGa-{version_name}-release.aab'
-    with urllib.request.urlopen(bundle['url'], timeout=120) as response:
-        digest, size = hashlib.sha256(), 0
-        while chunk := response.read(1024 * 1024):
-            digest.update(chunk)
-            size += len(chunk)
-    assert size == bundle['sizeBytes'] and digest.hexdigest() == bundle['sha256']
+    # Both immutable GitHub and the existing Supabase release bucket are valid.
+    # https://github.com/omarouma/GaGa/releases/download is the GitHub mirror.
+    sdk = os.getenv('ANDROID_HOME') or os.getenv('ANDROID_SDK_ROOT')
+    def tool(name):
+        found = shutil.which(name)
+        if found:
+            return found
+        versions = sorted((Path(sdk) / 'build-tools').glob('*')) if sdk else []
+        for directory in reversed(versions):
+            if (directory / name).is_file():
+                return str(directory / name)
+        raise FileNotFoundError('Required Android verification tool: ' + name)
+    def fetch(artifact, target):
+        # Google authorization headers are never attached to public downloads.
+        with urllib.request.urlopen(artifact['url'], timeout=120) as response, target.open('wb') as output:
+            digest, size = hashlib.sha256(), 0
+            while chunk := response.read(1024 * 1024):
+                size += len(chunk)
+                assert size <= artifact['sizeBytes'], 'Artifact exceeds pinned size'
+                digest.update(chunk)
+                output.write(chunk)
+        assert size == artifact['sizeBytes'] and digest.hexdigest() == artifact['sha256']
+    with tempfile.TemporaryDirectory(prefix='gaga-release-verify-') as temp:
+        apk = Path(temp) / 'release.apk'
+        fetch(channel, apk)
+        pin = json.loads((ROOT / 'android-native/ci/direct-apk-signing-public.json').read_text())
+        report = subprocess.check_output([tool('apksigner'), 'verify', '--print-certs', str(apk)], text=True)
+        certs = re.findall(r'Signer #[0-9]+ certificate SHA-256 digest: ([0-9a-f]+)', report)
+        assert certs == [pin['sha256']], 'APK signer does not match website release identity'
+        identity = subprocess.check_output([tool('aapt'), 'dump', 'badging', str(apk)], text=True)
+        assert "name='gagachat.app'" in identity and f"versionCode='{manifest['latestVersionCode']}'" in identity and f"versionName='{version_name}'" in identity
+        # A direct APK release does not require a Play AAB. Verify one only when
+        # it is deliberately advertised, using the separate Play signing pin.
+        bundle = manifest.get('artifacts', {}).get('aab')
+        if bundle:
+            aab = Path(temp) / 'release.aab'
+            fetch(bundle, aab)
+            subprocess.run(['jarsigner', '-verify', str(aab)], check=True, stdout=subprocess.DEVNULL)
+            certificate = subprocess.check_output(['keytool', '-printcert', '-jarfile', str(aab)], text=True)
+            play_pin = json.loads((ROOT / 'android-native/ci/release-signing-public.json').read_text())['sha256']
+            certs = re.findall(r'SHA256:\s*([0-9A-Fa-f:]+)', certificate)
+            assert len(certs) == 1 and certs[0].replace(':', '').lower() == play_pin
     with urllib.request.urlopen('https://gagachat.app/app-updates/android.json', timeout=20) as response:
         live_manifest = json.load(response)
     assert manifest['latestVersionCode'] >= live_manifest['latestVersionCode'], 'Refusing public version rollback'

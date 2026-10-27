@@ -15,16 +15,20 @@ def prepare(artifacts: pathlib.Path, apksigner: pathlib.Path, include_bundle=Fal
     gradle = (ROOT / 'android-native/app/build.gradle.kts').read_text()
     version = re.search(r'versionName\s*=\s*"([0-9.]+)"', gradle).group(1)
     code = int(re.search(r'versionCode\s*=\s*(\d+)', gradle).group(1))
-    pin = json.loads((ROOT / 'android-native/ci/release-signing-public.json').read_text())
+    pin = json.loads((ROOT / 'android-native/ci/direct-apk-signing-public.json').read_text())
     apk = artifacts / f'GaGa-{version}-release.apk'
     aab = artifacts / f'GaGa-{version}-release.aab'
     report = subprocess.check_output(['java', '-jar', str(apksigner), 'verify', '--verbose', '--print-certs', str(apk)], text=True)
     assert re.search(r'Signer #1 certificate SHA-256 digest: ([0-9a-f]+)', report).group(1) == pin['sha256']
-    bundle = subprocess.check_output(['java', '-m', 'jdk.jartool/sun.security.tools.jarsigner.Main', '-verify', str(aab)], text=True)
-    assert 'jar verified.' in bundle
-    cert = subprocess.check_output(['keytool', '-printcert', '-jarfile', str(aab)], text=True)
-    assert re.search(r'SHA256: ([0-9A-F:]+)', cert).group(1).replace(':', '').lower() == pin['sha256']
-    hashes = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in (apk, aab)}
+    selected = [apk]
+    if include_bundle:
+        play_pin = json.loads((ROOT / 'android-native/ci/release-signing-public.json').read_text())
+        bundle = subprocess.check_output(['jarsigner', '-verify', str(aab)], text=True)
+        assert 'jar verified.' in bundle
+        cert = subprocess.check_output(['keytool', '-printcert', '-jarfile', str(aab)], text=True)
+        assert re.search(r'SHA256: ([0-9A-F:]+)', cert).group(1).replace(':', '').lower() == play_pin['sha256']
+        selected.append(aab)
+    hashes = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in selected}
     directory = ROOT / 'hosting/public/downloads/releases' / version
     directory.mkdir(parents=True, exist_ok=True)
     # Spark Hosting disallows APK executables. Binaries live in the existing
@@ -38,7 +42,7 @@ def prepare(artifacts: pathlib.Path, apksigner: pathlib.Path, include_bundle=Fal
     assert code >= manifest['latestVersionCode'], 'Refusing version rollback'
     manifest.update(latestVersionName=version, latestVersionCode=code,
                     publishedAt=datetime.now(timezone.utc).isoformat(),
-                    releaseNotes=f'GaGa {version}: private view-once photos, cross-chat file search, reviewed official and service directories, media actions, offline text recognition and photo editing. Signed with the existing release certificate. Update installation requires your confirmation.')
+                    releaseNotes=f'GaGa {version}: signed Android update. Update installation requires your confirmation.')
     manifest['channels']['apk'] = dict(versionCode=code, url=public_base + apk.name,
                                        sha256=hashes[apk.name], sizeBytes=apk.stat().st_size)
     manifest.pop('artifacts', None)
@@ -56,6 +60,10 @@ def prepare(artifacts: pathlib.Path, apksigner: pathlib.Path, include_bundle=Fal
         row['headers'].append(dict(key='Cache-Control', value='no-store, max-age=0'))
     targets = {'/downloads/gaga-latest.apk': apk.name, '/downloads/gaga-latest.aab': aab.name,
                '/downloads/SHA256SUMS.txt': 'SHA256SUMS.txt', '/downloads/gaga-latest-consolidated.apk': apk.name}
+    if not include_bundle:
+        firebase['hosting']['redirects'] = [r for r in firebase['hosting']['redirects'] if r['source'] != '/downloads/gaga-latest.aab']
+    elif not any(r['source'] == '/downloads/gaga-latest.aab' for r in firebase['hosting']['redirects']):
+        firebase['hosting']['redirects'].append(dict(source='/downloads/gaga-latest.aab', destination=bundle_base + aab.name, type=302))
     for redirect in firebase['hosting']['redirects']:
         if redirect['source'] in targets:
             redirect['destination'] = (bundle_base if redirect['source'].endswith('.aab') else public_base) + targets[redirect['source']]
@@ -67,11 +75,11 @@ def prepare(artifacts: pathlib.Path, apksigner: pathlib.Path, include_bundle=Fal
         text = path.read_text()
         text = re.sub(r'Version \d+\.\d+\.\d+(?: \(build \d+\))?', f'Version {version} (build {code})', text)
         text = re.sub(r'"softwareVersion":"[0-9.]+"', f'"softwareVersion":"{version}"', text)
-        text = text.replace('~46 MB', f'{apk.stat().st_size / 1000000:.1f} MB')
+        text = re.sub(r'(?:~)?[0-9]+(?:\.[0-9]+)? MB', f'{apk.stat().st_size / 1000000:.1f} MB', text)
         text = text.replace('Want the newest features (GaGa Today shop + hardened wallet)?', 'Includes the latest chat, Today, QR and notification improvements.')
         text = text.replace('Download the all-features build', 'Download the same verified release')
         path.write_text(text)
-    print(f'Prepared GaGa {version} ({code}); both signatures match pinned certificate')
+    print(f'Prepared GaGa {version} ({code}); selected artifacts match their channel signing pins')
 
 
 if __name__ == '__main__':

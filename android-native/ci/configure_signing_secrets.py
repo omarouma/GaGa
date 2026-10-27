@@ -5,6 +5,7 @@ from pathlib import Path
 parser = argparse.ArgumentParser()
 parser.add_argument("--keystore", required=True, type=Path)
 parser.add_argument("--credentials", required=True, type=Path)
+parser.add_argument("--repository", default="omarouma/GaGa")
 args = parser.parse_args()
 creds = json.loads(args.credentials.read_text())
 values = {
@@ -14,5 +15,5 @@ values = {
     "GAGA_RELEASE_KEY_PASSWORD": creds["key_password"],
 }
 for name, value in values.items():
-    subprocess.run(["gh", "secret", "set", name, "--repo", "omarouma/app"], input=value, text=True, check=True)
+    subprocess.run(["gh", "secret", "set", name, "--repo", args.repository], input=value, text=True, check=True)
     print(name + ": configured")

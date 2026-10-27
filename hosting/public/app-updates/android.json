@@ -1,28 +1,21 @@
 {
   "schemaVersion": 1,
   "packageName": "gagachat.app",
-  "latestVersionCode": 69,
-  "latestVersionName": "2.8.14",
+  "latestVersionCode": 75,
+  "latestVersionName": "2.8.20",
   "minimumSupportedVersionCode": 0,
-  "publishedAt": "2026-10-18T19:41:16.728424+00:00",
-  "releaseNotes": "GaGa 2.8.14: consistent light/dark colors and readable contrast, improved login and registration keyboard actions, private notification previews, quieter message sounds and clearer update installation guidance. Signed with the existing GaGa certificate.",
+  "publishedAt": "2026-10-27T23:32:24.767017+00:00",
+  "releaseNotes": "GaGa 2.8.20: fixes Start chatting navigation and adds clearer setup progress and save-error feedback. Signed with the same certificate as the previous official website APK.",
   "channels": {
     "apk": {
-      "versionCode": 69,
-      "url": "https://github.com/omarouma/app/releases/download/android-2.8.14/GaGa-2.8.14-release.apk",
-      "sha256": "b94c059d434dc0c4d98487a46a2161fd4b65b84d52694c0ea96e22ce34a80f59",
-      "sizeBytes": 49167335
+      "versionCode": 75,
+      "url": "https://fcjgbbmfqdkucfpqjxae.supabase.co/storage/v1/object/public/gaga-app-releases/2.8.20/GaGa-2.8.20-release.apk",
+      "sha256": "fa67ccedf78027115e2c037fca4cd3360cbaf5544633532598f29c2db7866d5c",
+      "sizeBytes": 31046276
     },
     "play": {
       "versionCode": 0,
       "url": "https://play.google.com/store/apps/details?id=gagachat.app"
-    }
-  },
-  "artifacts": {
-    "aab": {
-      "url": "https://github.com/omarouma/app/releases/download/bundle-2.8.14/GaGa-2.8.14-release.aab",
-      "sha256": "e4c5a924ad90ab5d3f326e97c79838c850fd595c698e2ee0ed6d9abd33f6a2cc",
-      "sizeBytes": 48023596
     }
   }
 }

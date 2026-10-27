@@ -1,0 +1,7 @@
+{
+  "package": "gagachat.app",
+  "alias": "gaga",
+  "sha256": "dd6b6f166100e0db29a3f58af7439f5065c0148632d78ca5cd1d1a585a19af13",
+  "sha1": "cd2f9de5f1932c836d79573726e1033de44bedf9",
+  "notes": "Verified certificate of the live website APK 2.8.14 and its 2.8.20 replacement. Direct APK signing is independent of the pending Google Play upload/ownership identity; do not change the Play pin implicitly. No private signing material is stored here."
+}

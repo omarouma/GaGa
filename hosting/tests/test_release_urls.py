@@ -1,14 +1,13 @@
-"""Guard future Firebase-hosted GaGa release links after the repository rename.
-
-The already published 2.8.14 registry intentionally remains unchanged; this
-test exercises only publication tooling for new, verified signed releases.
-"""
+"""Guard approved versioned artifact locations and the live release registry."""
 import pathlib
+import sys
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 NEW_REPOSITORY = "omarouma/GaGa"
 OLD_REPOSITORY = "omarouma/app"
+sys.path.insert(0, str(ROOT / "hosting"))
+from release_policy import validate_manifest, validate_artifact_url
 
 
 class FirebaseReleasePathsTest(unittest.TestCase):
@@ -43,8 +42,36 @@ class FirebaseReleasePathsTest(unittest.TestCase):
         channel = manifest["channels"]["apk"]
         self.assertRegex(version, r"^\d+\.\d+\.\d+$")
         self.assertEqual(channel["versionCode"], manifest["latestVersionCode"])
-        self.assertIn(f"/android-{version}/GaGa-{version}-release.apk", channel["url"])
+        validate_manifest(manifest)
         self.assertTrue(re.fullmatch(r"[0-9a-f]{64}", channel["sha256"]))
+
+    def test_release_paths_cannot_redirect_to_another_project_or_version(self):
+        version = "2.8.20"
+        good = "https://fcjgbbmfqdkucfpqjxae.supabase.co/storage/v1/object/public/gaga-app-releases/2.8.20/GaGa-2.8.20-release.apk"
+        self.assertEqual(validate_artifact_url(good, version, "apk"), good)
+        for bad in [good.replace("2.8.20/", "2.8.19/"), good.replace("fcjgbbmfqdkucfpqjxae", "anotherproject"), good + "?redirect=https://example.com", good.replace("https://", "http://"), good.replace(".co/", ".co:443/"), good.replace("https://", "https://user@")]:
+            with self.subTest(url=bad), self.assertRaises(ValueError):
+                validate_artifact_url(bad, version, "apk")
+
+    def test_apk_only_manifest_preserves_the_independent_play_channel(self):
+        import copy
+        import json
+        manifest = json.loads((ROOT / "hosting/public/app-updates/android.json").read_text())
+        apk_only = copy.deepcopy(manifest)
+        apk_only.pop("artifacts", None)
+        validate_manifest(apk_only)
+        self.assertEqual(apk_only["channels"]["play"], manifest["channels"]["play"])
+
+    def test_manifest_rejects_wrong_package_channel_or_integrity_data(self):
+        import copy
+        import json
+        manifest = json.loads((ROOT / "hosting/public/app-updates/android.json").read_text())
+        mutations = [lambda m: m.update(packageName="other.app"), lambda m: m["channels"]["apk"].update(versionCode=1), lambda m: m["channels"]["apk"].update(sha256="bad"), lambda m: m["channels"]["apk"].update(sizeBytes=0)]
+        for mutate in mutations:
+            broken = copy.deepcopy(manifest)
+            mutate(broken)
+            with self.assertRaises(ValueError):
+                validate_manifest(broken)
 
 
 if __name__ == "__main__":
