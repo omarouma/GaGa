@@ -10,7 +10,11 @@ Current direct APK: 2.8.20, version code 75. Website: https://gagachat.app/downl
   provider does not prove its complete Android sign-in flow works.
 - The existing website APK and its 2.8.20 replacement use certificate
   `dd6b6f166100e0db29a3f58af7439f5065c0148632d78ca5cd1d1a585a19af13`.
-  Its SHA-1 and SHA-256 are registered in Firebase.
+  Its SHA-1 and SHA-256 are registered in Firebase. The supplied internal-sharing
+  certificate SHA-1 `10de83966c5e2bcde5d85aec2bec2f8042205cb4` and SHA-256
+  `d8c4c3ee2a9da5317b919a88f4e44b1f9bbd8860f721876c8bb63056371bddb8`
+  were missing and have now been added for testing. The refreshed public Android
+  configuration has five registered OAuth clients, synchronized into source.
 - Firebase Cloud Messaging accepted a `validate_only` request with the supplied
   administrative credential. No notification was sent to any user. This does not
   prove device delivery. A separate live `send-fcm-push` configuration check using
@@ -24,7 +28,13 @@ Current direct APK: 2.8.20, version code 75. Website: https://gagachat.app/downl
 - Billing is disabled. No Cloud Storage bucket is provisioned. GaGa's existing
   Supabase storage continues to serve media and executable release files.
 - The composite indexes returned by the Firestore API were all READY; this is
-  not evidence that every future application query has a matching index.
+  not evidence that every application query has a matching index. Comparing the
+  source declarations found missing message sender/timestamp and typing indexes,
+  plus missing collection-group timestamp indexing. Creation was denied with
+  HTTP 403. The owner must grant index administration permissions before these
+  can be deployed; no existing indexes were removed. The timestamp declaration
+  is corrected to a single-field collection-group override, preserving all
+  three existing collection-scoped modes.
 
 ## Rules deployment
 

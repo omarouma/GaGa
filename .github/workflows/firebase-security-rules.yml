@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'firestore.rules'
+      - 'firestore.indexes.json'
       - 'firebase/tests/**'
       - 'firebase/package.json'
       - 'firebase.json'
@@ -31,6 +32,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Check rule and index configuration invariants
+        run: python3 -m unittest discover -s firebase/tests -p 'test_*.py' -v
       - name: Install isolated test dependencies
         run: npm install --prefix firebase --ignore-scripts --no-audit --no-fund
       - name: Run Firestore Rules Emulator (demo project only)

@@ -11,6 +11,10 @@
     "oauth_client_id": "545448312835-tj9n8msagdijgjae3ol5pqqvg910opih.apps.googleusercontent.com",
     "android_oauth_clients": [
       {
+        "client_id": "545448312835-6d2uja30jns3pdje85rt7hfctqi7ej4c.apps.googleusercontent.com",
+        "certificate_hash": "10de83966c5e2bcde5d85aec2bec2f8042205cb4"
+      },
+      {
         "client_id": "545448312835-mahs35uqvtn2qr9u98v6uo8emdj5ed4b.apps.googleusercontent.com",
         "certificate_hash": "cd2f9de5f1932c836d79573726e1033de44bedf9"
       },
