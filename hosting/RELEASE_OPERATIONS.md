@@ -1,12 +1,12 @@
 # Verified native release rollout
 
 The app is native Android. Firebase Hosting serves the website, download redirects
-and update registry. Signed APK/AAB files are mirrored to immutable GitHub Releases.
+and update registry. Signed APK files may be served from the existing Supabase release bucket or mirrored to immutable GitHub Releases. AAB publication is a separate, optional Play step.
 Google Play publishing is a separate account operation.
 
 1. Require the client release/unit and emulator checks to pass. Compare the CI
    source snapshot with the intended native source. Sign the compact APK and normal
-   AAB with the pinned existing certificate, then verify package/version, signatures,
+   AAB only after confirming the Play upload identity. The website APK uses `direct-apk-signing-public.json`; the Play pin remains separate in `release-signing-public.json`. Verify package/version, signatures,
    native alignment, byte sizes and SHA-256 hashes.
 2. Use `prepare_android_release.py` to prepare version labels, registry and redirects.
    Keep the Play channel version unchanged until a Play rollout is actually available.
@@ -17,7 +17,7 @@ Google Play publishing is a separate account operation.
    Never place private keys, access tokens or signed identity tokens in source control.
 4. Stage only the APK, checksums and signature report in the existing public release
    bucket. Verify public bytes. Merge the prepared rollout so the publication workflow
-   verifies signatures and mirrors the APK, checksums and source to GitHub Releases.
+   verifies signatures and mirrors only the APK, checksums and signature report to GitHub Releases. Implementation sources and private signing materials are excluded.
 5. Verify the GitHub APK's size/hash, then remove only that newly staged duplicate.
    The temporary operation handler independently verifies the GitHub mirror before
    permitting deletion of its pinned new-version binary. Older releases and user media
@@ -28,8 +28,9 @@ Google Play publishing is a separate account operation.
    published as a separate `bundle-VERSION` companion release with `--latest=false`.
    Verify the GitHub AAB and remove only its newly staged duplicate. Retire the temporary
    operation endpoint immediately with JWT enforcement retained.
-7. `deploy_verified_release.py` refuses partial rollout metadata: both GitHub APK and
-   AAB must exist with pinned bytes. It stages a Hosting version and, with `--publish`,
+7. `deploy_verified_release.py` accepts an APK-only rollout after verifying its immutable
+   approved URL, bytes, signature and Android identity. An advertised AAB must pass its
+   own verification against the separate Play pin. It stages a Hosting version and, with `--publish`,
    makes it live only if no intervening release replaced the previously observed one.
    Google authorization headers are sent only to allowlisted Google API hosts; public
    artifact downloads use separate unauthenticated requests. Retain the deployment

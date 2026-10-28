@@ -28,6 +28,10 @@ class FirebaseClientConfigTest(unittest.TestCase):
             "cd2f9de5f1932c836d79573726e1033de44bedf9",
             {hash for _, hash in registered},
         )
+        self.assertIn(
+            "10de83966c5e2bcde5d85aec2bec2f8042205cb4",
+            {hash for _, hash in registered},
+        )
 
     def test_no_admin_sdk_secrets_in_android_client_config(self):
         root = json.loads((ROOT / "app/google-services.json").read_text())

@@ -13,6 +13,6 @@ jobs:
       - name: Test credential and public-artifact protections
         run: python3 -m unittest discover -s android-native/ci -p 'test_release_privacy.py' -v
       - name: Check Firebase download registry and future release targets
-        run: python3 -m unittest discover -s hosting/tests -p 'test_release_urls.py' -v
+        run: python3 -m unittest discover -s hosting/tests -p 'test_release_*.py' -v
       - name: Scan tracked source for private credentials
         run: python3 android-native/ci/verify_release_privacy.py
