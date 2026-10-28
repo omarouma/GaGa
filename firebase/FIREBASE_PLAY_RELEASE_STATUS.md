@@ -34,7 +34,9 @@ Current direct APK: 2.8.20, version code 75. Website: https://gagachat.app/downl
   HTTP 403. The owner must grant index administration permissions before these
   can be deployed; no existing indexes were removed. The timestamp declaration
   is corrected to a single-field collection-group override, preserving all
-  three existing collection-scoped modes.
+  three existing collection-scoped modes. All 47 previously deployed composite
+  indexes are preserved in source alongside the two missing declarations, so
+  the repaired catalog does not drop legacy query definitions.
 
 ## Rules deployment
 
