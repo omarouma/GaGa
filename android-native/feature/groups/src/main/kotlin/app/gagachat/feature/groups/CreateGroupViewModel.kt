@@ -57,12 +57,13 @@ class CreateGroupViewModel @Inject constructor(
 
     fun create(onCreated: (String) -> Unit) {
         val snapshot = _state.value
+        if (snapshot.isCreating) return
         if (snapshot.name.isBlank()) {
             _state.update { it.copy(error = "Please enter a group name") }
             return
         }
+        _state.update { it.copy(isCreating = true, error = null) }
         viewModelScope.launch {
-            _state.update { it.copy(isCreating = true, error = null) }
             when (val result = groupRepository.createGroup(
                 name = snapshot.name,
                 description = snapshot.description.ifBlank { null },
