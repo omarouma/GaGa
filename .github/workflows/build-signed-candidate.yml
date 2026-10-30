@@ -69,6 +69,7 @@ jobs:
           set -euo pipefail
           test -n "$GAGA_RELEASE_KEY_PASSWORD" || { echo "::error::Missing signing key password"; exit 1; }
           gradle -p android-native --no-daemon --max-workers=2 \
+            :core:model:test :feature:calls:testReleaseUnitTest \
             :app:assembleRelease :app:bundleRelease
 
       - name: Verify BOTH signatures, package identity, version and hashes

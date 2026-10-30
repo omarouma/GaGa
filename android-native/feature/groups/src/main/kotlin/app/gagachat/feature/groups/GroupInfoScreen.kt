@@ -43,6 +43,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.gagachat.core.model.CircleType
 import app.gagachat.core.model.Group
+import app.gagachat.core.model.accessFor
+import app.gagachat.core.model.canRemoveMember
 import app.gagachat.core.ui.component.GagaAvatar
 import app.gagachat.core.ui.component.GagaAvatarPicker
 import app.gagachat.core.ui.component.GagaListRow
@@ -84,15 +86,16 @@ fun GroupInfoScreen(
     }
 
     val group = state.dataOrNull()
-    val isAdmin = group?.members?.firstOrNull { it.userId == me }?.isAdmin == true
+    val access = group?.accessFor(me)
 
     GagaScaffold(
         title = "Group info",
         onBack = onBack,
         snackbarHostState = snackbarHostState,
         actions = {
-            if (isAdmin) {
+            if (access?.canEdit == true) {
                 GroupOverflowMenu(
+                    canDelete = access.canDelete,
                     onEdit = { showEdit = true },
                     onDelete = { showDeleteConfirm = true },
                 )
@@ -104,7 +107,7 @@ fun GroupInfoScreen(
             modifier = Modifier.fillMaxSize().padding(padding),
             onRetry = viewModel::refresh,
         ) { group ->
-            val isAdmin = group.members.firstOrNull { it.userId == me }?.isAdmin == true
+            val access = group.accessFor(me)
             val memberIds = group.members.map { it.userId }.toSet()
             val addable = friends.filter { !memberIds.contains(it.user.id) }
 
@@ -117,8 +120,8 @@ fun GroupInfoScreen(
                         subtitle = member.role.name.lowercase().replaceFirstChar { it.uppercase() },
                         avatar = { GagaAvatar(imageUrl = member.avatar, name = member.displayName) },
                         trailing = {
-                            if (isAdmin && member.userId != me) {
-                                IconButton(onClick = { viewModel.removeMember(member.userId) }) {
+                            if (group.canRemoveMember(me, member.userId)) {
+                                IconButton(enabled = !action.isBusy && !action.isUploadingAvatar, onClick = { viewModel.removeMember(member.userId) }) {
                                     Icon(
                                         Icons.Filled.PersonRemove,
                                         contentDescription = "Remove member",
@@ -130,7 +133,7 @@ fun GroupInfoScreen(
                     )
                 }
 
-                if (addable.isNotEmpty()) {
+                if (access.canManageMembers && addable.isNotEmpty()) {
                     item { GagaSectionHeader("Add members") }
                     items(addable, key = { it.user.id }) { friend ->
                         GagaListRow(
@@ -138,7 +141,7 @@ fun GroupInfoScreen(
                             subtitle = friend.user.username?.let { "@$it" },
                             avatar = { GagaAvatar(imageUrl = friend.user.avatar, name = friend.user.displayLabel) },
                             trailing = {
-                                IconButton(onClick = { viewModel.addMembers(listOf(friend.user.id)) }) {
+                                IconButton(enabled = !action.isBusy && !action.isUploadingAvatar, onClick = { viewModel.addMembers(listOf(friend.user.id)) }) {
                                     Icon(
                                         Icons.Filled.PersonAdd,
                                         contentDescription = "Add member",
@@ -152,7 +155,8 @@ fun GroupInfoScreen(
 
                 item {
                     Spacer(Modifier.height(GagaDimens.space16))
-                    GagaSecondaryButton(
+                    if (access.canLeave) GagaSecondaryButton(
+                        enabled = !action.isBusy && !action.isUploadingAvatar,
                         text = "Leave group",
                         onClick = { viewModel.leave(onLeft) },
                         modifier = Modifier
@@ -200,6 +204,7 @@ fun GroupInfoScreen(
 
 @Composable
 private fun GroupOverflowMenu(
+    canDelete: Boolean,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -213,7 +218,7 @@ private fun GroupOverflowMenu(
             leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null) },
             onClick = { expanded = false; onEdit() },
         )
-        DropdownMenuItem(
+        if (canDelete) DropdownMenuItem(
             text = { Text("Delete group") },
             leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null) },
             onClick = { expanded = false; onDelete() },

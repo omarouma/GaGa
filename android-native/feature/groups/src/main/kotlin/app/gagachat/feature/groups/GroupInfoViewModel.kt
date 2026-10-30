@@ -14,8 +14,11 @@ import app.gagachat.core.data.repository.GroupRepository
 import app.gagachat.core.model.CircleType
 import app.gagachat.core.model.Friend
 import app.gagachat.core.model.Group
+import app.gagachat.core.model.accessFor
+import app.gagachat.core.model.canRemoveMember
 import app.gagachat.core.network.storage.SupabaseStorageApi
 import app.gagachat.core.ui.state.ScreenState
+import app.gagachat.core.ui.state.dataOrNull
 import app.gagachat.core.ui.util.toScreenStateError
 import app.gagachat.core.ui.util.toUserMessage
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -81,9 +84,19 @@ class GroupInfoViewModel @Inject constructor(
         }
     }
 
+    private fun beginAction(allowed: Boolean): Boolean {
+        if (_action.value.isBusy || _action.value.isUploadingAvatar) return false
+        if (!allowed) {
+            _action.update { it.copy(errorMessage = "You don't have permission for this group action.") }
+            return false
+        }
+        _action.update { it.copy(isBusy = true, errorMessage = null, noticeMessage = null) }
+        return true
+    }
+
     fun addMembers(userIds: List<String>) = viewModelScope.launch {
         if (userIds.isEmpty()) return@launch
-        _action.update { it.copy(isBusy = true, errorMessage = null) }
+        if (!beginAction(_state.value.dataOrNull()?.accessFor(currentUserId)?.canManageMembers == true)) return@launch
         when (val result = groupRepository.addMembers(groupId, userIds)) {
             is AppResult.Success -> {
                 _action.update { it.copy(isBusy = false, noticeMessage = "Member added") }
@@ -96,7 +109,7 @@ class GroupInfoViewModel @Inject constructor(
     }
 
     fun removeMember(userId: String) = viewModelScope.launch {
-        _action.update { it.copy(isBusy = true, errorMessage = null) }
+        if (!beginAction(_state.value.dataOrNull()?.canRemoveMember(currentUserId, userId) == true)) return@launch
         when (val result = groupRepository.removeMember(groupId, userId)) {
             is AppResult.Success -> {
                 _action.update { it.copy(isBusy = false, noticeMessage = "Member removed") }
@@ -109,7 +122,7 @@ class GroupInfoViewModel @Inject constructor(
     }
 
     fun leave(onLeft: () -> Unit) = viewModelScope.launch {
-        _action.update { it.copy(isBusy = true, errorMessage = null) }
+        if (!beginAction(_state.value.dataOrNull()?.accessFor(currentUserId)?.canLeave == true)) return@launch
         when (val result = groupRepository.leaveGroup(groupId)) {
             is AppResult.Success -> {
                 _action.update { it.copy(isBusy = false) }
@@ -122,7 +135,7 @@ class GroupInfoViewModel @Inject constructor(
     }
 
     fun delete(onDeleted: () -> Unit) = viewModelScope.launch {
-        _action.update { it.copy(isBusy = true, errorMessage = null) }
+        if (!beginAction(_state.value.dataOrNull()?.accessFor(currentUserId)?.canDelete == true)) return@launch
         when (val result = groupRepository.deleteGroup(groupId)) {
             is AppResult.Success -> {
                 _action.update { it.copy(isBusy = false) }
@@ -147,7 +160,7 @@ class GroupInfoViewModel @Inject constructor(
             _action.update { it.copy(errorMessage = "Group name can't be empty") }
             return@launch
         }
-        _action.update { it.copy(isBusy = true, errorMessage = null) }
+        if (!beginAction(_state.value.dataOrNull()?.accessFor(currentUserId)?.canEdit == true)) return@launch
         when (
             val result = groupRepository.updateGroup(
                 groupId = groupId,
@@ -178,8 +191,9 @@ class GroupInfoViewModel @Inject constructor(
             _action.update { it.copy(errorMessage = "Your session has expired. Please sign in again.") }
             return
         }
+        if (!beginAction(_state.value.dataOrNull()?.accessFor(uid)?.canEdit == true)) return
+        _action.update { it.copy(isBusy = false, isUploadingAvatar = true) }
         viewModelScope.launch {
-            _action.update { it.copy(isUploadingAvatar = true, errorMessage = null) }
             val url = withContext(dispatchers.io) {
                 runCatching {
                     val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
