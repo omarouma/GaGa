@@ -3,9 +3,9 @@ name: Build approved signed GaGa candidate
 # Builds candidates only; never changes the live update manifest or publishes a release.
 on:
   push:
-    branches: [main]
+    branches: [main, codex/private-release-76]
     paths:
-      - "android-native/app/build.gradle.kts"
+      - "android-native/**"
       - ".github/workflows/build-signed-candidate.yml"
   workflow_dispatch:
 
