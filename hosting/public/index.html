@@ -27,6 +27,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
 <link rel="icon" type="image/png" sizes="48x48" href="assets/favicon-48.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preload" as="image" href="assets/hero.jpg" fetchpriority="high">
 <style>
 :root{--bg:#fff;--fg:#0d1a11;--mut:#53655a;--card:#f3f8f4;--line:#dfe9e2;--brand:#00c300;--brand2:#00762f;--ink:#03200a;--sh:0 10px 30px rgba(0,60,20,.08)}
 @media(prefers-color-scheme:dark){:root{--bg:#09100b;--fg:#edf5ef;--mut:#9bafa1;--card:#111b14;--line:#1f3025;--brand2:#3ddc6b;--sh:none}}
@@ -120,7 +121,50 @@ h1 em{background:linear-gradient(90deg,#00a82d,#5fe600);-webkit-background-clip:
 .skip{position:absolute;left:-999px;top:8px;background:var(--brand);color:var(--ink);padding:8px 14px;border-radius:8px;font-weight:700;z-index:99}.skip:focus{left:8px}
 :focus-visible{outline:3px solid var(--brand);outline-offset:3px}
 </style>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"GaGa Chat","operatingSystem":"Android","applicationCategory":"CommunicationApplication","url":"https://gagachat.app/","image":"https://gagachat.app/assets/og-image.png","description":"Free global messaging, HD voice and video calls, live location and everyday organization.","softwareVersion":"2.8.20","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "@id": "https://gagachat.app/#app",
+  "name": "GaGa Chat",
+  "alternateName": "GaGa",
+  "operatingSystem": "Android 8.0+",
+  "applicationCategory": "CommunicationApplication",
+  "applicationSubCategory": "Messaging",
+  "url": "https://gagachat.app/",
+  "downloadUrl": "https://gagachat.app/downloads/gaga-latest.apk",
+  "image": "https://gagachat.app/assets/og-image.png",
+  "screenshot": [
+    "https://gagachat.app/assets/hero.jpg",
+    "https://gagachat.app/assets/og-image.png"
+  ],
+  "description": "Free global messaging, HD voice and video calls, live location and everyday organization.",
+  "softwareVersion": "2.8.20",
+  "fileSize": "31046276",
+  "inLanguage": "en",
+  "featureList": [
+    "One-to-one and group messaging",
+    "HD voice and video calls",
+    "Group voice and video calls",
+    "Photo, video and file sharing",
+    "Live location sharing",
+    "QR codes and contact discovery",
+    "Wallet and coins",
+    "Daily planning"
+  ],
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "GaGa Chat",
+    "url": "https://gagachat.app/",
+    "logo": "https://gagachat.app/assets/logo-512.png"
+  }
+}
+</script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">

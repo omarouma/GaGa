@@ -34,6 +34,13 @@
     font-weight:800; display:grid; place-items:center; font-size:.9rem; }
   .meta { display:flex; gap:18px; flex-wrap:wrap; margin-top:14px; font-size:.86rem; color:var(--muted); }
   .meta b { color:var(--ink); }
+  .verify { margin-top:16px; border-top:1px solid var(--line); padding-top:12px; }
+  .verify summary { cursor:pointer; font-weight:700; font-size:.9rem; color:var(--green-700); }
+  .verify p { font-size:.84rem; color:var(--muted); margin:10px 0 0; }
+  .verify pre { margin:10px 0 0; padding:12px 14px; background:var(--green-050);
+    border:1px solid var(--line); border-radius:12px; overflow-x:auto; }
+  .verify code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:.78rem; line-height:1.5; word-break:break-all; white-space:pre-wrap; }
   @media (max-width: 860px) { .dl-hero { grid-template-columns:1fr; gap:30px; } }
 </style>
 </head>
@@ -64,7 +71,7 @@
       <p>Version 2.8.20 (build 75) &middot; Android 8.0 and up</p>
       <a class="btn btn--primary" href="/downloads/gaga-latest.apk" download>Download APK</a>
       <p style="margin:14px 0 6px;font-size:.86rem;color:var(--muted)">
-        Fixes Start chatting navigation and improves setup progress and error feedback.<br />
+        GaGa 2.8.20: fixes Start chatting navigation and adds clearer setup progress and save-error feedback. Signed with the same certificate as the previous official website APK.<br />
         <a href="/downloads/gaga-latest-consolidated.apk" download>Download the same verified release &rarr;</a>
       </p>
       <div class="meta">
@@ -73,6 +80,18 @@
         <span><b>No ads</b></span>
         <span><a href="/downloads/SHA256SUMS.txt">Checksums</a></span>
       </div>
+      <details class="verify">
+        <summary>Verify your download</summary>
+        <p>Every official GaGa APK is signed with the same release certificate and
+          published with a SHA-256 checksum. After downloading, compare the hash:</p>
+        <pre><code>sha256sum GaGa-2.8.20-release.apk
+# fa67ccedf78027115e2c037fca4cd3360cbaf5544633532598f29c2db7866d5c</code></pre>
+        <p class="meta" style="margin-top:10px">
+          <span>Package <b>gagachat.app</b></span>
+          <span>Size <b>31.0 MB</b></span>
+          <span><a href="/downloads/SHA256SUMS.txt">SHA256SUMS.txt</a></span>
+        </p>
+      </details>
     </div>
   </div>
 </section>

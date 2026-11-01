@@ -108,6 +108,29 @@ android {
         buildConfig = true
     }
 
+    // ---------------------------------------------------------------------
+    // Google Play "Digital Asset Links" (ADI) ownership-proof APK.
+    //
+    // Play Console asks you to upload a throw-away APK that is signed with the
+    // private key matching the public certificate you registered for
+    // `gagachat.app`. That APK only has to contain
+    // `assets/adi-registration.properties` holding the account-unique snippet.
+    //
+    // It is opt-in so normal release builds never ship the snippet:
+    //
+    //   ./gradlew :app:assembleRelease -Pgaga.adiProof=true \
+    //       -PGAGA_RELEASE_STORE_FILE=/path/to/adi-upload.jks \
+    //       -PGAGA_RELEASE_STORE_PASSWORD=*** \
+    //       -PGAGA_RELEASE_KEY_ALIAS=*** \
+    //       -PGAGA_RELEASE_KEY_PASSWORD=***
+    //
+    // The build fails fast if the snippet has not been pasted in, because an
+    // APK with a placeholder would be rejected by Play and waste a review slot.
+    // ---------------------------------------------------------------------
+    if (providers.gradleProperty("gaga.adiProof").orNull == "true") {
+        sourceSets.getByName("release").assets.srcDir("src/adiProof/assets")
+    }
+
     packaging {
         // Opt-in direct-download APK; CI builds the Play bundle normally first.
         // AGP sets extractNativeLibs consistently. Native ELF alignment is still
@@ -131,6 +154,31 @@ android {
             enableSplit = false
         }
     }
+}
+
+// Guard for the opt-in ADI ownership-proof build (see the android {} block).
+tasks.register("verifyAdiRegistration") {
+    group = "verification"
+    description = "Fails if the ADI registration snippet has not been pasted in."
+    doLast {
+        val f = file("src/adiProof/assets/adi-registration.properties")
+        if (!f.isFile) throw GradleException("Missing ADI file: ${f.path}")
+        val snippet = f.readLines()
+            .map { it.trim() }
+            .lastOrNull { it.isNotEmpty() && !it.startsWith("#") }
+            .orEmpty()
+        if (snippet.startsWith("PASTE_") || snippet.length < 16) {
+            throw GradleException(
+                "ADI snippet missing. Paste the exact snippet from Play Console " +
+                    "(Setup > App signing > Sign and upload an APK) into ${f.path}, " +
+                    "replacing the PASTE_THE_ADI_SNIPPET_HERE line."
+            )
+        }
+    }
+}
+
+if (providers.gradleProperty("gaga.adiProof").orNull == "true") {
+    tasks.named("preBuild") { dependsOn("verifyAdiRegistration") }
 }
 
 dependencies {
