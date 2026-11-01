@@ -28,7 +28,7 @@ class DeploymentGateTest(unittest.TestCase):
             "packageName": "gagachat.app", "latestVersionName": "2.8.20", "latestVersionCode": 75,
             "channels": {"apk": {
                 "versionCode": 75,
-                "url": "https://github.com/omarouma/GaGa/releases/download/android-2.8.20/GaGa-2.8.20-release.apk",
+                "url": "https://fcjgbbmfqdkucfpqjxae.supabase.co/storage/v1/object/public/gaga-app-releases/2.8.20/GaGa-2.8.20-release.apk",
                 "sha256": hashlib.sha256(self.payload).hexdigest(), "sizeBytes": len(self.payload),
             }},
         }

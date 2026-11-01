@@ -27,8 +27,9 @@ def deploy(publish=False, receipt=None):
     apk_url = channel['url']
     validate_manifest(manifest)
     version_name = manifest['latestVersionName']
-    # Both immutable GitHub and the existing Supabase release bucket are valid.
-    # https://github.com/omarouma/GaGa/releases/download is the GitHub mirror.
+    # The public manifest must point at a host an anonymous visitor can reach.
+    # The GitHub repository is private, so its Release assets 404 for the public;
+    # only the Supabase release bucket qualifies (see release_policy.py).
     sdk = os.getenv('ANDROID_HOME') or os.getenv('ANDROID_SDK_ROOT')
     def tool(name):
         found = shutil.which(name)

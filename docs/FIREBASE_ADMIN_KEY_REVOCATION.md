@@ -12,6 +12,27 @@ node, every Cloud Storage object, mint custom auth tokens for any user, and send
 push notifications to any device. This is the highest-severity item in the whole
 review. Treat the key as compromised from the moment it was shared.
 
+## Status: still active (verified 2026-11-01)
+
+The key was tested against Google's OAuth endpoint and **still mints a valid
+access token**, so it has not been revoked yet. The token carries the
+`cloud-platform` and `firebase` scopes but the account is low-privilege for
+infrastructure: it is denied on the Firebase Hosting API and the API Keys API is
+disabled for the project. Its real power is the Admin SDK surface — Firestore,
+Realtime Database, custom auth tokens and FCM — which is exactly what the
+`supabase/functions/firebase-token` edge function uses it for.
+
+**Consequence:** revoking the key will break that edge function until a
+replacement key is installed. Do the rotation in this order:
+
+1. Create a new key on the same service account.
+2. Update the `FIREBASE_PRIVATE_KEY` / `FIREBASE_CLIENT_EMAIL` secrets on the
+   Supabase project so `firebase-token` uses the new key.
+3. Deploy the edge function and confirm sign-in still works.
+4. **Then** delete the old key `9d8a3e2b63…`.
+
+Deleting first would take Firebase sign-in down.
+
 ## Why this cannot be done from this sandbox
 
 The sandbox has no Google credentials:

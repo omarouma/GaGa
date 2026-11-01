@@ -1,74 +1,101 @@
-# GaGa Chat — Google Play listing candidate (2.8.19)
+# GaGa Chat — Google Play listing (2.8.21, versionCode 76)
 
-**Status:** Draft for the *new* Ouma GaGa personal Play Console account. Do not publish until the Play app exists, the upload key is registered, real screenshots are captured, two-device QA passes, and the data-safety declarations match live Firebase/Supabase behavior.
+> **Source of truth:** `android-native/play/listing.json`.
+> This file is the human-readable view of that JSON. Edit the JSON, then run
+> `python3 android-native/play/validate_listing.py` before touching the Play
+> Console. The validator enforces Play's character limits and blocks
+> superlatives and claims the build cannot back up.
 
-## App name
+**Status:** ready to paste. Do not publish until the ADI claim is approved, the
+signed AAB is uploaded, real screenshots exist, and the Data safety answers in
+`docs/PLAY_DATA_SAFETY.md` have been confirmed against the live build.
+
+## App name (27/30)
+
 GaGa Chat: Messages & Calls
 
-## Short description
-Chat, call, share media and organize everyday plans with GaGa Today.
+## Short description (75/80)
 
-## Full description
-GaGa Chat combines everyday conversations with useful tools for organizing your day.
+Chat, call, share photos and keep everyday plans organized with GaGa Today.
 
-CHAT & CONNECT
+## Full description (1648/4000)
+
+GaGa Chat brings everyday conversations and the tools for organizing your day into one app.
+
+CHAT AND CONNECT
 • Send text messages and voice notes.
 • Share photos, videos and documents.
-• Keep in touch in one-to-one and group conversations.
-• Reply to messages, react, forward and search chats.
-• Find friends and connect using QR codes.
+• Talk in one-to-one and group conversations.
+• Reply, react, forward and search across your chats.
+• Find people you know and connect with a QR code.
 
-VOICE & VIDEO CALLS
+VOICE AND VIDEO CALLS
 • Make voice or video calls over Wi-Fi or mobile data.
+• Start a group call and see everyone in a video grid.
 • Manage microphone, speaker and camera from the call screen.
-• See missed-call history and control notification and ringtone settings.
+• Review missed-call history and control ringtone and notification settings.
+
+GROUPS AND ROLES
+• Create groups for friends, family or a team.
+• Invite people with a shareable invite link you can revoke at any time.
+• Give members a role, promote or demote them, and transfer ownership.
 
 GAGA TODAY
 • See tasks, reminders and upcoming events in one workspace.
-• Create a task or reminder without losing track of a conversation.
-• Use suggestions to turn a message into a task, event, reminder or shared-expense plan.
-• Confirm each proposed action yourself before GaGa creates it.
-
-ORGANIZE TOGETHER
-• Use groups to stay connected with friends, family and teammates.
-• Create lists and keep track of plans.
-• Share selected locations only when you choose to.
+• Create a task or reminder without losing your place in a conversation.
+• Turn a message into a task, event, reminder or shared-expense plan, and confirm each suggestion before GaGa creates it.
 
 YOUR EXPERIENCE
-• Choose light or dark appearance and adjust layout or text size.
+• Choose light or dark appearance and adjust layout and text size.
 • Set Android notification channels for message and group sounds.
-• Control in-app message sound, call ringtone and vibration preferences.
+• Control in-app message sound, call ringtone and vibration.
 • Manage privacy settings, message requests and blocked users.
 
-GaGa is evolving. Some features and integrations shown in development previews may not be available to all users. Calling, delivery and upload quality depend on internet connectivity and device settings.
+GaGa is actively developed. Some features shown in previews may not be available to everyone, and call or upload quality depends on your connection and device settings.
 
-Privacy information: https://gagachat.app/privacy.html
+Your privacy matters. Read how GaGa handles your data at https://gagachat.app/privacy
+
 Website: https://gagachat.app/
 
-**Accuracy notes for Play review:** Do not claim end-to-end encryption, guaranteed HD quality, background location collection, money transfers, or worldwide reliability unless separately implemented, tested and disclosed. Wallet and China Direct previews are not advertised as available financial or e-commerce services.
+## What's new (328/500)
 
-## What's new (version 2.8.19, versionCode 74)
-• A refreshed GaGa Momentum inbox with shortcuts to Today, Tasks and Circles.
-• More readable chats and improved light/dark colors.
-• Refined notification controls, message sound and call ringtone settings.
-• Improved handling of background update alerts and automatic update checks.
-• Messaging, media and reliability fixes.
+• Start group voice and video calls from any group, with a video grid that shows every participant.
+• Invite people to a group with a shareable link, and revoke it whenever you like.
+• Give group members roles, promote or demote them, and transfer group ownership.
+• Reliability fixes for calls, media uploads and notifications.
 
-## Play Console initial app setup
-- App or game: **App**
-- Default language: **English**
-- App name: **GaGa Chat: Messages & Calls**
-- Pricing: **Free** (only if the owner confirms the distributed app does not require paid access)
-- Category: **Communication**
-- Contact email: the owner's **verified Play contact email**, unless a separate support inbox is independently verified.
-- Website: https://gagachat.app/
-- Privacy policy: https://gagachat.app/privacy.html (**test externally in a normal browser first**).
-- Content rating, target audience, ad status and Data safety: **complete from observed live functionality, permissions and third-party processing; do not pre-answer from this draft**.
+## Console fields
 
-## Remaining asset gates
-- Existing repo assets: `android-native/play/icon-512.png` (512×512), `android-native/play/feature-graphic-1024x500.png` (1024×500).
-- Still required: **2–8 real, non-sensitive screenshots** from the final signed 2.8.19 build, covering Chats/Momentum, chatroom, Today, Calls and Settings.
-- Verify current installed launcher icon matches the Play icon.
-- A signed AAB is required; **do not upload** any `*-unsigned.aab` generated by ordinary CI.
-- Correct versionCode and signing certificate must be verified after the Play app is created and the upload key strategy is agreed.
-- New personal Play Console accounts ordinarily need a closed test with at least 12 continuously opted-in testers for at least 14 days before applying for production access.
+| Field | Value |
+|---|---|
+| App or game | App |
+| Default language | English (United States) |
+| Category | Communication |
+| Tags | Messaging, Calling |
+| Pricing | Free |
+| Contains ads | No |
+| Contact email | support@gagachat.app |
+| Website | https://gagachat.app/ |
+| Privacy policy | https://gagachat.app/privacy |
+
+## Copy rules this listing follows
+
+- No superlatives ("best", "#1") and no competitor names — Play rejects both.
+- No "end-to-end encryption" claim: GaGa does not implement E2EE.
+- No "HD voice/video" claim: quality is connection-dependent.
+- No payment-service wording: the wallet is an in-app ledger, not a money
+  transfer product.
+- Group calls, roles and invite links are described because 2.8.21 ships them.
+
+## Still required before upload
+
+- [ ] ADI domain claim approved (`docs/ADI_OWNERSHIP_PROOF.md`)
+- [ ] Signed AAB uploaded with the upload key
+- [ ] `mapping-2.8.21.txt` uploaded as the deobfuscation file
+- [ ] 4–8 real screenshots from the signed 2.8.21 build
+- [ ] `icon-512.png` (no alpha) and `feature-graphic-1024x500.png` uploaded
+- [ ] Data safety form submitted (`docs/PLAY_DATA_SAFETY.md`)
+- [ ] Content rating questionnaire completed
+- [ ] Financial features declaration resolved (wallet/coins)
+- [ ] Play App Signing certificate added to `assetlinks.json`
+- [ ] Closed test for 14 days if the account is a new personal account

@@ -47,13 +47,18 @@ upload it under **App bundle explorer → Deobfuscation file**.
 
 ## 3. Create the store listing
 
-Under **Grow → Store presence → Main store listing**:
+Under **Grow → Store presence → Main store listing**, paste the copy from
+`android-native/play/store-listing.md`. That file is rendered from
+`android-native/play/listing.json`, which is validated by
+`python3 android-native/play/validate_listing.py`. Do not retype the copy here:
+the two used to disagree, and one version claimed "HD voice" and "live
+location", neither of which the build guarantees.
 
-- **App name** — `GaGa Chat` (max 30 chars)
-- **Short description** — `Free messaging, HD voice & video calls, groups and live location.` (max 80)
-- **Full description** — 4000 chars. Lead with what it does, then features,
-  then privacy. Do not use "best", "#1", or competitor names; Play rejects
-  superlatives and impersonation.
+- **App name** — `GaGa Chat: Messages & Calls` (27/30 chars)
+- **Short description** — `Chat, call, share photos and keep everyday plans organized with GaGa Today.` (75/80)
+- **Full description** — 1648/4000 chars, in `listing.json`. Lead with what it
+  does, then features, then privacy. Do not use "best", "#1", or competitor
+  names; Play rejects superlatives and impersonation.
 - **App icon** — 512×512 PNG, 32-bit, no alpha. Use `hosting/public/assets/logo-512.png`
   after flattening alpha.
 - **Feature graphic** — 1024×500 PNG/JPG, no alpha, no device frames.
@@ -66,10 +71,11 @@ Under **Grow → Store presence → Main store listing**:
 Play will not publish without these, and each is a rejection risk if answered
 carelessly:
 
-- **Data safety form** — declare what you collect. GaGa collects email, phone
-  (optional), contacts (optional, with consent), messages, media, approximate
-  location (only while sharing). Declare encryption in transit (TLS) and that
-  users can request deletion.
+- **Data safety form** — use the answer key in `docs/PLAY_DATA_SAFETY.md`. It is
+  derived from the merged 2.8.21 manifest and the dependency graph, and it
+  records the two facts that are easy to get wrong: Firebase Analytics is *not*
+  bundled (so no advertising ID), and Crashlytics *is* (so crash logs are
+  collected and shared with Google).
 - **Content rating questionnaire** — messaging apps typically land at
   "Everyone" or "Teen" depending on user-generated content and moderation.
 - **Target audience** — 13+ (or 18+ if you do not moderate content).

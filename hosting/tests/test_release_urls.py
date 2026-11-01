@@ -7,14 +7,18 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 NEW_REPOSITORY = "omarouma/GaGa"
 OLD_REPOSITORY = "omarouma/app"
 sys.path.insert(0, str(ROOT / "hosting"))
-from release_policy import validate_manifest, validate_artifact_url
+from release_policy import (
+    validate_manifest,
+    validate_artifact_url,
+    validate_public_artifact_url,
+)
 
 
 class FirebaseReleasePathsTest(unittest.TestCase):
     def test_future_release_publishers_use_current_repository(self):
+        # Files that publish to the (private) GitHub Releases archive.
         paths = [
             ROOT / "hosting/prepare_android_release.py",
-            ROOT / "hosting/deploy_verified_release.py",
             ROOT / "hosting/release_upload.ts",
             ROOT / ".github/workflows/publish-signed-android.yml",
         ]
@@ -23,6 +27,13 @@ class FirebaseReleasePathsTest(unittest.TestCase):
                 data = path.read_text()
                 self.assertIn(NEW_REPOSITORY + "/releases/download", data)
                 self.assertNotIn(OLD_REPOSITORY + "/releases/download", data)
+
+    def test_hosting_deploy_uses_the_public_bucket_not_github(self):
+        # The hosting deploy verifies the manifest, which must reference a host
+        # reachable without authentication. GitHub Releases are private here.
+        data = (ROOT / "hosting/deploy_verified_release.py").read_text()
+        self.assertNotIn(NEW_REPOSITORY + "/releases/download", data)
+        self.assertIn("validate_manifest", data)
 
     def test_only_a_verified_manifest_change_auto_runs_release_publisher(self):
         workflow = (ROOT / ".github/workflows/publish-signed-android.yml").read_text()
@@ -72,6 +83,47 @@ class FirebaseReleasePathsTest(unittest.TestCase):
             mutate(broken)
             with self.assertRaises(ValueError):
                 validate_manifest(broken)
+
+
+class PublicDownloadHostTest(unittest.TestCase):
+    """The repository is private, so GitHub Release links are not public."""
+
+    VERSION = "2.8.20"
+    GITHUB = (
+        "https://github.com/omarouma/GaGa/releases/download/"
+        "android-2.8.20/GaGa-2.8.20-release.apk"
+    )
+    SUPABASE = (
+        "https://fcjgbbmfqdkucfpqjxae.supabase.co/storage/v1/object/public/"
+        "gaga-app-releases/2.8.20/GaGa-2.8.20-release.apk"
+    )
+
+    def test_github_release_link_is_a_valid_archive_url(self):
+        self.assertEqual(
+            validate_artifact_url(self.GITHUB, self.VERSION, "apk"), self.GITHUB
+        )
+
+    def test_github_release_link_is_rejected_for_public_download(self):
+        with self.assertRaises(ValueError):
+            validate_public_artifact_url(self.GITHUB, self.VERSION, "apk")
+
+    def test_supabase_link_is_accepted_for_public_download(self):
+        self.assertEqual(
+            validate_public_artifact_url(self.SUPABASE, self.VERSION, "apk"),
+            self.SUPABASE,
+        )
+
+    def test_manifest_cannot_point_at_a_private_github_release(self):
+        import copy
+        import json
+
+        manifest = json.loads(
+            (ROOT / "hosting/public/app-updates/android.json").read_text()
+        )
+        broken = copy.deepcopy(manifest)
+        broken["channels"]["apk"]["url"] = self.GITHUB
+        with self.assertRaises(ValueError):
+            validate_manifest(broken)
 
 
 if __name__ == "__main__":

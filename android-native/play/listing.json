@@ -1,0 +1,16 @@
+{
+  "appName": "GaGa Chat: Messages & Calls",
+  "shortDescription": "Chat, call, share photos and keep everyday plans organized with GaGa Today.",
+  "fullDescription": "GaGa Chat brings everyday conversations and the tools for organizing your day into one app.\n\nCHAT AND CONNECT\n\u2022 Send text messages and voice notes.\n\u2022 Share photos, videos and documents.\n\u2022 Talk in one-to-one and group conversations.\n\u2022 Reply, react, forward and search across your chats.\n\u2022 Find people you know and connect with a QR code.\n\nVOICE AND VIDEO CALLS\n\u2022 Make voice or video calls over Wi-Fi or mobile data.\n\u2022 Start a group call and see everyone in a video grid.\n\u2022 Manage microphone, speaker and camera from the call screen.\n\u2022 Review missed-call history and control ringtone and notification settings.\n\nGROUPS AND ROLES\n\u2022 Create groups for friends, family or a team.\n\u2022 Invite people with a shareable invite link you can revoke at any time.\n\u2022 Give members a role, promote or demote them, and transfer ownership.\n\nGAGA TODAY\n\u2022 See tasks, reminders and upcoming events in one workspace.\n\u2022 Create a task or reminder without losing your place in a conversation.\n\u2022 Turn a message into a task, event, reminder or shared-expense plan, and confirm each suggestion before GaGa creates it.\n\nYOUR EXPERIENCE\n\u2022 Choose light or dark appearance and adjust layout and text size.\n\u2022 Set Android notification channels for message and group sounds.\n\u2022 Control in-app message sound, call ringtone and vibration.\n\u2022 Manage privacy settings, message requests and blocked users.\n\nGaGa is actively developed. Some features shown in previews may not be available to everyone, and call or upload quality depends on your connection and device settings.\n\nYour privacy matters. Read how GaGa handles your data at https://gagachat.app/privacy\n\nWebsite: https://gagachat.app/",
+  "whatsNew": "\u2022 Start group voice and video calls from any group, with a video grid that shows every participant.\n\u2022 Invite people to a group with a shareable link, and revoke it whenever you like.\n\u2022 Give group members roles, promote or demote them, and transfer group ownership.\n\u2022 Reliability fixes for calls, media uploads and notifications.",
+  "versionName": "2.8.21",
+  "versionCode": 76,
+  "category": "Communication",
+  "tags": ["Messaging", "Calling"],
+  "contactEmail": "support@gagachat.app",
+  "privacyPolicyUrl": "https://gagachat.app/privacy",
+  "websiteUrl": "https://gagachat.app/",
+  "pricing": "Free",
+  "containsAds": false,
+  "defaultLanguage": "en-US"
+}

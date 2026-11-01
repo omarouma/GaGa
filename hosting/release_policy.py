@@ -5,6 +5,24 @@ from urllib.parse import urlparse
 REPOSITORY = "omarouma/GaGa"
 RELEASE_HOST = "fcjgbbmfqdkucfpqjxae.supabase.co"
 
+# Hosts that serve the artifact to an anonymous visitor. The GitHub repository
+# is PRIVATE, so `github.com/<repo>/releases/download/...` returns 404 for
+# anyone who is not signed in. GitHub Releases remain a useful internal archive
+# (and `validate_artifact_url` still accepts them), but the *public* download
+# manifest must never point there or every user would get a broken link.
+PUBLIC_RELEASE_HOSTS = frozenset({RELEASE_HOST})
+
+
+def validate_public_artifact_url(url, version, extension):
+    """Like validate_artifact_url, but only for anonymously reachable hosts."""
+    validate_artifact_url(url, version, extension)
+    if urlparse(url).hostname not in PUBLIC_RELEASE_HOSTS:
+        raise ValueError(
+            "Public download URL must be served from a host reachable without "
+            "authentication (GitHub Releases are private for this repository)"
+        )
+    return url
+
 
 def validate_artifact_url(url, version, extension):
     if not isinstance(version, str) or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
@@ -37,7 +55,7 @@ def validate_manifest(manifest):
     for extension, artifact in [("apk", apk), ("aab", manifest.get("artifacts", {}).get("aab"))]:
         if artifact is None:
             continue
-        validate_artifact_url(artifact["url"], version, extension)
+        validate_public_artifact_url(artifact["url"], version, extension)
         if not re.fullmatch(r"[0-9a-f]{64}", artifact.get("sha256", "")):
             raise ValueError("Invalid artifact checksum")
         if type(artifact.get("sizeBytes")) is not int or artifact["sizeBytes"] <= 0:
