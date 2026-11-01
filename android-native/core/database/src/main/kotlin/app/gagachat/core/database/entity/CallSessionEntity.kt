@@ -21,4 +21,8 @@ data class CallSessionEntity(
     val peerAvatar: String?,
     val durationMs: Long?,
     val isOutgoing: Boolean,
+    /** True when this session is a multi-party group call. */
+    val isGroup: Boolean = false,
+    /** Number of participants expected in a group call (0 for 1:1). */
+    val participantCount: Int = 0,
 )

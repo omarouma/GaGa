@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -337,7 +338,9 @@ private fun CallSurface(
             .fillMaxSize()
             .background(CallBackground),
     ) {
-        if (state.isVideoCall) {
+        if (state.isGroupCall && state.isVideoCall) {
+            GroupVideoGrid(state = state, viewModel = viewModel)
+        } else if (state.isVideoCall) {
             RemoteVideoSurface(
                 state = state,
                 viewModel = viewModel,
@@ -346,7 +349,7 @@ private fun CallSurface(
             )
         }
 
-        if (!remoteVideoVisible) {
+        if (!state.isGroupCall && !remoteVideoVisible) {
             PeerPortrait(state = state, peer = peer)
         }
 
@@ -617,6 +620,106 @@ private fun RemoteVideoSurface(
 
     DisposableEffect(Unit) {
         onDispose { renderer.value?.let { view -> viewModel.detachRenderer(view); runCatching { view.release() } } }
+    }
+}
+
+/**
+ * Multi-party video layout for group calls: a two-column grid of remote
+ * participants, each tile attached to that participant's own track. Peers with
+ * their camera off fall back to an avatar tile, so an audio-only member still
+ * occupies a slot instead of leaving a black rectangle.
+ */
+@Composable
+private fun GroupVideoGrid(state: CallUiState, viewModel: CallViewModel) {
+    val peers = state.peers
+    if (peers.isEmpty()) {
+        PeerPortrait(state = state, peer = null)
+        return
+    }
+    val columns = if (peers.size == 1) 1 else 2
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(top = 120.dp, bottom = 140.dp, start = 8.dp, end = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        peers.chunked(columns).forEach { row ->
+            Row(
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                row.forEach { peer ->
+                    GroupVideoTile(
+                        peer = peer,
+                        viewModel = viewModel,
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                    )
+                }
+                repeat(columns - row.size) {
+                    Spacer(Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GroupVideoTile(
+    peer: CallPeer,
+    viewModel: CallViewModel,
+    modifier: Modifier = Modifier,
+) {
+    val renderer = remember(peer.identity) { mutableStateOf<SurfaceViewRenderer?>(null) }
+    val showVideo = peer.isCameraEnabled && peer.videoTrackReady
+
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(GagaDimens.space16))
+            .background(Color(0xFF1F2C34)),
+    ) {
+        if (showVideo) {
+            AndroidView(
+                factory = { context ->
+                    SurfaceViewRenderer(context).apply {
+                        setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL)
+                        setEnableHardwareScaler(true)
+                        renderer.value = this
+                    }
+                },
+                modifier = Modifier.fillMaxSize(),
+            )
+            LaunchedEffect(renderer.value, peer.identity, peer.isCameraEnabled, peer.videoTrackReady) {
+                val view = renderer.value ?: return@LaunchedEffect
+                viewModel.initVideoRenderer(view)
+                viewModel.attachRemoteVideo(view, peer.identity)
+            }
+            DisposableEffect(peer.identity) {
+                onDispose {
+                    renderer.value?.let { view ->
+                        viewModel.detachRenderer(view)
+                        runCatching { view.release() }
+                    }
+                }
+            }
+        } else {
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                GagaAvatar(imageUrl = null, name = peer.name, size = 56.dp)
+            }
+        }
+        Text(
+            text = peer.name,
+            color = Color.White,
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(GagaDimens.space8),
+        )
     }
 }
 
@@ -902,12 +1005,27 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
  */
 private fun statusText(state: CallUiState): String = when (state.phase) {
     CallPhase.IDLE -> "Connecting\u2026"
-    CallPhase.OUTGOING_RINGING -> "Ringing\u2026"
+    CallPhase.OUTGOING_RINGING ->
+        if (state.isGroupCall && state.participantCount > 1) {
+            "Ringing ${state.participantCount} people\u2026"
+        } else {
+            "Ringing\u2026"
+        }
+
     CallPhase.INCOMING_RINGING ->
-        if (state.isVideoCall) "Incoming video call" else "Incoming voice call"
+        when {
+            state.isGroupCall && state.isVideoCall -> "Incoming group video call"
+            state.isGroupCall -> "Incoming group call"
+            state.isVideoCall -> "Incoming video call"
+            else -> "Incoming voice call"
+        }
 
     CallPhase.CONNECTING ->
-        if (state.callingReady) "Waiting for the other person\u2026" else "Connecting\u2026"
+        when {
+            state.isGroupCall && state.callingReady -> "Waiting for others to join\u2026"
+            state.callingReady -> "Waiting for the other person\u2026"
+            else -> "Connecting\u2026"
+        }
 
     CallPhase.CONNECTED ->
         if (state.elapsedSeconds > 0L) formatDuration(state.elapsedSeconds) else "Connected"

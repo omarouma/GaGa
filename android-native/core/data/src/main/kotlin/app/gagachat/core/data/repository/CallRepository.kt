@@ -43,6 +43,18 @@ interface CallRepository {
         type: CallType,
     ): AppResult<CallSession>
 
+    /**
+     * Starts a multi-party call for a group conversation. The participant list
+     * is resolved server-side from group membership; the returned session
+     * carries [CallSession.isGroup] = true and the participant count.
+     */
+    suspend fun startGroupCall(
+        conversationId: String,
+        initiatorId: String,
+        groupName: String?,
+        type: CallType,
+    ): AppResult<CallSession>
+
     suspend fun markConnected(callId: String)
     suspend fun endCall(callId: String, status: CallStatus, durationMs: Long?)
     suspend fun syncHistory()
@@ -131,10 +143,47 @@ class DefaultCallRepository @Inject constructor(
         }
     }
 
+    override suspend fun startGroupCall(
+        conversationId: String,
+        initiatorId: String,
+        groupName: String?,
+        type: CallType,
+    ): AppResult<CallSession> = withContext(dispatchers.io) {
+        if (conversationId.isBlank()) {
+            return@withContext AppResult.Failure(AppError.Validation("Missing conversation id."))
+        }
+        try {
+            val response = restApi.createGroupCall(
+                conversationId = conversationId,
+                type = if (type == CallType.VIDEO) "video" else "voice",
+            )
+            val now = timeProvider.nowMillis()
+            val session = CallSession(
+                id = response.callId,
+                conversationId = conversationId,
+                initiatorId = initiatorId,
+                type = type,
+                startedAt = now,
+                status = CallStatus.RINGING,
+                peerId = null,
+                peerName = groupName,
+                peerAvatar = null,
+                isOutgoing = true,
+                isGroup = true,
+                participantCount = response.participants.size,
+            )
+            callDao.upsert(session.toEntity())
+            AppResult.Success(session)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (t: Throwable) {
+            AppResult.Failure(ErrorMapper.map(t))
+        }
+    }
+
     override suspend fun markConnected(callId: String) = withContext(dispatchers.io) {
         restApi.markCallConnected(callId)
     }
-
     override suspend fun endCall(callId: String, status: CallStatus, durationMs: Long?) =
         withContext(dispatchers.io) {
             val now = timeProvider.nowMillis()

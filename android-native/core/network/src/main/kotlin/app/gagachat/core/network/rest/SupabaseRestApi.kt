@@ -4,6 +4,7 @@ import app.gagachat.core.network.config.SupabaseConfig
 import app.gagachat.core.network.dto.BlockRow
 import app.gagachat.core.network.dto.CallHistoryRow
 import app.gagachat.core.network.dto.CreateCallResponse
+import app.gagachat.core.network.dto.CreateGroupCallResponse
 import app.gagachat.core.network.dto.ChatReadRow
 import app.gagachat.core.network.dto.ConversationInsert
 import app.gagachat.core.network.dto.ConversationRow
@@ -45,6 +46,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import java.time.Instant
 import javax.inject.Inject
@@ -579,6 +581,25 @@ class SupabaseRestApi @Inject constructor(
     }.body()
 
     /**
+     * Creates a multi-party (group) call for [conversationId]. The server takes
+     * the participant list from group membership, so the client never supplies
+     * it. Returns the room and the full participant list.
+     */
+    suspend fun createGroupCall(
+        conversationId: String,
+        type: String,
+    ): CreateGroupCallResponse = client.post("${config.functionsUrl}/create-group-call") {
+        auth()
+        contentType(ContentType.Application.Json)
+        setBody(
+            mapOf(
+                "chat_id" to conversationId,
+                "type" to type,
+            ),
+        )
+    }.body()
+
+    /**
      * Requests a short-lived LiveKit access token for [room] for the signed-in
      * user. The server cryptographically verifies the Supabase session, checks
      * that the caller is a participant of the call, and mints the JWT with the
@@ -1102,6 +1123,57 @@ class SupabaseRestApi @Inject constructor(
             contentType(ContentType.Application.Json)
             setBody(buildJsonObject { put("p_group_id", id) })
         }
+    }
+
+    /** Promotes/demotes a member between `admin` and `member` (owner-only rules server-side). */
+    suspend fun setGroupMemberRole(groupId: String, userId: String, role: String) {
+        client.post("${config.restUrl}/rpc/gaga_group_set_role") {
+            auth()
+            contentType(ContentType.Application.Json)
+            setBody(buildJsonObject {
+                put("p_group_id", groupId)
+                put("p_user_id", userId)
+                put("p_role", role)
+            })
+        }
+    }
+
+    /** Transfers group ownership to another member (current owner only). */
+    suspend fun transferGroupOwnership(groupId: String, newOwnerId: String) {
+        client.post("${config.restUrl}/rpc/gaga_group_transfer_ownership") {
+            auth()
+            contentType(ContentType.Application.Json)
+            setBody(buildJsonObject {
+                put("p_group_id", groupId)
+                put("p_new_owner", newOwnerId)
+            })
+        }
+    }
+
+    /** Creates a shareable invite code for a group and returns the code. */
+    suspend fun createGroupInvite(groupId: String, ttlHours: Int = 168): String {
+        val response: JsonObject = client.post("${config.restUrl}/rpc/gaga_group_create_invite") {
+            auth()
+            contentType(ContentType.Application.Json)
+            setBody(buildJsonObject {
+                put("p_group_id", groupId)
+                put("p_ttl_hours", ttlHours)
+            })
+        }.body()
+        return response["code"]?.jsonPrimitive?.content
+            ?: throw IllegalStateException("Invite code missing from response")
+    }
+
+    /** Joins a group using an invite code. Returns the joined group id. */
+    suspend fun joinGroupByInvite(code: String): String {
+        val response: JsonObject = client.post("${config.restUrl}/rpc/gaga_group_join_invite") {
+            auth()
+            contentType(ContentType.Application.Json)
+            setBody(buildJsonObject { put("p_code", code) })
+        }.body()
+        response["error"]?.jsonPrimitive?.content?.let { throw IllegalStateException(it) }
+        return response["group_id"]?.jsonPrimitive?.content
+            ?: throw IllegalStateException("Group id missing from response")
     }
 
     suspend fun getGroupMembers(groupId: String): List<GroupMemberRow> =

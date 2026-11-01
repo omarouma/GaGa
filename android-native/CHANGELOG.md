@@ -4,6 +4,33 @@ All notable changes to the GaGa Chat native Android app are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.8.21] — versionCode 76
+
+**Group calls, roles and invite links.** Groups are now first-class calling
+surfaces and can be administered without leaving the app.
+
+### Added
+- **Group voice and video calls.** The chat header exposes the same voice/video
+  actions for groups as for 1:1 chats. A new `create-group-call` Edge Function
+  and `gaga_create_group_call` RPC fan the invite out to every member, create
+  the `call_history` row with the full participant list, and reuse the existing
+  LiveKit token path, which already authorises on `participant_ids`. The call
+  surface shows "Ringing N people…" and a multi-participant grid.
+- **Group roles.** Owners can promote members to admin and demote them again
+  (`gaga_group_set_role`), and can transfer ownership
+  (`gaga_group_transfer_ownership`), which demotes the previous owner to admin.
+- **Invite links.** Admins and owners can mint a shareable 10-character code
+  (`gaga_group_create_invite`, 7-day expiry) and copy or share it. Anyone can
+  join with a code from the Groups screen (`gaga_group_join_invite`), with
+  explicit handling for revoked, expired and exhausted invites.
+- **Room migration 9 → 10** adds `isGroup` and `participantCount` to cached
+  call sessions so group-call history renders correctly.
+
+### Changed
+- Group call sessions persist their participant count and group flag.
+- Group info now shows a per-member overflow menu (make admin / remove admin /
+  transfer ownership) alongside the existing remove action.
+
 ## [2.8.17] — versionCode 72
 
 **Media sending pass.** Photos, videos, voice notes and documents now carry the

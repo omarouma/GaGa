@@ -189,6 +189,9 @@ class LiveKitCallManager @Inject constructor(
     private val _peers = MutableStateFlow<List<CallPeer>>(emptyList())
     val peers: StateFlow<List<CallPeer>> = _peers.asStateFlow()
 
+    /** Which remote identity each attached renderer is showing (group grids). */
+    private val rendererOwners = java.util.concurrent.ConcurrentHashMap<SurfaceViewRenderer, String>()
+
     private val _isMicrophoneEnabled = MutableStateFlow(true)
     val isMicrophoneEnabled: StateFlow<Boolean> = _isMicrophoneEnabled.asStateFlow()
 
@@ -345,6 +348,7 @@ class LiveKitCallManager @Inject constructor(
         lastError = null
         localDisconnectRequested = false
         _durationSeconds.value = 0L
+        rendererOwners.clear()
         _peers.value = emptyList()
         _connection.value = CallConnection.CONNECTING
 
@@ -686,6 +690,7 @@ class LiveKitCallManager @Inject constructor(
         val track = remoteVideoTrack(identity) ?: return
         try {
             track.addRenderer(renderer)
+            rendererOwners[renderer] = identity
         } catch (t: Throwable) {
             logger.w(TAG, "attachRemoteVideo failed", t)
         }
@@ -698,8 +703,12 @@ class LiveKitCallManager @Inject constructor(
         } catch (t: Throwable) {
             logger.w(TAG, "detachRenderer(local) failed", t)
         }
+        // Group calls attach one renderer per remote participant, so the owner
+        // must be looked up rather than assumed to be the first peer. Falling
+        // back to the first peer keeps the old 1:1 path working.
+        val owner = rendererOwners.remove(renderer) ?: firstPeerIdentity()
         try {
-            remoteVideoTrack(firstPeerIdentity())?.removeRenderer(renderer)
+            remoteVideoTrack(owner)?.removeRenderer(renderer)
         } catch (t: Throwable) {
             logger.w(TAG, "detachRenderer(remote) failed", t)
         }

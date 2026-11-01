@@ -21,6 +21,10 @@ data class CallSession(
     @SerialName("peer_avatar") val peerAvatar: String? = null,
     @SerialName("duration_ms") val durationMs: Long? = null,
     @SerialName("is_outgoing") val isOutgoing: Boolean = false,
+    /** True for a multi-party group call (no single peer). */
+    @SerialName("is_group") val isGroup: Boolean = false,
+    /** Number of participants expected in a group call (0 for 1:1). */
+    @SerialName("participant_count") val participantCount: Int = 0,
 )
 
 @Serializable

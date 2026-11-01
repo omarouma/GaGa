@@ -14,6 +14,7 @@ import app.gagachat.core.data.repository.GroupRepository
 import app.gagachat.core.model.CircleType
 import app.gagachat.core.model.Friend
 import app.gagachat.core.model.Group
+import app.gagachat.core.model.GroupRole
 import app.gagachat.core.network.storage.SupabaseStorageApi
 import app.gagachat.core.ui.state.ScreenState
 import app.gagachat.core.ui.util.toScreenStateError
@@ -34,6 +35,8 @@ data class GroupActionState(
     val isUploadingAvatar: Boolean = false,
     val errorMessage: String? = null,
     val noticeMessage: String? = null,
+    /** Code minted by [GroupInfoViewModel.createInvite], shown in the invite sheet. */
+    val inviteCode: String? = null,
 )
 
 /** Group detail: members, add/remove, leave/delete/edit (Master Spec §C). */
@@ -210,4 +213,75 @@ class GroupInfoViewModel @Inject constructor(
     }
 
     fun clearMessages() = _action.update { it.copy(errorMessage = null, noticeMessage = null) }
+
+    // ---- Roles & ownership --------------------------------------------------
+
+    /** Promotes/demotes a member. Owner transfer must go through [transferOwnership]. */
+    fun setMemberRole(userId: String, role: GroupRole) = viewModelScope.launch {
+        _action.update { it.copy(isBusy = true, errorMessage = null) }
+        when (val result = groupRepository.setMemberRole(groupId, userId, role)) {
+            is AppResult.Success -> {
+                _action.update {
+                    it.copy(
+                        isBusy = false,
+                        noticeMessage = if (role == GroupRole.ADMIN) "Promoted to admin" else "Admin rights removed",
+                    )
+                }
+                refresh()
+            }
+            is AppResult.Failure ->
+                _action.update { it.copy(isBusy = false, errorMessage = result.error.toUserMessage()) }
+            AppResult.Loading -> Unit
+        }
+    }
+
+    /** Hands the group to [newOwnerId]; the current owner becomes an admin. */
+    fun transferOwnership(newOwnerId: String, onTransferred: () -> Unit = {}) = viewModelScope.launch {
+        _action.update { it.copy(isBusy = true, errorMessage = null) }
+        when (val result = groupRepository.transferOwnership(groupId, newOwnerId)) {
+            is AppResult.Success -> {
+                _action.update { it.copy(isBusy = false, noticeMessage = "Ownership transferred") }
+                refresh()
+                onTransferred()
+            }
+            is AppResult.Failure ->
+                _action.update { it.copy(isBusy = false, errorMessage = result.error.toUserMessage()) }
+            AppResult.Loading -> Unit
+        }
+    }
+
+    // ---- Invite links -------------------------------------------------------
+
+    /** Mints (or reuses) a shareable invite code and surfaces it in [action]. */
+    fun createInvite() = viewModelScope.launch {
+        _action.update { it.copy(isBusy = true, errorMessage = null) }
+        when (val result = groupRepository.createInvite(groupId)) {
+            is AppResult.Success ->
+                _action.update { it.copy(isBusy = false, inviteCode = result.data) }
+            is AppResult.Failure ->
+                _action.update { it.copy(isBusy = false, errorMessage = result.error.toUserMessage()) }
+            AppResult.Loading -> Unit
+        }
+    }
+
+    /** Joins a group from a pasted/scan-ned invite code. */
+    fun joinByInvite(code: String, onJoined: (String) -> Unit) = viewModelScope.launch {
+        val trimmed = code.trim().uppercase()
+        if (trimmed.isBlank()) {
+            _action.update { it.copy(errorMessage = "Enter an invite code") }
+            return@launch
+        }
+        _action.update { it.copy(isBusy = true, errorMessage = null) }
+        when (val result = groupRepository.joinByInvite(trimmed)) {
+            is AppResult.Success -> {
+                _action.update { it.copy(isBusy = false, noticeMessage = "Joined group") }
+                onJoined(result.data)
+            }
+            is AppResult.Failure ->
+                _action.update { it.copy(isBusy = false, errorMessage = result.error.toUserMessage()) }
+            AppResult.Loading -> Unit
+        }
+    }
+
+    fun dismissInvite() = _action.update { it.copy(inviteCode = null) }
 }

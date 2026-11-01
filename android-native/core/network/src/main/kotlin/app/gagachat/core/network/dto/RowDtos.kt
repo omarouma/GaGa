@@ -175,6 +175,21 @@ data class CreateCallResponse(
 )
 
 /**
+ * Response from the authenticated `create-group-call` Edge Function. A group
+ * call has no single callee; instead it carries the full participant list so the
+ * client can render "ringing N people" and know who may join the LiveKit room.
+ */
+@Serializable
+data class CreateGroupCallResponse(
+    @SerialName("call_id") val callId: String,
+    @SerialName("room_id") val roomId: String,
+    val status: String,
+    @SerialName("caller_id") val callerId: String,
+    @SerialName("call_type") val callType: String,
+    val participants: List<String> = emptyList(),
+)
+
+/**
  * Server-issued LiveKit access token (JWT) for a single call room.
  *
  * The LiveKit API key/secret live only inside the `livekit-token` Supabase Edge

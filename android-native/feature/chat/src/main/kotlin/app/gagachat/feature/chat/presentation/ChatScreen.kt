@@ -424,7 +424,9 @@ fun ChatRoute(
         // plus Back, avatar and overflow leave almost nothing for the name. In
         // that case only the video button folds into the overflow menu; voice
         // calling stays visible because it is the more common action.
-        val callActionsSupported = !state.isGroup && state.conversationId.isNotBlank()
+        // Group calls are supported end-to-end (fan-out invite + LiveKit room),
+        // so the header exposes voice/video for groups exactly like 1:1 chats.
+        val callActionsSupported = state.conversationId.isNotBlank()
         val voiceInHeader = callActionsSupported
         val videoInHeader = callActionsSupported && fontScale <= 1.60f
         GagaScaffold(

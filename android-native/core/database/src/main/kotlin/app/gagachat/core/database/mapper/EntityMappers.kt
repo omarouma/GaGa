@@ -264,6 +264,8 @@ fun CallSessionEntity.toDomain(): CallSession = CallSession(
     peerAvatar = peerAvatar,
     durationMs = durationMs,
     isOutgoing = isOutgoing,
+    isGroup = isGroup,
+    participantCount = participantCount,
 )
 
 fun CallSession.toEntity(): CallSessionEntity = CallSessionEntity(
@@ -279,6 +281,8 @@ fun CallSession.toEntity(): CallSessionEntity = CallSessionEntity(
     peerAvatar = peerAvatar,
     durationMs = durationMs,
     isOutgoing = isOutgoing,
+    isGroup = isGroup,
+    participantCount = participantCount,
 )
 
 // ---- Upload ----

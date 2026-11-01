@@ -43,7 +43,7 @@ import app.gagachat.core.database.entity.UserEntity
         ContactPhotoOverrideEntity::class,
         SyncStateEntity::class,
     ],
-    version = 9,
+    version = 10,
     exportSchema = true,
 )
 abstract class GagaDatabase : RoomDatabase() {
@@ -183,6 +183,24 @@ abstract class GagaDatabase : RoomDatabase() {
                 db.execSQL(
                     "CREATE INDEX IF NOT EXISTS `index_contact_photo_overrides_ownerId` " +
                         "ON `contact_photo_overrides` (`ownerId`)",
+                )
+            }
+        }
+
+        /**
+         * v9 -> v10: group calls. `call_sessions` learns whether a session is a
+         * multi-party call and how many people it expects, so the call screen can
+         * render a participant grid instead of a single remote surface. Both
+         * columns are additive with defaults, so existing 1:1 history rows keep
+         * working untouched.
+         */
+        val MIGRATION_9_10 = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE `call_sessions` ADD COLUMN `isGroup` INTEGER NOT NULL DEFAULT 0",
+                )
+                db.execSQL(
+                    "ALTER TABLE `call_sessions` ADD COLUMN `participantCount` INTEGER NOT NULL DEFAULT 0",
                 )
             }
         }

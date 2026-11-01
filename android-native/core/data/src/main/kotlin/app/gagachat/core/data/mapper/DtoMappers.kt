@@ -177,5 +177,9 @@ fun CallHistoryRow.toDomain(
         peerAvatar = peerAvatar,
         durationMs = duration?.times(1_000L) ?: if (end != null && start != null) end - start else null,
         isOutgoing = isOutgoing,
+        // A 1:1 call has exactly two participant ids; anything larger is a
+        // group call and drives the multi-party history rendering.
+        isGroup = (participantIds?.size ?: 0) > 2,
+        participantCount = participantIds?.size ?: 0,
     )
 }

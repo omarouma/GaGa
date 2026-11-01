@@ -12,6 +12,7 @@ import app.gagachat.core.model.CallSignal
 import app.gagachat.core.model.CallSignalKind
 import app.gagachat.core.model.CallStatus
 import app.gagachat.core.model.CallType
+import app.gagachat.core.model.ConversationType
 import app.gagachat.core.ui.util.toUserMessage
 import app.gagachat.feature.calls.call.AudioDeviceInfo
 import app.gagachat.feature.calls.call.CallConnection
@@ -79,6 +80,10 @@ data class CallUiState(
     val peerAvatar: String? = null,
     /** True when this call carries video in either direction. */
     val isVideoCall: Boolean = false,
+    /** True when this is a multi-party (group) call rather than a 1:1 call. */
+    val isGroupCall: Boolean = false,
+    /** How many people a group call expects in the room (0 for 1:1 calls). */
+    val participantCount: Int = 0,
     val isMuted: Boolean = false,
     val isSpeakerOn: Boolean = false,
     val isVideoEnabled: Boolean = false,
@@ -356,23 +361,50 @@ class CallViewModel @Inject constructor(
                 val conversation = withTimeout(10_000L) {
                     conversationRepository.observeConversation(conversationId).filterNotNull().first()
                 }
+                val isGroup = conversation?.type == ConversationType.GROUP
                 val peer = conversation?.otherMember(currentUserId)
-                val peerId = peer?.userId ?: error("This conversation has no callable peer.")
-                val peerName = peer?.displayName?.takeIf { it.isNotBlank() }
-                    ?: conversation?.displayTitle(currentUserId) ?: "GaGa User"
-                val peerAvatar = peer?.avatar
-                _state.update { it.copy(peerId = peerId, peerName = peerName, peerAvatar = peerAvatar) }
-                val type = if (isVideo) CallType.VIDEO else CallType.AUDIO
-
-                when (
-                    val result = withTimeout(15_000L) { callRepository.startCall(
-                        conversationId = conversationId,
-                        initiatorId = currentUserId,
+                // A group call has no single callee: the server fans the invite
+                // out to every group member, so the UI only needs the group name
+                // and avatar while ringing.
+                val peerId = if (isGroup) null else peer?.userId
+                if (!isGroup && peerId.isNullOrBlank()) error("This conversation has no callable peer.")
+                val peerName = if (isGroup) {
+                    conversation?.displayTitle(currentUserId) ?: "Group call"
+                } else {
+                    peer?.displayName?.takeIf { it.isNotBlank() }
+                        ?: conversation?.displayTitle(currentUserId) ?: "GaGa User"
+                }
+                val peerAvatar = if (isGroup) conversation?.avatar else peer?.avatar
+                _state.update {
+                    it.copy(
                         peerId = peerId,
                         peerName = peerName,
                         peerAvatar = peerAvatar,
-                        type = type,
-                    ) }
+                        isGroupCall = isGroup,
+                    )
+                }
+                val type = if (isVideo) CallType.VIDEO else CallType.AUDIO
+
+                when (
+                    val result = withTimeout(15_000L) {
+                        if (isGroup) {
+                            callRepository.startGroupCall(
+                                conversationId = conversationId,
+                                initiatorId = currentUserId,
+                                groupName = peerName,
+                                type = type,
+                            )
+                        } else {
+                            callRepository.startCall(
+                                conversationId = conversationId,
+                                initiatorId = currentUserId,
+                                peerId = peerId!!,
+                                peerName = peerName,
+                                peerAvatar = peerAvatar,
+                                type = type,
+                            )
+                        }
+                    }
                 ) {
                     is AppResult.Success -> {
                         val callId = result.data.id
@@ -387,28 +419,45 @@ class CallViewModel @Inject constructor(
                                 peerAvatar = peerAvatar,
                                 isVideoCall = isVideo,
                                 isVideoEnabled = isVideo,
+                                isGroupCall = isGroup,
+                                participantCount = result.data.participantCount,
                                 elapsedSeconds = 0L,
                                 hasConnected = false,
                             )
                         }
                         startRingTimeout()
-                        // Ring the callee's personal inbox, then join the per-call
-                        // topic so both sides hear accept/reject/hang-up.
+                        // Ring every callee's personal inbox, then join the
+                        // per-call topic so all sides hear accept/reject/hang-up.
+                        // For a group call the server has already fanned out FCM
+                        // pushes; the realtime ring keeps foreground members in
+                        // sync without waiting for the next push tick.
                         callSignalingCoordinator.joinCall(callId)
-                        callSignalingCoordinator.ring(
-                            toUserId = peerId,
-                            signal = CallSignalingCoordinator.invite(
-                                callId = callId,
-                                conversationId = conversationId,
-                                fromUserId = currentUserId,
-                                toUserId = peerId,
-                                payload = buildJsonObject {
-                                    put("name", session.displayName ?: "GaGa User")
-                                    put("video", isVideo)
-                                    put("conversationId", conversationId)
-                                },
-                            ),
-                        )
+                        val ringTargets = if (isGroup) {
+                            conversation?.members
+                                ?.map { it.userId }
+                                ?.filter { it != currentUserId }
+                                .orEmpty()
+                        } else {
+                            listOfNotNull(peerId)
+                        }
+                        ringTargets.forEach { target ->
+                            callSignalingCoordinator.ring(
+                                toUserId = target,
+                                signal = CallSignalingCoordinator.invite(
+                                    callId = callId,
+                                    conversationId = conversationId,
+                                    fromUserId = currentUserId,
+                                    toUserId = target,
+                                    payload = buildJsonObject {
+                                        put("name", session.displayName ?: "GaGa User")
+                                        put("video", isVideo)
+                                        put("conversationId", conversationId)
+                                        put("group", isGroup)
+                                        put("groupName", peerName)
+                                    },
+                                ),
+                            )
+                        }
                         val joined = liveKitCallManager.connect(
                             callId = callId,
                             userId = currentUserId,
@@ -490,13 +539,24 @@ class CallViewModel @Inject constructor(
                 conversationRepository.observeConversation(conversationId).filterNotNull().first()
             }
             if (activeCallId != callId) return@launch
+            val isGroup = conversation?.type == ConversationType.GROUP
             val peer = conversation?.otherMember(currentUserId)
             _state.update {
                 it.copy(
-                    peerId = peer?.userId,
-                    peerName = peer?.displayName?.takeIf { name -> name.isNotBlank() }
-                        ?: conversation?.displayTitle(currentUserId) ?: "GaGa User",
-                    peerAvatar = peer?.avatar,
+                    peerId = if (isGroup) null else peer?.userId,
+                    peerName = if (isGroup) {
+                        conversation?.displayTitle(currentUserId) ?: "Group call"
+                    } else {
+                        peer?.displayName?.takeIf { name -> name.isNotBlank() }
+                            ?: conversation?.displayTitle(currentUserId) ?: "GaGa User"
+                    },
+                    peerAvatar = if (isGroup) conversation?.avatar else peer?.avatar,
+                    isGroupCall = isGroup,
+                    participantCount = if (isGroup) {
+                        conversation?.members?.size ?: 0
+                    } else {
+                        2
+                    },
                 )
             }
         }

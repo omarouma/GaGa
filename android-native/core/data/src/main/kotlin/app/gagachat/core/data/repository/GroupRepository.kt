@@ -49,6 +49,18 @@ interface GroupRepository {
     suspend fun removeMember(groupId: String, userId: String): AppResult<Unit>
     suspend fun leaveGroup(groupId: String): AppResult<Unit>
     suspend fun deleteGroup(groupId: String): AppResult<Unit>
+
+    /** Promotes a member to admin, or demotes an admin back to member. */
+    suspend fun setMemberRole(groupId: String, userId: String, role: GroupRole): AppResult<Unit>
+
+    /** Transfers ownership of the group to [newOwnerId] (current owner only). */
+    suspend fun transferOwnership(groupId: String, newOwnerId: String): AppResult<Unit>
+
+    /** Creates a shareable invite code for the group; returns the code. */
+    suspend fun createInvite(groupId: String): AppResult<String>
+
+    /** Joins a group using an invite code; returns the joined group id. */
+    suspend fun joinByInvite(code: String): AppResult<String>
 }
 
 @Singleton
@@ -190,6 +202,66 @@ class DefaultGroupRepository @Inject constructor(
             AppResult.Failure(ErrorMapper.map(t))
         }
     }
+
+    override suspend fun setMemberRole(
+        groupId: String,
+        userId: String,
+        role: GroupRole,
+    ): AppResult<Unit> = withContext(dispatchers.io) {
+        if (role == GroupRole.OWNER) {
+            return@withContext AppResult.Failure(
+                AppError.Validation("Use transfer ownership to make someone the owner."),
+            )
+        }
+        try {
+            restApi.setGroupMemberRole(groupId, userId, role.name.lowercase())
+            refresh()
+            AppResult.Success(Unit)
+        } catch (t: Throwable) {
+            if (t is CancellationException) throw t
+            AppResult.Failure(ErrorMapper.map(t))
+        }
+    }
+
+    override suspend fun transferOwnership(
+        groupId: String,
+        newOwnerId: String,
+    ): AppResult<Unit> = withContext(dispatchers.io) {
+        try {
+            restApi.transferGroupOwnership(groupId, newOwnerId)
+            refresh()
+            AppResult.Success(Unit)
+        } catch (t: Throwable) {
+            if (t is CancellationException) throw t
+            AppResult.Failure(ErrorMapper.map(t))
+        }
+    }
+
+    override suspend fun createInvite(groupId: String): AppResult<String> =
+        withContext(dispatchers.io) {
+            try {
+                AppResult.Success(restApi.createGroupInvite(groupId))
+            } catch (t: Throwable) {
+                if (t is CancellationException) throw t
+                AppResult.Failure(ErrorMapper.map(t))
+            }
+        }
+
+    override suspend fun joinByInvite(code: String): AppResult<String> =
+        withContext(dispatchers.io) {
+            val trimmed = code.trim().uppercase()
+            if (trimmed.isBlank()) {
+                return@withContext AppResult.Failure(AppError.Validation("Enter an invite code."))
+            }
+            try {
+                val groupId = restApi.joinGroupByInvite(trimmed)
+                refresh()
+                AppResult.Success(groupId)
+            } catch (t: Throwable) {
+                if (t is CancellationException) throw t
+                AppResult.Failure(ErrorMapper.map(t))
+            }
+        }
 
     private suspend fun loadMembers(groupId: String): List<GroupMember> {
         val rows = restApi.getGroupMembers(groupId)
