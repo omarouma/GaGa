@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -312,6 +313,9 @@ private fun CallSurface(
 ) {
     val peer = state.primaryPeer
     val remoteVideoVisible = state.isVideoCall && peer?.isCameraEnabled == true && peer.videoTrackReady
+    // A group call with at least one remote participant renders a tile grid
+    // instead of one full-bleed video, so every participant stays visible.
+    val groupGrid = state.isGroupCall && state.isVideoCall && state.peers.isNotEmpty()
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
 
@@ -337,7 +341,9 @@ private fun CallSurface(
             .fillMaxSize()
             .background(CallBackground),
     ) {
-        if (state.isVideoCall) {
+        if (groupGrid) {
+            GroupVideoGrid(state = state, viewModel = viewModel)
+        } else if (state.isVideoCall) {
             RemoteVideoSurface(
                 state = state,
                 viewModel = viewModel,
@@ -346,7 +352,7 @@ private fun CallSurface(
             )
         }
 
-        if (!remoteVideoVisible) {
+        if (!groupGrid && !remoteVideoVisible) {
             PeerPortrait(state = state, peer = peer)
         }
 
@@ -685,6 +691,35 @@ private fun PeerPortrait(state: CallUiState, peer: CallPeer?) {
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        if (state.isGroupCall) {
+            Spacer(Modifier.height(GagaDimens.space6))
+            Text(
+                text = groupCountLabel(state),
+                color = Color.White.copy(alpha = 0.75f),
+                style = MaterialTheme.typography.labelLarge,
+            )
+            if (state.peers.isNotEmpty()) {
+                Spacer(Modifier.height(GagaDimens.space20))
+                Row(horizontalArrangement = Arrangement.spacedBy(GagaDimens.space8)) {
+                    state.peers.take(4).forEach { remote ->
+                        GagaAvatar(imageUrl = null, name = remote.name, size = 40.dp)
+                    }
+                    if (state.peers.size > 4) {
+                        Box(
+                            modifier = Modifier.size(40.dp).clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.16f)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = "+${state.peers.size - 4}",
+                                color = Color.White,
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                        }
+                    }
+                }
+            }
+        }
         if (peer?.isSpeaking == true) {
             Spacer(Modifier.height(GagaDimens.space6))
             Text(
@@ -692,6 +727,114 @@ private fun PeerPortrait(state: CallUiState, peer: CallPeer?) {
                 color = GagaGreenLight,
                 style = MaterialTheme.typography.labelMedium,
             )
+        }
+    }
+}
+
+/** "3 in call" for a group, counting the signed-in user plus remote participants. */
+private fun groupCountLabel(state: CallUiState): String {
+    val total = state.peers.size + 1
+    return if (total <= 1) "Waiting for others\u2026" else "$total in call"
+}
+
+/**
+ * Two-column grid of remote participants for a group video call. Each tile owns
+ * its own renderer and is attached to that participant's identity, so a member
+ * with the camera off falls back to their avatar instead of a black rectangle.
+ */
+@Composable
+private fun GroupVideoGrid(state: CallUiState, viewModel: CallViewModel) {
+    val peers = state.peers
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(top = 96.dp, bottom = 132.dp, start = GagaDimens.space8, end = GagaDimens.space8),
+        verticalArrangement = Arrangement.spacedBy(GagaDimens.space8),
+    ) {
+        peers.chunked(2).forEach { row ->
+            Row(
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(GagaDimens.space8),
+            ) {
+                row.forEach { remote ->
+                    GroupVideoTile(
+                        peer = remote,
+                        viewModel = viewModel,
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                    )
+                }
+                // Keep a lone tile from stretching across the full width.
+                if (row.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun GroupVideoTile(peer: CallPeer, viewModel: CallViewModel, modifier: Modifier = Modifier) {
+    val renderer = remember(peer.identity) { mutableStateOf<SurfaceViewRenderer?>(null) }
+    val showVideo = peer.isCameraEnabled && peer.videoTrackReady
+
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(GagaDimens.space12))
+            .background(Color(0xFF1F2C34)),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (showVideo) {
+            AndroidView(
+                factory = { context ->
+                    SurfaceViewRenderer(context).apply {
+                        setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL)
+                        setEnableHardwareScaler(true)
+                        renderer.value = this
+                    }
+                },
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            GagaAvatar(imageUrl = null, name = peer.name, size = 64.dp)
+        }
+
+        Text(
+            text = peer.name,
+            color = Color.White,
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(GagaDimens.space8)
+                .clip(RoundedCornerShape(GagaDimens.space4))
+                .background(Color.Black.copy(alpha = 0.45f))
+                .padding(horizontal = 6.dp, vertical = 2.dp),
+        )
+
+        if (!peer.isMicrophoneEnabled) {
+            Icon(
+                imageVector = Icons.Filled.MicOff,
+                contentDescription = "${peer.name} is muted",
+                tint = Color.White,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(GagaDimens.space8)
+                    .size(16.dp),
+            )
+        }
+    }
+
+    LaunchedEffect(renderer.value, showVideo, peer.identity) {
+        val view = renderer.value ?: return@LaunchedEffect
+        viewModel.initVideoRenderer(view)
+        viewModel.attachRemoteVideo(view, peer.identity)
+    }
+
+    DisposableEffect(peer.identity) {
+        onDispose {
+            renderer.value?.let { view ->
+                viewModel.detachRenderer(view)
+                runCatching { view.release() }
+            }
         }
     }
 }
@@ -902,15 +1045,18 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
  */
 private fun statusText(state: CallUiState): String = when (state.phase) {
     CallPhase.IDLE -> "Connecting\u2026"
-    CallPhase.OUTGOING_RINGING -> "Ringing\u2026"
+    CallPhase.OUTGOING_RINGING ->
+        if (state.isGroupCall) "Ringing group members\u2026" else "Ringing\u2026"
     CallPhase.INCOMING_RINGING ->
         if (state.isVideoCall) "Incoming video call" else "Incoming voice call"
 
     CallPhase.CONNECTING ->
         if (state.callingReady) "Waiting for the other person\u2026" else "Connecting\u2026"
 
-    CallPhase.CONNECTED ->
-        if (state.elapsedSeconds > 0L) formatDuration(state.elapsedSeconds) else "Connected"
+    CallPhase.CONNECTED -> {
+        val time = if (state.elapsedSeconds > 0L) formatDuration(state.elapsedSeconds) else "Connected"
+        if (state.isGroupCall) "${groupCountLabel(state)} \u2022 $time" else time
+    }
 
     CallPhase.ENDED -> "Call ended"
 }

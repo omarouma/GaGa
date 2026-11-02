@@ -424,7 +424,10 @@ fun ChatRoute(
         // plus Back, avatar and overflow leave almost nothing for the name. In
         // that case only the video button folds into the overflow menu; voice
         // calling stays visible because it is the more common action.
-        val callActionsSupported = !state.isGroup && state.conversationId.isNotBlank()
+        // Group conversations now support multi-party calls, so the only real
+        // precondition is a persisted conversation id. Direct chats additionally
+        // need a resolvable peer, which the server enforces.
+        val callActionsSupported = state.conversationId.isNotBlank()
         val voiceInHeader = callActionsSupported
         val videoInHeader = callActionsSupported && fontScale <= 1.60f
         GagaScaffold(

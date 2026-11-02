@@ -9,23 +9,45 @@ async function rest(path: string, init: RequestInit = {}) {
   if (!response.ok) throw new Error(`Database request failed (${response.status})`);
   return response;
 }
-async function notify(call: CallResult, chatId: string) {
-  const response = await rest(`users?select=display_name,name,username&id=eq.${call.caller_id}`);
+async function callerName(callerId: string): Promise<string> {
+  const response = await rest(`users?select=display_name,name,username&id=eq.${callerId}`);
   const [caller] = await response.json();
-  const callerName = caller?.display_name || caller?.name || caller?.username || "GaGa User";
+  return caller?.display_name || caller?.name || caller?.username || "GaGa User";
+}
+/** Best-effort notification + push for one recipient. Never throws. */
+async function ring(recipientId: string, call: CallResult, chatId: string, name: string, body: string) {
   const data = { call_id: call.call_id, caller_id: call.caller_id, chat_id: chatId,
     conversation_id: chatId, room_id: call.room_id, call_type: call.call_type };
-  // Independent best-effort paths. Call creation and signaling are already atomic.
   await Promise.allSettled([
     rest("notifications", { method: "POST", body: JSON.stringify({
-      user_id: call.callee_id, actor_id: call.caller_id, type: "call", title: callerName,
-      body: `Incoming ${call.call_type} call`, data, created_at: new Date().toISOString(),
+      user_id: recipientId, actor_id: call.caller_id, type: "call", title: name,
+      body, data, created_at: new Date().toISOString(),
     }) }),
     fetch(`${url}/functions/v1/send-fcm-push`, { method: "POST", headers: serviceHeaders,
       signal: AbortSignal.timeout(10_000), body: JSON.stringify({ ...data, type: "call",
-        user_id: call.callee_id, caller_name: callerName, is_video: call.call_type === "video" }),
+        user_id: recipientId, caller_name: name, is_video: call.call_type === "video" }),
     }).then(response => { if (!response.ok) throw new Error("Call push failed"); }),
-  ]).then(results => { if (results.some(r => r.status === "rejected")) console.warn("A call notification delivery path failed"); });
+  ]);
+}
+async function notify(call: CallResult, chatId: string) {
+  const name = await callerName(call.caller_id as string);
+  await ring(call.callee_id as string, call, chatId, name, `Incoming ${call.call_type} call`);
+}
+/**
+ * Rings every participant of a group call. The RPC returns the authoritative
+ * ring list, so a member who blocked the caller is never notified. Each
+ * recipient is independent: one failed push must not stop the others.
+ */
+async function notifyGroup(call: CallResult, chatId: string) {
+  const name = await callerName(call.caller_id as string);
+  const participants = Array.isArray(call.participant_ids)
+    ? (call.participant_ids as string[])
+    : [];
+  const recipients = participants.filter(id => id && id !== call.caller_id);
+  const results = await Promise.allSettled(
+    recipients.map(id => ring(id, call, chatId, name, `Incoming group ${call.call_type} call`)),
+  );
+  if (results.some(r => r.status === "rejected")) console.warn("A group call notification path failed");
 }
 Deno.serve(createHandler({
   // Legacy response field retained for older clients; LiveKit does not use a ZEGO app ID.
@@ -59,6 +81,11 @@ Deno.serve(createHandler({
     p_chat_id: request.chat_id, p_callee_id: request.callee_id, p_type: request.type,
     p_caller_id: callerId, p_request_id: request.request_id,
   }) })).json(),
+  createGroup: async (callerId, request) => (await rest("rpc/gaga_create_group_call", { method: "POST", body: JSON.stringify({
+    p_chat_id: request.chat_id, p_type: request.type,
+    p_caller_id: callerId, p_request_id: request.request_id,
+  }) })).json(),
   notify,
+  notifyGroup,
   background: work => EdgeRuntime.waitUntil(work),
 }));

@@ -96,17 +96,16 @@ class DefaultCallRepository @Inject constructor(
         peerAvatar: String?,
         type: CallType,
     ): AppResult<CallSession> = withContext(dispatchers.io) {
-        if (peerId.isNullOrBlank()) {
-            return@withContext AppResult.Failure(AppError.Validation("This conversation has no callable peer."))
-        }
         if (conversationId.isBlank()) {
             return@withContext AppResult.Failure(AppError.Validation("Missing conversation id."))
         }
 
         try {
+            // A blank peer is the group-call path: the server rings every
+            // member of the conversation and returns the full participant set.
             val response = restApi.createCall(
                 conversationId = conversationId,
-                calleeId = peerId,
+                calleeId = peerId?.takeIf { it.isNotBlank() },
                 type = if (type == CallType.VIDEO) "video" else "voice",
             )
             val now = timeProvider.nowMillis()
@@ -117,7 +116,7 @@ class DefaultCallRepository @Inject constructor(
                 type = type,
                 startedAt = now,
                 status = CallStatus.RINGING,
-                peerId = peerId,
+                peerId = peerId?.takeIf { it.isNotBlank() },
                 peerName = peerName,
                 peerAvatar = peerAvatar,
                 isOutgoing = true,

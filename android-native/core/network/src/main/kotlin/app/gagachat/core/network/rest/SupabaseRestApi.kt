@@ -564,17 +564,19 @@ class SupabaseRestApi @Inject constructor(
      */
     suspend fun createCall(
         conversationId: String,
-        calleeId: String,
+        calleeId: String?,
         type: String,
     ): CreateCallResponse = client.post("${config.functionsUrl}/create-call") {
         auth()
         contentType(ContentType.Application.Json)
         setBody(
-            mapOf(
-                "chat_id" to conversationId,
-                "callee_id" to calleeId,
-                "type" to type,
-            ),
+            buildMap {
+                put("chat_id", conversationId)
+                // A null callee_id is the group-call signal: the Edge Function
+                // rings every member of the conversation instead of one peer.
+                calleeId?.takeIf { it.isNotBlank() }?.let { put("callee_id", it) }
+                put("type", type)
+            },
         )
     }.body()
 
