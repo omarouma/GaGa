@@ -4,6 +4,83 @@ All notable changes to the GaGa Chat native Android app are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.8.20] — versionCode 75
+
+**Release integrity and onboarding pass.** The 2.8.20 build unblocks first-run
+onboarding, removes unused privileged service declarations from the merged
+manifest, and repairs the Firebase OAuth and release-publishing pipeline so the
+signed artifact that ships is the artifact that was verified.
+
+### Fixed
+- **First-run onboarding could stall.** The onboarding flow was unblocked so a
+  new account reaches the inbox without a dead end on a clean install.
+- **Unused privileged services were declared.** The screen-capture and
+  phone-call foreground-service permissions and the LiveKit
+  `ScreenCaptureService` were removed from the merged manifest; they were never
+  used by the shipped feature set and only widened the Play policy surface.
+- **Firebase OAuth and indexes were repaired** so Google-linked accounts and
+  authenticated queries resolve against the live project.
+- **Verified Android release publishing** now deploys the exact signed APK whose
+  hash is recorded in the update manifest.
+
+### Changed
+- `versionCode` raised to **75** for the Play track.
+- The release candidate is prepared from the protected source tree; source
+  distribution of the app is stopped.
+
+## [2.8.19] — versionCode 74
+
+**Identity, push reliability and sound pass.** GaGa Momentum lands as the
+original messaging identity, push handling becomes default-deny for
+unaddressed events, and the update and ringtone systems stop producing
+duplicate or stale alerts.
+
+### Added
+- **GaGa Momentum** visual identity across the app.
+- **Ringtone and ringback previews** wired through the real call audio
+  lifecycle, plus an Android 14+ full-screen-call permission explainer that
+  links to the official system setting.
+- **Native Google sign-in staging**: nonce-bound Credential Manager, Supabase
+  ID-token exchange, and account-linking preservation — shipped behind a
+  disabled release gate with regression tests.
+
+### Fixed
+- **Unaddressed personal and unknown FCM events are now default-denied**, and
+  security/unknown notifications stay protected across account switches.
+- **App-update alerts are deduplicated** between the FCM hint and the
+  background worker, and a dismissed update stays dismissed.
+- **Automatic update checks react to the user setting**, and background polling
+  is cancelled immediately when the setting is turned off.
+
+### Changed
+- Play store listing refreshed for 2.8.19; unverified marketing claims removed.
+
+## [2.8.18] — versionCode 73
+
+**Inbox, privacy and call-status pass.** Conversation management becomes
+per-user and reversible, last-seen privacy is enforced everywhere presence is
+written, and calls and notifications get consistent, controllable presentation.
+
+### Added
+- **Per-user archiving and hidden chats**, with immediate Undo from the
+  snackbar and an archived inbox view.
+- **Cross-device inbox refresh** and a mark-all-read action that operates on the
+  full inbox even while a search filter is active.
+- **Wallpaper palettes** for chat, with subtle high-contrast variants in light
+  and dark themes and live preview before confirming.
+- **Notification channel controls and sound previews** for chats and calls,
+  including a message-sound preview that respects Android Do Not Disturb.
+
+### Fixed
+- **Last-seen privacy is honored** in the app lifecycle and realtime presence;
+  RTDB presence is only mirrored when the visibility setting permits it.
+- **Active location sharing stops** when the chat lifecycle stops or the
+  composable is disposed.
+- **Calls show the GaGa monochrome call glyph** instead of a generic system
+  status icon.
+- **Empty-inbox actions stay reachable** inside the scrollable state panel, and
+  the notification count is accurate after archiving or hiding.
+
 ## [2.8.17] — versionCode 72
 
 **Media sending pass.** Photos, videos, voice notes and documents now carry the

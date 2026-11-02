@@ -2,6 +2,7 @@ package app.gagachat.feature.auth.presentation.login
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GoogleCredentialSignInTest {
@@ -15,5 +16,12 @@ class GoogleCredentialSignInTest {
 
     @Test fun providerGatedUntilGoogleConsoleAndSupabaseAuthAreVerified() {
         assertFalse(GoogleCredentialSignIn.enabled)
+        assertTrue(GoogleCredentialSignIn.disabledReason.isNotBlank())
+    }
+
+    @Test fun requestRefusesToRunWhileTheGateIsClosed() {
+        val error = runCatching { GoogleCredentialSignIn.requireEnabled() }.exceptionOrNull()
+        assertTrue(error is IllegalStateException)
+        assertEquals(GoogleCredentialSignIn.disabledReason, error?.message)
     }
 }
