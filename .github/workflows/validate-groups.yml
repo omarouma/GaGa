@@ -35,7 +35,27 @@ jobs:
       - name: Build complete app without release signing credentials
         run: |
           gradle -p android-native --no-daemon --max-workers=2 :app:assembleDebug
+      - name: Summarize test results
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import os, pathlib, xml.etree.ElementTree as ET
+          roots = [pathlib.Path('android-native/core/model/build/test-results'), pathlib.Path('android-native/feature/calls/build/test-results')]
+          totals = dict(tests=0, failures=0, errors=0, skipped=0)
+          reports = 0
+          for root in roots:
+              for path in root.rglob('TEST-*.xml'):
+                  suite = ET.parse(path).getroot()
+                  reports += 1
+                  for key in totals:
+                      totals[key] += int(suite.get(key, '0'))
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+              summary.write('### GaGa candidate test results\n\n')
+              summary.write(f'Reports: {reports}; tests: {totals["tests"]}; failures: {totals["failures"]}; errors: {totals["errors"]}; skipped: {totals["skipped"]}.\n')
+          PY
       - name: Preserve test reports
+        # Optional diagnostics must not mask the actual compile/test result when storage is full.
+        continue-on-error: true
         if: always()
         uses: actions/upload-artifact@v4
         with:
