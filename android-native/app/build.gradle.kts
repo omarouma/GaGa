@@ -224,3 +224,16 @@ dependencies {
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.test.espresso)
 }
+
+
+// Mapping and native-symbol files reveal source identifiers. Candidate builds
+// retain them locally; uploading them to the private Firebase project requires
+// an explicit release-owner opt-in.
+val uploadPrivateCrashlyticsArtifacts = providers
+    .gradleProperty("gagaUploadCrashlyticsArtifacts")
+    .orElse("false")
+tasks.configureEach {
+    if (name.startsWith("uploadCrashlytics")) {
+        enabled = uploadPrivateCrashlyticsArtifacts.get() == "true"
+    }
+}
