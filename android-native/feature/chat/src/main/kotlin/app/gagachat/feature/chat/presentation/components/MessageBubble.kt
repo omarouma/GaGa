@@ -763,7 +763,7 @@ private fun MediaPlaceholder(
             Text(
                 text = formatBytes(sizeBytes),
                 style = MaterialTheme.typography.labelSmall,
-                color = tint.copy(alpha = 0.55f),
+                color = tint.copy(alpha = 0.85f),
             )
         }
         if (status == MediaStatus.UPLOADING) {
@@ -910,23 +910,23 @@ private fun MultiImageGrid(message: Message, onRetry: () -> Unit, onClick: () ->
     val status = mediaStatus(message, hasPreview = hasPreview, gated = needsPrompt)
     Box(
         modifier = Modifier
-            .width(220.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .width(232.dp)
+            .clip(RoundedCornerShape(16.dp))
             .clickable {
                 if (needsPrompt) manualLoad = true else onClick()
             },
     ) {
         Column(
-            modifier = Modifier.width(220.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             shown.chunked(2).forEachIndexed { rowIndex, rowItems ->
-                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     rowItems.forEachIndexed { colIndex, url ->
                         val globalIndex = rowIndex * 2 + colIndex
                         Box(
                             modifier = Modifier
-                                .size(width = 109.dp, height = 109.dp)
+                                .weight(1f).aspectRatio(1f)
                                 .background(MaterialTheme.colorScheme.surfaceVariant),
                             contentAlignment = Alignment.Center,
                         ) {
@@ -949,8 +949,7 @@ private fun MultiImageGrid(message: Message, onRetry: () -> Unit, onClick: () ->
                             if (urls.size > 4 && globalIndex == 3) {
                                 Box(
                                     modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(109.dp)
+                                        .fillMaxSize()
                                         .background(MediaLabelScrim),
                                     contentAlignment = Alignment.Center,
                                 ) {
@@ -965,7 +964,7 @@ private fun MultiImageGrid(message: Message, onRetry: () -> Unit, onClick: () ->
                     }
                     // Pad an odd final row so tiles stay square.
                     if (rowItems.size == 1) {
-                        Spacer(Modifier.size(width = 109.dp, height = 109.dp))
+                        Spacer(Modifier.weight(1f).aspectRatio(1f))
                     }
                 }
             }

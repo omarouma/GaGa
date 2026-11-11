@@ -86,7 +86,7 @@ private fun ColumnScope.MenuPointer(up: Boolean, anchorX: Float?) {
 internal fun MessageActionGrid(actions: List<MessageMenuAction>) {
     val configuration = LocalConfiguration.current
     val fontScale = LocalDensity.current.fontScale
-    val columns = if (fontScale > 1.4f) 3 else if (configuration.screenWidthDp >= 430) 5 else 4
+    val columns = if (fontScale > 1.4f) 3 else if (configuration.screenWidthDp >= 340) 5 else 4
     Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
         actions.chunked(columns).forEach { row ->
             Row(Modifier.fillMaxWidth()) {
