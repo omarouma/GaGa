@@ -158,11 +158,11 @@ internal fun BalanceCard(wallet: Wallet) {
         .background(Brush.linearGradient(listOf(GagaGreen, Color(0xFF07594B))))
         .padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("GaGa Coins", color = Color.White.copy(alpha = .85f), style = MaterialTheme.typography.labelLarge)
+            Text("GaGa Coins", color = Color.White, style = MaterialTheme.typography.labelLarge)
             Icon(Icons.Default.AccountBalanceWallet, null, tint = Color.White)
         }
         Text(wallet.formatted, color = Color.White, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
-        Text("In-app balance", color = Color.White.copy(alpha = .85f), style = MaterialTheme.typography.bodySmall)
+        Text("In-app balance", color = Color.White, style = MaterialTheme.typography.bodySmall)
         HorizontalDivider(color = Color.White.copy(alpha = .2f), modifier = Modifier.padding(vertical = 4.dp))
         Text("${wallet.walletCode} · Coin wallet", color = Color.White, style = MaterialTheme.typography.labelMedium)
     }
