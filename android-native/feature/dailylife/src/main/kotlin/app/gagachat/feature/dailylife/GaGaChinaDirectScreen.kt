@@ -238,8 +238,8 @@ fun GaGaChinaDirectScreen(onBack: () -> Unit = {}, viewModel: ChinaShopViewModel
     val cart = viewModel.cart
     val catalog = viewModel.products
     val categories = listOf("All", "Electronics", "Fashion", "Home", "Computers", "Sports", "Toys")
-    MaterialTheme(colorScheme = lightColorScheme(primary = Emerald)) {
-        Column(Modifier.fillMaxSize().background(Color(0xFFF5F7F8)).then(if (showAdminReview || showSupplierForm) Modifier.verticalScroll(rememberScrollState()) else Modifier).padding(16.dp)) {
+    MaterialTheme(colorScheme = MaterialTheme.colorScheme) {
+        Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).then(if (showAdminReview || showSupplierForm) Modifier.verticalScroll(rememberScrollState()) else Modifier).padding(16.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 TextButton(onClick = { if (showAdminReview) showAdminReview = false else if (showSupplierForm) showSupplierForm = false else if (showCart) showCart = false else if (selected != null) selected = null else onBack() }) { Text("‹ Back") }
                 Text("GaGa · China Direct", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -350,7 +350,7 @@ fun GaGaChinaDirectScreen(onBack: () -> Unit = {}, viewModel: ChinaShopViewModel
                 }
                 Text("China source subtotal: ¥${catalog.sumOf { it.sourcePriceCny * (cart[it.id] ?: 0) }}")
                 Text("Shipping, customs, tax, exchange rate and Bangladesh delivery are not included.")
-                Text("Checkout is unavailable until supplier and landed-cost verification.", color = Emerald)
+                Text("Checkout is unavailable until supplier and landed-cost verification.", color = MaterialTheme.colorScheme.primary)
             } else if (selected != null) {
                 val p = selected!!
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface, contentColor = MaterialTheme.colorScheme.onSurface)) {
@@ -359,7 +359,7 @@ fun GaGaChinaDirectScreen(onBack: () -> Unit = {}, viewModel: ChinaShopViewModel
                             AsyncImage(model = url, contentDescription = p.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().height(190.dp))
                         }
                         Text(p.name, style = MaterialTheme.typography.headlineSmall)
-                        Text("China source price · ¥${p.sourcePriceCny}", color = Emerald)
+                        Text("China source price · ¥${p.sourcePriceCny}", color = MaterialTheme.colorScheme.primary)
                         Text(stockLabel(p))
                         p.originCity?.let { Text("Origin: $it, China") }
                         Text("China source price only. Bangladesh landed cost requires verified freight, customs and FX quote.")
@@ -409,10 +409,10 @@ fun GaGaChinaDirectScreen(onBack: () -> Unit = {}, viewModel: ChinaShopViewModel
                                 if (imageUrl != null) {
                                     AsyncImage(model = imageUrl, contentDescription = p.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().height(96.dp))
                                 } else {
-                                    Box(Modifier.fillMaxWidth().height(96.dp).background(Color(0xFFE6F5EF), RoundedCornerShape(12.dp)))
+                                    Box(Modifier.fillMaxWidth().height(96.dp).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(12.dp)))
                                 }
                                 Text(p.name, fontWeight = FontWeight.SemiBold)
-                                Text("¥${p.sourcePriceCny} · China source", color = Emerald)
+                                Text("¥${p.sourcePriceCny} · China source", color = MaterialTheme.colorScheme.primary)
                                 OutlinedButton(onClick = { viewModel.add(p.id) }, enabled = p.availableQuantity != 0 && p.inventoryCheckedAt != null && p.availableQuantity != null) { Text("Add +") }
                             }
                         }
