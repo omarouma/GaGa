@@ -17,11 +17,13 @@ import androidx.compose.ui.unit.dp
 fun MediaActionsSheet(isImage: Boolean, onDismiss: () -> Unit, onSave: () -> Unit,
     onShare: () -> Unit, onOpen: () -> Unit, onExtract: () -> Unit,
     onForward: (() -> Unit)?, onFavorite: (() -> Unit)?, onEdit: (() -> Unit)?,
-    onLocate: (() -> Unit)?, onAllMedia: (() -> Unit)?) {
+    onLocate: (() -> Unit)?, onAllMedia: (() -> Unit)?,
+    isMuted: Boolean = false, onToggleSound: (() -> Unit)? = null) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().heightIn(max = 600.dp).verticalScroll(rememberScrollState()).padding(16.dp)) {
             Text("Media actions", style = MaterialTheme.typography.titleLarge)
             FlowRow(Modifier.fillMaxWidth(), maxItemsInEachRow = 3) {
+                onToggleSound?.let { ActionTile(if (isMuted) "Turn on sound" else "Silent play", Icons.Default.VolumeOff, it) }
                 onForward?.let { ActionTile("Send to chat", Icons.AutoMirrored.Filled.Send, it) }
                 onFavorite?.let { ActionTile("Favorite", Icons.Default.BookmarkAdd, it) }
                 ActionTile("Open with…", Icons.Default.OpenInNew, onOpen)

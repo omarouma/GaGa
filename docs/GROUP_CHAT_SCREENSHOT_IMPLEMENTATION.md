@@ -11,11 +11,12 @@ This branch extends the private 2.8.21 candidate. It is not a published release.
 - Explicit confirmation before removing a member or leaving the group. Existing owner and admin authorization guards remain in place.
 - Pin and mute switches on both group and direct chat information screens, using the existing per-user backend settings RPC.
 - A failed settings request keeps the cached setting unchanged and surfaces an error, including in the existing home/chat entry points.
+- Video sound control in the media viewer and action sheet, with playback paused when the app goes into the background and released on close.
 - Busy controls prevent overlapping settings mutations on the information screens.
 
 ## Already present in the candidate
 
-Message reply, forwarding, private saves, multi-selection, reminders and other confirmed Action Messages; shared photos/videos gallery; contact block/report; per-chat backgrounds. Their presence in source is not a substitute for device testing.
+Message reply, forwarding, private saves, multi-selection, reminders and other confirmed Action Messages; shared photos/videos gallery; contact block/report and private contact remarks; per-chat backgrounds. Their presence in source is not a substitute for device testing.
 
 ## Remaining implementation
 
@@ -25,7 +26,7 @@ Message reply, forwarding, private saves, multi-selection, reminders and other c
 - Mute durations and mentions-only notification delivery.
 - Member role changes, ownership transfer and membership event history.
 - Complete the group-call Android flow and backend token/invitation integration.
-- Media silent playback and remaining contextual navigation/actions from the references.
+- Remaining media contextual navigation/actions from the references.
 
 ## Validation
 
