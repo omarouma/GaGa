@@ -12,6 +12,7 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -30,13 +31,15 @@ jobs:
           python3 android-native/ci/prepare.py
       - name: Compile group UI and run model and call tests
         run: |
-          gradle -p android-native --no-daemon --max-workers=2 \
+          gradle -p android-native --no-daemon --max-workers=2 "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1536m -XX:ReservedCodeCacheSize=256m -Dfile.encoding=UTF-8 -XX:+UseG1GC" \
             :feature:groups:compileReleaseKotlin :feature:chat:compileReleaseKotlin :core:model:test :feature:calls:testReleaseUnitTest
-          gradle -p android-native --no-daemon --max-workers=2 \
+          gradle -p android-native --no-daemon --max-workers=2 "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1536m -XX:ReservedCodeCacheSize=256m -Dfile.encoding=UTF-8 -XX:+UseG1GC" \
             :core:data:testDebugUnitTest --tests app.gagachat.core.data.repository.ConversationSettingsTest
+          gradle -p android-native --no-daemon --max-workers=2 "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1536m -XX:ReservedCodeCacheSize=256m -Dfile.encoding=UTF-8 -XX:+UseG1GC" \
+            :core:ui:testDebugUnitTest :feature:chat:testDebugUnitTest
       - name: Build complete app without release signing credentials
         run: |
-          gradle -p android-native --no-daemon --max-workers=2 :app:assembleDebug
+          gradle -p android-native --no-daemon --max-workers=2 "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1536m -XX:ReservedCodeCacheSize=256m -Dfile.encoding=UTF-8 -XX:+UseG1GC" :app:assembleDebug
       - name: Summarize test results
         if: always()
         run: |

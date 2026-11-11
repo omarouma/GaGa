@@ -19,12 +19,12 @@ val GagaTeal = Color(0xFF00A884)
 val GagaTealDark = Color(0xFF008069)
 
 // Light neutrals
-val LightBackground = Color(0xFFF3F7F4)
+val LightBackground = Color(0xFFF4F6F5)
 val LightSurface = Color(0xFFFFFFFF)
 val LightSurfaceVariant = Color(0xFFE8EFEB)
 val LightOutline = Color(0xFFD7DBE0)
 val LightOnSurface = Color(0xFF15251C)
-val LightOnSurfaceVariant = Color(0xFF55665D)
+val LightOnSurfaceVariant = Color(0xFF46564C)
 
 // Dark neutrals
 val DarkBackground = Color(0xFF101A15)
@@ -32,7 +32,7 @@ val DarkSurface = Color(0xFF15251C)
 val DarkSurfaceVariant = Color(0xFF22352B)
 val DarkOutline = Color(0xFF2A3942)
 val DarkOnSurface = Color(0xFFE9EDEF)
-val DarkOnSurfaceVariant = Color(0xFFA2B4A8)
+val DarkOnSurfaceVariant = Color(0xFFC0CEC4)
 
 // Distinct GaGa sea-glass / deep-petrol outgoing bubbles (not WhatsApp green).
 // Text pairs are checked against the actual background in ColorContrastTest.
@@ -52,3 +52,9 @@ val SuccessGreen = GagaGreenDark
 
 // Protect white labels and controls even over the brightest photo.
 val MediaLabelScrim = Color.Black.copy(alpha = 0.68f)
+
+// A stable charcoal menu in both themes; white labels stay readable over chat media.
+val ContextMenuSurface = Color(0xFF343B37)
+val ContextMenuContent = Color(0xFFFFFFFF)
+val ContextMenuSecondary = Color(0xFFD9E2DC)
+val ContextMenuDanger = Color(0xFFFFB4AB)

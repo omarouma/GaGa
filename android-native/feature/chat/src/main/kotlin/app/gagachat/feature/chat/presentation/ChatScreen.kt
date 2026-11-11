@@ -58,6 +58,13 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.ShareLocation
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.OpenInNew
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.ui.geometry.Rect
+import app.gagachat.feature.chat.presentation.components.MessageActionsPopup
+import app.gagachat.feature.chat.presentation.components.MessageActionGrid
+import app.gagachat.feature.chat.presentation.components.MessageMenuAction
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.AlertDialog
@@ -278,6 +285,8 @@ fun ChatRoute(
     val documentOpener = rememberDocumentOpener()
     val documentSaver = rememberDocumentSaver()
     var viewerMessage by remember { mutableStateOf<Message?>(null) }
+    var viewerInitiallyMuted by remember { mutableStateOf(false) }
+    var messageActionAnchor by remember { mutableStateOf<Rect?>(null) }
     var viewOnceMessage by remember { mutableStateOf<Message?>(null) }
     var forwardingMessage by remember { mutableStateOf<Message?>(null) }
     var showBackgroundPicker by remember { mutableStateOf(false) }
@@ -387,7 +396,7 @@ fun ChatRoute(
     }
     val copySelected = {
         val text = state.messages
-            .filter { it.localId in selectedIds && !it.text.isNullOrBlank() }
+            .filter { it.localId in selectedIds && it.actionCapabilities(state.currentUserId).canCopy }
             .joinToString("\n") { it.text.orEmpty() }
         if (text.isNotBlank()) {
             clipboard.setText(AnnotatedString(text))
@@ -399,7 +408,7 @@ fun ChatRoute(
         // ForwardPicker supports one message. Never silently discard the rest
         // of a user's multi-selection.
         if (canForwardSelection(selectedIds.size)) {
-            state.messages.firstOrNull { it.localId in selectedIds }?.let { forwardingMessage = it }
+            state.messages.firstOrNull { it.localId in selectedIds && it.actionCapabilities(state.currentUserId).canExport }?.let { forwardingMessage = it }
             exitSelectionMode()
         }
     }
@@ -454,9 +463,9 @@ fun ChatRoute(
                     }
                     DropdownMenu(expanded = selectionMenu, onDismissRequest = { selectionMenu = false }) {
                         DropdownMenuItem(text = { Text("Copy text") },
-                            enabled = state.messages.any { it.localId in selectedIds && !it.text.isNullOrBlank() },
+                            enabled = state.messages.any { it.localId in selectedIds && it.actionCapabilities(state.currentUserId).canCopy },
                             onClick = { selectionMenu = false; copySelected() })
-                        DropdownMenuItem(text = { Text("Forward") }, enabled = canForwardSelection(selectedIds.size),
+                        DropdownMenuItem(text = { Text("Forward") }, enabled = canForwardSelection(selectedIds.size) && state.messages.any { it.localId in selectedIds && it.actionCapabilities(state.currentUserId).canExport },
                             onClick = { selectionMenu = false; forwardSelected() })
                         DropdownMenuItem(text = { Text("Delete for me") }, enabled = selectedIds.isNotEmpty(),
                             onClick = { selectionMenu = false; deleteSelected() })
@@ -561,8 +570,10 @@ fun ChatRoute(
                                 }
                             },
                             onRetry = viewModel::retry,
-                            onLongPress = viewModel::selectMessage,
+                            onLongPress = { messageActionAnchor = null; viewModel.selectMessage(it) },
+                            onLongPressAt = { message, bounds -> messageActionAnchor = bounds; viewModel.selectMessage(message) },
                             onMediaClick = { msg ->
+                                viewerInitiallyMuted = false
                                 // F12: documents open in an external viewer; only
                                 // photos/videos use the in-app full-screen viewer.
                                 if (msg.isViewOnce) {
@@ -695,7 +706,7 @@ fun ChatRoute(
 
         viewOnceMessage?.let { message -> ViewOncePhotoDialog(message, onDismiss = { viewOnceMessage = null }) }
         viewerMessage?.let { message ->
-            MediaViewerOverlay(message = message, onDismiss = { viewerMessage = null },
+            MediaViewerOverlay(initiallyMuted = viewerInitiallyMuted,message = message, onDismiss = { viewerMessage = null },
                 onForward = { source -> viewerMessage = null; forwardingMessage = source },
                 onFavorite = { source -> viewerMessage = null; viewModel.saveMessage(source) },
                 onEditCopy = { uri -> viewerMessage = null; reviewUris = listOf(uri) },
@@ -800,6 +811,15 @@ fun ChatRoute(
 
         state.selectedMessage?.let { selected ->
             MessageActionSheet(
+                anchor = messageActionAnchor,
+                onSilentPlay = { viewerInitiallyMuted = true; viewerMessage = selected; viewModel.selectMessage(null) },
+                onOpen = {
+                    viewerInitiallyMuted = false
+                    viewModel.selectMessage(null)
+                    if (selected.type == MessageType.FILE) documentOpener.open(selected)
+                    else if (selected.type == MessageType.LOCATION) openMessageLocation(context, selected)
+                    else viewerMessage = selected
+                },
                 message = selected,
                 currentUserId = state.currentUserId,
                 isGroup = state.isGroup,
@@ -1150,9 +1170,12 @@ private fun ScrollToBottomButton(
  * forward, copy and delete. Edit/delete are only offered for the user's own
  * messages; copy only for text.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun MessageActionSheet(
+    anchor: Rect?,
+    onSilentPlay: () -> Unit,
+    onOpen: () -> Unit,
     message: Message,
     currentUserId: String,
     isGroup: Boolean,
@@ -1181,65 +1204,47 @@ private fun MessageActionSheet(
     onMessageInfo: () -> Unit,
     onSelectMultiple: () -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val isOwn = message.senderId == currentUserId
-    val canEdit = isOwn && message.type == MessageType.TEXT && !message.isDeleted
-    val canCopy = !message.text.isNullOrBlank() && !message.isDeleted
-    val canDelete = isOwn && !message.isDeleted
+    val capabilities = message.actionCapabilities(currentUserId)
+    val canEdit = capabilities.canEdit
+    val canCopy = capabilities.canCopy
+    val canDelete = capabilities.canDeleteForEveryone
     var showAdvancedActions by remember(message.localId) { mutableStateOf(false) }
     val smartSuggestions = remember(message.text, isGroup) {
         SmartActionDetector.detect(message.text, isGroup)
     }
     val hasLocationAction = (message.type == MessageType.LOCATION && message.latitude != null && message.longitude != null) || SmartActionDetector.hasLocation(message.text)
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        Column(
-            modifier = Modifier.heightIn(max = 540.dp)
-                .verticalScroll(rememberScrollState())
-                .padding(bottom = GagaDimens.space16),
-        ) {
-            Text("Message actions", style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(horizontal = GagaDimens.space24, vertical = GagaDimens.space8))
-            // Quick reaction strip.
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = GagaDimens.space16, vertical = GagaDimens.space8),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-            ) {
-                QuickReactions.forEach { emoji ->
-                    Surface(
-                        shape = CircleShape,
-                        color = if (message.hasReaction(emoji, currentUserId)) {
-                            MaterialTheme.colorScheme.primaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.surfaceVariant
-                        },
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(CircleShape)
-                            .clickable { onReact(emoji) },
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(text = emoji, style = MaterialTheme.typography.titleLarge)
-                        }
+    var deleteOptions by remember { mutableStateOf(false) }
+    MessageActionsPopup(anchor = anchor, onDismiss = onDismiss) {
+        Column {
+            val actions = buildList {
+                if (!message.isDeleted) {
+                    if (message.type == MessageType.VIDEO && !message.isViewOnce) add(MessageMenuAction("Silent play", Icons.AutoMirrored.Filled.VolumeOff, onSilentPlay))
+                    if (!message.isViewOnce) add(MessageMenuAction("Forward", Icons.AutoMirrored.Filled.Forward, onForward))
+                    if (!message.isViewOnce) add(MessageMenuAction("Favourite", Icons.Filled.Bookmark, onSave))
+                    add(MessageMenuAction("Delete", Icons.Filled.Delete) { deleteOptions = true })
+                    add(MessageMenuAction("Select", Icons.Filled.Checklist, onSelectMultiple))
+                    add(MessageMenuAction("Quote", Icons.AutoMirrored.Filled.Reply, onReply))
+                    if (!message.isViewOnce) add(MessageMenuAction("Reminder", Icons.Filled.NotificationsActive, onRemind))
+                    if (canCopy) add(MessageMenuAction("Copy", Icons.Filled.ContentCopy, onCopy))
+                    if (!message.isViewOnce && message.type in setOf(MessageType.IMAGE, MessageType.VIDEO, MessageType.FILE, MessageType.LOCATION))
+                        add(MessageMenuAction("Open", Icons.Filled.OpenInNew, onOpen))
+                    add(MessageMenuAction(if (showAdvancedActions) "Less" else "More", Icons.Filled.MoreHoriz) { showAdvancedActions = !showAdvancedActions })
+                } else add(MessageMenuAction("Delete for me", Icons.Filled.Delete, onDeleteForMe))
+            }
+            MessageActionGrid(actions)
+            if (!message.isDeleted && showAdvancedActions) {
+                HorizontalDivider()
+                androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly, maxItemsInEachRow = 6) {
+                    QuickReactions.forEach { emoji ->
+                        TextButton(onClick = { onReact(emoji) }, modifier = Modifier.size(48.dp), contentPadding = PaddingValues(0.dp)) { Text(emoji, style = MaterialTheme.typography.titleLarge) }
                     }
                 }
-            }
-            HorizontalDivider()
-            ActionRow(Icons.AutoMirrored.Filled.Reply, "Reply", onReply)
-            if (canEdit) ActionRow(Icons.Filled.Edit, "Edit", onEdit)
-            if (!message.isViewOnce) ActionRow(Icons.AutoMirrored.Filled.Forward, "Forward", onForward)
-            if (canCopy) ActionRow(Icons.Filled.ContentCopy, "Copy", onCopy)
-            if (!message.isDeleted) {
-                if (!message.isViewOnce) ActionRow(Icons.Filled.Bookmark, "Save privately", onSave)
-                // V3.0 Sprint B (row #6): documents can be saved to a
-                // user-chosen location, not just opened (guide's "Open/save").
-                if (message.type == MessageType.FILE) {
-                    ActionRow(Icons.Filled.Download, "Save to device", onSaveToDevice)
-                }
+                if (canEdit) ActionRow(Icons.Filled.Edit, "Edit", onEdit)
+                if (message.type == MessageType.FILE && !message.isViewOnce) ActionRow(Icons.Filled.Download, "Save to device", onSaveToDevice)
                 HorizontalDivider(modifier = Modifier.padding(vertical = GagaDimens.space4))
+                if (capabilities.canExport) {
                 if (smartSuggestions.isNotEmpty()) {
                     Text("Suggested", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = GagaDimens.space24, vertical = GagaDimens.space8))
                     smartSuggestions.forEach { suggestion ->
@@ -1255,11 +1260,6 @@ private fun MessageActionSheet(
                     }
                     HorizontalDivider(modifier = Modifier.padding(vertical = GagaDimens.space4))
                 }
-                TextButton(
-                    onClick = { showAdvancedActions = !showAdvancedActions },
-                    modifier = Modifier.padding(horizontal = GagaDimens.space16),
-                ) { Text(if (showAdvancedActions) "Hide GaGa actions" else "More GaGa actions") }
-                if (showAdvancedActions) {
                 Text("GaGa Actions", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = GagaDimens.space24, vertical = GagaDimens.space8))
                 ActionRow(Icons.Filled.CalendarMonth, "Create event", onEvent)
                 ActionRow(Icons.Filled.TaskAlt, "Create task", onTask)
@@ -1275,27 +1275,22 @@ private fun MessageActionSheet(
                     ActionRow(Icons.Filled.LocationOn, "Start live location", onStartLiveLocation)
                     ActionRow(Icons.Filled.Bookmark, "Save location plan", onSaveLocationPlan)
                 }
-                ActionRow(Icons.AutoMirrored.Filled.NoteAdd, "Save as private note", onNote)
+                if (!message.isViewOnce) ActionRow(Icons.AutoMirrored.Filled.NoteAdd, "Save as private note", onNote)
                 }
                 ActionRow(Icons.Filled.Info, "Message info", onMessageInfo)
-                ActionRow(Icons.Filled.Checklist, "Select messages", onSelectMultiple)
             }
-            if (canDelete) {
-                ActionRow(
-                    icon = Icons.Filled.Delete,
-                    label = "Delete for everyone",
-                    onClick = onDelete,
-                    tint = MaterialTheme.colorScheme.error,
-                )
-            }
-            ActionRow(
-                icon = Icons.Filled.Delete,
-                label = "Delete for me",
-                onClick = onDeleteForMe,
-                tint = MaterialTheme.colorScheme.error,
-            )
         }
     }
+    if (deleteOptions) AlertDialog(
+        onDismissRequest = { deleteOptions = false },
+        title = { Text("Delete message?") },
+        text = { Text("Delete for me removes it from your history. Delete for everyone removes your message for all participants.") },
+        confirmButton = { Column {
+            TextButton(onClick = { deleteOptions = false; onDeleteForMe() }) { Text("Delete for me") }
+            if (canDelete) TextButton(onClick = { deleteOptions = false; onDelete() }) { Text("Delete for everyone", color = MaterialTheme.colorScheme.error) }
+        } },
+        dismissButton = { TextButton(onClick = { deleteOptions = false }) { Text("Cancel") } },
+    )
 }
 
 @Composable
@@ -1420,6 +1415,7 @@ private fun MessageList(
     onToggleSelect: (Message) -> Unit,
     onRetry: (Message) -> Unit,
     onLongPress: (Message) -> Unit,
+    onLongPressAt: (Message, Rect) -> Unit,
     onMediaClick: (Message) -> Unit,
     onReactionClick: (Message, String) -> Unit,
     onReplyClick: (Message) -> Unit,
@@ -1522,6 +1518,7 @@ private fun MessageList(
                     onRetry = { onRetry(message) },
                     onMediaClick = onMediaClick,
                     onLongPress = onLongPress,
+                    onLongPressAt = onLongPressAt,
                     onReactionClick = onReactionClick,
                     onReplyClick = onReplyClick,
                     onVotePoll = onVotePoll,

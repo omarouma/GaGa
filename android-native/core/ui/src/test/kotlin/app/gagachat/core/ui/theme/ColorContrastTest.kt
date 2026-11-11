@@ -68,6 +68,19 @@ class ColorContrastTest {
         readable(Color.White, darkestRequiredScrim)
     }
 
+    @Test fun floatingMessageMenuLabelsAndDangerActionsAreReadable() {
+        readable(ContextMenuContent, ContextMenuSurface)
+        readable(ContextMenuSecondary, ContextMenuSurface)
+        readable(ContextMenuDanger, ContextMenuSurface)
+    }
+
+    @Test fun chatMetadataRemainsReadableOnBothBubbleColors() {
+        for (extra in listOf(LightExtraColors, DarkExtraColors)) {
+            readable(extra.onIncomingBubble.copy(alpha = .78f), extra.incomingBubble)
+            readable(extra.onOutgoingBubble.copy(alpha = .78f), extra.outgoingBubble)
+        }
+    }
+
     @Test fun avatarInitialsStayReadableOnBrightAndDarkColors() {
         listOf(GagaGreen, GagaTeal, Color(0xFF43A047), Color(0xFF005C4B)).forEach {
             readable(readableAccent(Color.White, it), it)

@@ -68,6 +68,10 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -430,8 +434,10 @@ internal fun ProfileHeader(
     onOpenAvatar: (String) -> Unit,
     onEditPhoto: () -> Unit,
 ) {
+    val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
     val hasCover = !user?.coverImage.isNullOrBlank() || !user?.coverVideo.isNullOrBlank()
-    val coverHeight = if (hasCover) 128.dp else 88.dp
+    val coverHeight = if (hasCover) 144.dp else 96.dp
     Box(modifier = Modifier.fillMaxWidth().height(coverHeight)) {
         // Cover banner: renders the user's cover media (photo or video) when set,
         // otherwise the brand mint fallback.
@@ -509,7 +515,7 @@ internal fun ProfileHeader(
                 GagaAvatar(
                     imageUrl = user?.avatar,
                     name = user?.displayLabel,
-                    size = 80.dp,
+                    size = 88.dp,
                     status = user?.status,
                     showStatus = false,
                 )
@@ -562,7 +568,7 @@ internal fun ProfileHeader(
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
                 text = user?.displayLabel ?: "GaGa User",
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
@@ -579,31 +585,41 @@ internal fun ProfileHeader(
                 ProBadge()
             }
         }
-        user?.username?.let {
-            Spacer(Modifier.height(GagaDimens.space2))
-            Text(
-                text = "@$it",
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        user?.username?.takeIf { it.isNotBlank() }?.let { username ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                Text("@$username", maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f, fill = false))
+                IconButton(onClick = {
+                    clipboard.setText(AnnotatedString(username))
+                    android.widget.Toast.makeText(context, "Username copied", android.widget.Toast.LENGTH_SHORT).show()
+                }, modifier = Modifier.size(48.dp)) {
+                    Icon(Icons.Filled.ContentCopy, "Copy username", modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                }
+            }
         }
-        // Presence / status line (e.g. "GaGa Appears"), then the bio.
-        val presence = user?.statusMessage?.takeIf { it.isNotBlank() }
-            ?: user?.bio?.takeIf { it.isNotBlank() }
-        presence?.let {
-            Spacer(Modifier.height(GagaDimens.space8))
-            Text(
-                text = it,
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center,
-            )
+        user?.statusMessage?.takeIf { it.isNotBlank() }?.let { status ->
+            androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(12.dp)) {
+                Text(status, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    color = MaterialTheme.colorScheme.onSecondaryContainer, style = MaterialTheme.typography.labelLarge,
+                    textAlign = TextAlign.Center)
+            }
+        }
+        user?.bio?.takeIf { it.isNotBlank() && it != user?.statusMessage }?.let { bio ->
+            Spacer(Modifier.height(10.dp))
+            Text(bio, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         user?.website?.takeIf { it.isNotBlank() }?.let { site ->
             Spacer(Modifier.height(GagaDimens.space4))
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier
+                .heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button, onClickLabel = "Open website") {
+                    val candidate = if (site.contains("://")) site else "https://$site"
+                    val uri = Uri.parse(candidate)
+                    val opened = uri.scheme in listOf("https", "http") && !uri.host.isNullOrBlank() &&
+                        runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, uri)) }.isSuccess
+                    if (!opened) android.widget.Toast.makeText(context, "Website could not be opened", android.widget.Toast.LENGTH_SHORT).show()
+                }.padding(horizontal = 8.dp)) {
                 Icon(
                     Icons.Filled.Link,
                     contentDescription = null,
@@ -641,7 +657,7 @@ private fun ProfileStatsCard(
             .padding(horizontal = GagaDimens.space16)
             .clip(RoundedCornerShape(16.dp))
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
             .padding(vertical = GagaDimens.space16),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
@@ -694,11 +710,11 @@ internal fun ProfileActionButton(
     modifier: Modifier = Modifier,
     primary: Boolean = false,
 ) {
-    val container = if (primary) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
-    val content = if (primary) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+    val container = if (primary) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh
+    val content = if (primary) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
     Column(
         modifier = modifier
-            .heightIn(min = 56.dp)
+            .heightIn(min = 64.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(container)
             .clickable(role = Role.Button, onClick = onClick)
@@ -760,7 +776,7 @@ private fun CoverBanner(
             .height(height)
             .clipToBounds()
             .testTag("profile-cover")
-            .background(MaterialTheme.colorScheme.primaryContainer),
+            .background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.surfaceContainerHigh))),
     ) {
         // A dedicated cover *video* always wins; otherwise fall back to the photo.
         // We also tolerate legacy rows where a video URL was previously written

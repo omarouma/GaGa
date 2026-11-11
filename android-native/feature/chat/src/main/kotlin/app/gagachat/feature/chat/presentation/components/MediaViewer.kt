@@ -74,6 +74,7 @@ import coil.compose.SubcomposeAsyncImage
 fun MediaViewerOverlay(
     message: Message,
     onDismiss: () -> Unit,
+    initiallyMuted: Boolean = false,
     onForward: ((Message) -> Unit)? = null,
     onFavorite: ((Message) -> Unit)? = null,
     onEditCopy: ((Uri) -> Unit)? = null,
@@ -91,7 +92,7 @@ fun MediaViewerOverlay(
     val active = app.gagachat.feature.chat.presentation.selectedMediaMessage(message, url)
     val fileMessage = mediaActionMessage(message, url)
     var actions by remember(message.localId) { mutableStateOf(false) }
-    var videoMuted by remember(message.localId) { mutableStateOf(false) }
+    var videoMuted by remember(message.localId) { mutableStateOf(initiallyMuted) }
     var busy by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<String?>(null) }
     var editing by remember { mutableStateOf<Uri?>(null) }
