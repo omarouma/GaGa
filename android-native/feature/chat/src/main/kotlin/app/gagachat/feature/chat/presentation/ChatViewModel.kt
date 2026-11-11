@@ -947,8 +947,14 @@ class ChatViewModel @Inject constructor(
     fun toggleMute() {
         val muted = !state.value.isMuted
         viewModelScope.launch {
-            conversationRepository.setMuted(conversationId, muted)
-            notice.value = if (muted) "Notifications muted" else "Notifications unmuted"
+            try {
+                conversationRepository.setMuted(conversationId, muted)
+                notice.value = if (muted) "Notifications muted" else "Notifications unmuted"
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                notice.value = "Couldn't save notification settings. Check your connection and retry."
+            }
         }
     }
 

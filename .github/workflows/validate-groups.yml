@@ -1,7 +1,7 @@
 name: Validate GaGa release candidate
 on:
   push:
-    branches: [codex/private-release-76]
+    branches: [codex/private-release-76, codex/group-chat-controls]
     paths:
       - "android-native/**"
       - ".github/workflows/validate-groups.yml"
@@ -31,7 +31,9 @@ jobs:
       - name: Compile group UI and run model and call tests
         run: |
           gradle -p android-native --no-daemon --max-workers=2 \
-            :feature:groups:compileReleaseKotlin :core:model:test :feature:calls:testReleaseUnitTest
+            :feature:groups:compileReleaseKotlin :feature:chat:compileReleaseKotlin :core:model:test :feature:calls:testReleaseUnitTest
+          gradle -p android-native --no-daemon --max-workers=2 \
+            :core:data:testDebugUnitTest --tests app.gagachat.core.data.repository.ConversationSettingsTest
       - name: Build complete app without release signing credentials
         run: |
           gradle -p android-native --no-daemon --max-workers=2 :app:assembleDebug
@@ -40,7 +42,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import os, pathlib, xml.etree.ElementTree as ET
-          roots = [pathlib.Path('android-native/core/model/build/test-results'), pathlib.Path('android-native/feature/calls/build/test-results')]
+          roots = [pathlib.Path('android-native/core/model/build/test-results'), pathlib.Path('android-native/feature/calls/build/test-results'), pathlib.Path('android-native/core/data/build/test-results')]
           totals = dict(tests=0, failures=0, errors=0, skipped=0)
           reports = 0
           for root in roots:
@@ -63,5 +65,6 @@ jobs:
           path: |
             android-native/core/model/build/reports/tests/
             android-native/feature/calls/build/reports/tests/
+            android-native/core/data/build/reports/tests/
           if-no-files-found: ignore
           retention-days: 7

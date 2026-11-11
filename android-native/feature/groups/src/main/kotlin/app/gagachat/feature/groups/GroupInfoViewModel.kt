@@ -10,6 +10,7 @@ import app.gagachat.core.common.network.NetworkMonitor
 import app.gagachat.core.common.result.AppResult
 import app.gagachat.core.data.repository.AuthRepository
 import app.gagachat.core.data.repository.FriendsRepository
+import app.gagachat.core.data.repository.ConversationRepository
 import app.gagachat.core.data.repository.GroupRepository
 import app.gagachat.core.model.CircleType
 import app.gagachat.core.model.Friend
@@ -24,6 +25,8 @@ import app.gagachat.core.ui.util.toUserMessage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -44,6 +47,7 @@ data class GroupActionState(
 class GroupInfoViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val groupRepository: GroupRepository,
+    private val conversationRepository: ConversationRepository,
     private val networkMonitor: NetworkMonitor,
     private val friendsRepository: FriendsRepository,
     private val authRepository: AuthRepository,
@@ -65,8 +69,34 @@ class GroupInfoViewModel @Inject constructor(
 
     val currentUserId: String get() = authRepository.sessionFlow.value?.userId.orEmpty()
 
+    val conversation = conversationRepository.observeConversation(groupId)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun setPinned(pinned: Boolean) = saveChatPreference(pinned = pinned)
+    fun setMuted(muted: Boolean) = saveChatPreference(muted = muted)
+
+    private fun saveChatPreference(pinned: Boolean? = null, muted: Boolean? = null) {
+        if (conversation.value == null ||
+            !beginAction(_state.value.dataOrNull()?.accessFor(currentUserId)?.isMember == true)) return
+        viewModelScope.launch {
+            try {
+                pinned?.let { conversationRepository.setPinned(groupId, it) }
+                muted?.let { conversationRepository.setMuted(groupId, it) }
+                _action.update { it.copy(noticeMessage = "Chat settings saved") }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _action.update { it.copy(errorMessage = "Couldn't save chat settings. Check your connection and retry.") }
+            } finally {
+                _action.update { it.copy(isBusy = false) }
+            }
+        }
+    }
+
+
     init {
         refresh()
+        viewModelScope.launch { conversationRepository.syncConversations(forceFull = true) }
         viewModelScope.launch {
             friendsRepository.refresh()
             friendsRepository.friends.collect { _friends.value = it }

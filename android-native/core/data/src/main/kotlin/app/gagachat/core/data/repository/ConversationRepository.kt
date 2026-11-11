@@ -174,15 +174,15 @@ class DefaultConversationRepository @Inject constructor(
 
     override suspend fun setPinned(conversationId: String, pinned: Boolean) =
         withContext(dispatchers.io) {
+            restApi.updateConversationFlags(conversationId, pinned = pinned)
             conversationDao.setPinned(conversationId, pinned)
-            runCatching { restApi.updateConversationFlags(conversationId, pinned = pinned) }
             Unit
         }
 
     override suspend fun setMuted(conversationId: String, muted: Boolean) =
         withContext(dispatchers.io) {
+            restApi.updateConversationFlags(conversationId, muted = muted)
             conversationDao.setMuted(conversationId, muted)
-            runCatching { restApi.updateConversationFlags(conversationId, muted = muted) }
             Unit
         }
 

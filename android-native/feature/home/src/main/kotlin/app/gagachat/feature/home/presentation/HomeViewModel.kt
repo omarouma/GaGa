@@ -122,14 +122,26 @@ class HomeViewModel @Inject constructor(
     /** Pin/unpin a conversation (also mirrored to the server). */
     fun onTogglePin(conversation: Conversation) {
         viewModelScope.launch {
+            try {
             conversationRepository.setPinned(conversation.id, !conversation.isPinned)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                error.value = "Couldn't save chat settings. Check your connection and retry."
+            }
         }
     }
 
     /** Mute/unmute a conversation. */
     fun onToggleMute(conversation: Conversation) {
         viewModelScope.launch {
+            try {
             conversationRepository.setMuted(conversation.id, !conversation.isMuted)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                error.value = "Couldn't save chat settings. Check your connection and retry."
+            }
         }
     }
 

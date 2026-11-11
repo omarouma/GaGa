@@ -65,6 +65,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.gagachat.core.model.Message
 import app.gagachat.feature.chat.presentation.components.MediaViewerOverlay
 import app.gagachat.feature.chat.presentation.components.rememberSignedMediaUrl
+import app.gagachat.core.ui.component.GagaConversationSettings
 import app.gagachat.core.ui.component.GagaAvatar
 import app.gagachat.core.ui.component.GagaSectionHeader
 import app.gagachat.core.ui.component.GagaScaffold
@@ -87,6 +88,7 @@ fun ChatInfoRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val notice by viewModel.notice.collectAsStateWithLifecycle()
+    val settingsBusy by viewModel.settingsBusy.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val uriHandler = LocalUriHandler.current
     val scope = rememberCoroutineScope()
@@ -180,6 +182,15 @@ fun ChatInfoRoute(
             }
 
             Spacer(Modifier.height(GagaDimens.space16))
+
+            GagaSectionHeader("Chat settings")
+            GagaConversationSettings(
+                isPinned = state.isPinned,
+                isMuted = state.isMuted,
+                enabled = state.conversationLoaded && !settingsBusy,
+                onPinnedChange = viewModel::setPinned,
+                onMutedChange = viewModel::setMuted,
+            )
 
             // The gallery must use the same private-media URL resolver as the
             // chatroom. A raw private bucket URL can show a blank gray tile.
