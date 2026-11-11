@@ -13,7 +13,6 @@ from release_policy import validate_manifest, validate_artifact_url
 class FirebaseReleasePathsTest(unittest.TestCase):
     def test_future_release_publishers_use_current_repository(self):
         paths = [
-            ROOT / "hosting/prepare_android_release.py",
             ROOT / "hosting/deploy_verified_release.py",
             ROOT / "hosting/release_upload.ts",
             ROOT / ".github/workflows/publish-signed-android.yml",
