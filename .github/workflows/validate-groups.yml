@@ -45,7 +45,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import os, pathlib, xml.etree.ElementTree as ET
-          roots = [pathlib.Path('android-native/core/model/build/test-results'), pathlib.Path('android-native/feature/calls/build/test-results'), pathlib.Path('android-native/core/data/build/test-results')]
+          roots = [pathlib.Path('android-native/core/model/build/test-results'), pathlib.Path('android-native/feature/calls/build/test-results'), pathlib.Path('android-native/core/data/build/test-results'), pathlib.Path('android-native/core/ui/build/test-results'), pathlib.Path('android-native/feature/chat/build/test-results')]
           totals = dict(tests=0, failures=0, errors=0, skipped=0)
           reports = 0
           for root in roots:
@@ -54,6 +54,7 @@ jobs:
                   reports += 1
                   for key in totals:
                       totals[key] += int(suite.get(key, '0'))
+          print(f'Test totals: {totals}')
           with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
               summary.write('### GaGa candidate test results\n\n')
               summary.write(f'Reports: {reports}; tests: {totals["tests"]}; failures: {totals["failures"]}; errors: {totals["errors"]}; skipped: {totals["skipped"]}.\n')
@@ -69,5 +70,7 @@ jobs:
             android-native/core/model/build/reports/tests/
             android-native/feature/calls/build/reports/tests/
             android-native/core/data/build/reports/tests/
+            android-native/core/ui/build/reports/tests/
+            android-native/feature/chat/build/reports/tests/
           if-no-files-found: ignore
           retention-days: 7

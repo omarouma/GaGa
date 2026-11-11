@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.window.Popup
@@ -26,26 +27,6 @@ import app.gagachat.core.ui.theme.ContextMenuContent
 import app.gagachat.core.ui.theme.ContextMenuSecondary
 import app.gagachat.core.ui.theme.ContextMenuDanger
 
-internal data class MessageMenuPlacement(val offset: IntOffset, val above: Boolean)
-
-/** Uses window coordinates and clamps the whole menu to the visible window. */
-internal fun messageMenuPlacement(anchor: IntRect?, window: IntSize, menu: IntSize, margin: Int): MessageMenuPlacement {
-    val maxX = (window.width - menu.width - margin).coerceAtLeast(0)
-    val maxY = (window.height - menu.height - margin).coerceAtLeast(0)
-    val minX = margin.coerceAtMost(maxX)
-    val minY = margin.coerceAtMost(maxY)
-    val x = ((anchor?.center?.x ?: (window.width / 2)) - menu.width / 2).coerceIn(minX, maxX)
-    val aboveY = (anchor?.top ?: 0) - menu.height - margin
-    val belowY = (anchor?.bottom ?: 0) + margin
-    val above = anchor != null && aboveY >= minY
-    val y = when {
-        above -> aboveY
-        anchor != null && belowY <= maxY -> belowY
-        else -> (window.height - menu.height) / 2
-    }.coerceIn(minY, maxY)
-    return MessageMenuPlacement(IntOffset(x, y), above)
-}
-
 internal data class MessageMenuAction(val label: String, val icon: ImageVector, val onClick: () -> Unit)
 
 @Composable
@@ -54,12 +35,14 @@ internal fun MessageActionsPopup(anchor: Rect?, onDismiss: () -> Unit, content: 
     val configuration = LocalConfiguration.current
     val margin = with(density) { 12.dp.roundToPx() }
     var above by remember { mutableStateOf(true) }
+    var pointerX by remember { mutableStateOf<Float?>(null) }
     val provider = remember(anchor, margin) {
         object : PopupPositionProvider {
             override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
                 val bounds = anchor?.let { IntRect(it.left.toInt(), it.top.toInt(), it.right.toInt(), it.bottom.toInt()) }
                 val placement = messageMenuPlacement(bounds, windowSize, popupContentSize, margin)
                 above = placement.above
+                pointerX = bounds?.center?.x?.minus(placement.offset.x)?.toFloat()
                 return placement.offset
             }
         }
@@ -72,25 +55,28 @@ internal fun MessageActionsPopup(anchor: Rect?, onDismiss: () -> Unit, content: 
             error = ContextMenuDanger, outlineVariant = ContextMenuSecondary.copy(alpha = .25f),
         )
         MaterialTheme(colorScheme = colors) {
-            Column(Modifier.width(minOf(420.dp, (configuration.screenWidthDp.dp - 24.dp).coerceAtLeast(1.dp)))) {
-                if (!above) MenuPointer(up = true)
+            Column(Modifier.testTag("message-action-popup").width(minOf(420.dp, (configuration.screenWidthDp.dp - 24.dp).coerceAtLeast(1.dp)))) {
+                if (anchor != null && !above) MenuPointer(up = true, anchorX = pointerX)
                 Surface(color = ContextMenuSurface, contentColor = ContextMenuContent,
                     shape = RoundedCornerShape(14.dp), shadowElevation = 12.dp) {
                     Column(Modifier.heightIn(max = configuration.screenHeightDp.dp * .7f)
                         .verticalScroll(rememberScrollState()).padding(vertical = 8.dp), content = content)
                 }
-                if (above) MenuPointer(up = false)
+                if (anchor != null && above) MenuPointer(up = false, anchorX = pointerX)
             }
         }
     }
 }
 
 @Composable
-private fun ColumnScope.MenuPointer(up: Boolean) {
-    Canvas(Modifier.align(Alignment.CenterHorizontally).size(18.dp, 8.dp)) {
+private fun ColumnScope.MenuPointer(up: Boolean, anchorX: Float?) {
+    Canvas(Modifier.fillMaxWidth().height(8.dp)) {
+        val edge = minOf(16.dp.toPx(), size.width / 2)
+        val center = (anchorX ?: (size.width / 2)).coerceIn(edge, size.width - edge)
+        val half = 9.dp.toPx()
         drawPath(Path().apply {
-            if (up) { moveTo(0f, size.height); lineTo(size.width / 2, 0f); lineTo(size.width, size.height) }
-            else { moveTo(0f, 0f); lineTo(size.width, 0f); lineTo(size.width / 2, size.height) }
+            if (up) { moveTo(center - half, size.height); lineTo(center, 0f); lineTo(center + half, size.height) }
+            else { moveTo(center - half, 0f); lineTo(center + half, 0f); lineTo(center, size.height) }
             close()
         }, ContextMenuSurface)
     }
