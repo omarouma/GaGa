@@ -188,6 +188,7 @@ interface MessageRepository {
         contactName: String,
         contactPhone: String?,
         contactUserId: String? = null,
+        contactAvatar: String? = null,
     ): AppResult<Message>
 
     /**
@@ -731,6 +732,7 @@ class DefaultMessageRepository @Inject constructor(
         contactName: String,
         contactPhone: String?,
         contactUserId: String?,
+        contactAvatar: String?,
     ): AppResult<Message> = withContext(dispatchers.io) {
         val clientMessageId = idGenerator.newClientMessageId()
         val now = timeProvider.nowMillis()
@@ -744,6 +746,7 @@ class DefaultMessageRepository @Inject constructor(
             contactName = contactName,
             contactPhone = contactPhone,
             contactUserId = contactUserId,
+            thumbnailUrl = contactAvatar?.takeIf { it.startsWith("https://") },
             createdAtClient = now,
             status = MessageStatus.PENDING,
             senderName = senderName,
@@ -1012,7 +1015,7 @@ class DefaultMessageRepository @Inject constructor(
             if (message.type == MessageType.AUDIO) {
                 message.mediaDurationMs?.let { put("duration_ms", it) }
             }
-            // Persist a poster frame URL (videos) so recipients can render a
+            // Persist a poster/profile preview URL so recipients can render a
             // preview without downloading the clip.
             message.thumbnailUrl?.takeIf { it.startsWith("http") }?.let { put("thumbnail", it) }
             if (message.type == MessageType.CONTACT) {

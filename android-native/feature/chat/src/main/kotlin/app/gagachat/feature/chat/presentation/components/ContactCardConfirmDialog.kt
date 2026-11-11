@@ -43,7 +43,7 @@ fun ContactCardConfirmDialog(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        GagaAvatar(imageUrl = null, name = contact.name, size = 48.dp)
+                        GagaAvatar(imageUrl = contact.avatar, name = contact.name, size = 48.dp)
                         Column(Modifier.weight(1f)) {
                             Text(contact.name, fontWeight = FontWeight.SemiBold)
                             Text(

@@ -34,7 +34,7 @@ fun SharedContactSheet(message: Message, currentUserId: String, action: SharedCo
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                GagaAvatar(imageUrl = null, name = name, size = 64.dp)
+                GagaAvatar(imageUrl = message.thumbnailUrl?.takeIf { it.startsWith("https://") }, name = name, size = 64.dp)
                 Column(Modifier.weight(1f)) {
                     Text(name, style = MaterialTheme.typography.headlineSmall)
                     Text(if (account != null) "Shared GaGa profile" else "Shared phone contact",

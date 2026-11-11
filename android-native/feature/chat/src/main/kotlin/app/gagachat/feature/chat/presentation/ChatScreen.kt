@@ -785,7 +785,7 @@ fun ChatRoute(
                 contact = card,
                 onDismiss = { pendingContactCard = null },
                 onConfirm = { name, phone ->
-                    viewModel.shareContact(name, phone, card.userId)
+                    viewModel.shareContact(name, phone, card.userId, card.avatar)
                     pendingContactCard = null
                 },
             )

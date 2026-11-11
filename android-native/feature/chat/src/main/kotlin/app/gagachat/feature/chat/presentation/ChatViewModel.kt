@@ -984,19 +984,26 @@ class ChatViewModel @Inject constructor(
     }
 
     /** Shares a contact card (name + optional phone) into the conversation. */
-    fun shareContact(contactName: String, contactPhone: String?, contactUserId: String? = null) {
+    fun shareContact(contactName: String, contactPhone: String?, contactUserId: String? = null, contactAvatar: String? = null) {
         if (contactName.isBlank()) return
         viewModelScope.launch {
-            val session = authRepository.sessionFlow.value
-            messageRepository.sendContact(
+            val session = authRepository.sessionFlow.value ?: return@launch
+            if (session.userId.isBlank()) return@launch
+            val result = messageRepository.sendContact(
                 conversationId = conversationId,
-                senderId = currentUserId,
-                senderName = session?.displayName,
+                senderId = session.userId,
+                senderName = session.displayName,
                 senderAvatar = myAvatar.value,
                 contactName = contactName,
                 contactPhone = contactPhone,
                 contactUserId = contactUserId,
+                contactAvatar = contactAvatar,
             )
+            if (session.userId == currentUserId) when (result) {
+                is AppResult.Success -> notice.value = "Contact card added to the send queue"
+                is AppResult.Failure -> error.value = result.error.toUserMessage()
+                AppResult.Loading -> Unit
+            }
         }
     }
 

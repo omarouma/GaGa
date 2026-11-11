@@ -1452,7 +1452,7 @@ private fun ContactContent(message: Message, onOpen: () -> Unit) {
         Column {
             Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                GagaAvatar(imageUrl = null, name = name, size = 48.dp)
+                GagaAvatar(imageUrl = message.thumbnailUrl?.takeIf { it.startsWith("https://") }, name = name, size = 48.dp)
                 Column(Modifier.weight(1f)) {
                     Text(name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(if (message.sharedContactAccountId != null) "GaGa contact" else "Phone contact",

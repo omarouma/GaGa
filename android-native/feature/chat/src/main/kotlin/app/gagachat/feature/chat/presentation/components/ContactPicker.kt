@@ -16,6 +16,7 @@ data class PickedContact(
     val name: String,
     val phone: String?,
     val userId: String? = null,
+    val avatar: String? = null,
 )
 
 /**

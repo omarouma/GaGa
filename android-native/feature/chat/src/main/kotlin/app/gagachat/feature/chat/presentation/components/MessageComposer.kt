@@ -66,10 +66,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -348,8 +344,6 @@ private fun AttachmentSheet(
     onOpenPaymentHistory: () -> Unit,
 ) {
     var moneyExpanded by remember { mutableStateOf(false) }
-    val attachmentPager = rememberPagerState(pageCount = { 2 })
-    val attachmentScope = rememberCoroutineScope()
     val mediaOptions = listOf(
         AttachItem(Icons.Filled.Image, "Photos", onPickImage),
         AttachItem(Icons.Filled.CameraAlt, "Camera", onTakePhoto),
@@ -373,7 +367,7 @@ private fun AttachmentSheet(
         AttachItem(Icons.Filled.History, "History", onOpenPaymentHistory),
     )
     BoxWithConstraints {
-        val columns = if (maxWidth < 360.dp || LocalDensity.current.fontScale > 1.2f) 3 else 4
+        val columns = when { LocalDensity.current.fontScale > 1.3f -> 2; maxWidth < 360.dp -> 3; else -> 4 }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
