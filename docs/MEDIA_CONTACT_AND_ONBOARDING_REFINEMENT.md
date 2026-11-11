@@ -22,3 +22,5 @@ Phone OTP and Google sign-in are not being presented as newly working providers.
 ## Validation
 
 CI compiles the changed modules and full debug app, runs model/chat/UI/auth/call tests, exercises contact metadata/cache round-trip, and checks the Room migration against the released schema. Phone review must cover large text, light/dark themes, media actions, phone-contact editing, account-card requests, group setup and real calls.
+
+On 11 November 2026, GitHub validation run 42986297903 passed against application-code commit `a9855e3e444061e9a263a068e9e4502a10bfbf20`: 149 tests, zero failures, zero errors and zero skipped tests. The full `:app:assembleDebug` build and the contact-card migration check both passed. Room's generated version-10 schema is recorded unchanged from that successful build. This does not represent a signed 2.8.22 release or completed real-device/group-call qualification.
