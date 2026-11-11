@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalContext
 data class PickedContact(
     val name: String,
     val phone: String?,
+    val userId: String? = null,
 )
 
 /**

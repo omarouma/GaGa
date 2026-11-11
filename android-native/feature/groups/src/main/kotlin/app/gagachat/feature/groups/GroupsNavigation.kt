@@ -36,9 +36,9 @@ fun NavGraphBuilder.groupsGraph(
     composable(GroupsRoutes.CREATE) {
         CreateGroupScreen(
             onCreated = { groupId ->
-                // Open the group conversation, replacing the create screen.
+                // Finish photo and member setup before entering the new conversation.
                 navController.popBackStack()
-                onOpenConversation(groupId)
+                navController.navigate(GroupsRoutes.info(groupId))
             },
             onBack = { navController.popBackStack() },
         )

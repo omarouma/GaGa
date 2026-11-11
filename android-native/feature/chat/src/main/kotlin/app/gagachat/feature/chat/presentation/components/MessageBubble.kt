@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CallEnd
@@ -95,6 +96,7 @@ import androidx.compose.ui.unit.dp
 import app.gagachat.core.common.util.LinkDetector
 import app.gagachat.core.model.LinkPreview
 import app.gagachat.core.model.Message
+import app.gagachat.core.model.sharedContactAccountId
 import app.gagachat.core.model.MessageStatus
 import app.gagachat.core.model.MessageType
 import app.gagachat.core.ui.component.GagaAvatar
@@ -146,6 +148,7 @@ fun MessageBubble(
     grouped: Boolean = false,
     modifier: Modifier = Modifier,
     onLongPressAt: ((Message, Rect) -> Unit)? = null,
+    onOpenContact: (Message) -> Unit = {},
 ) {
     var actionBounds by remember(message.localId) { mutableStateOf<Rect?>(null) }
     val bubbleColor = if (isOutgoing) {
@@ -251,6 +254,7 @@ fun MessageBubble(
                             onVotePoll = onVotePoll,
                             onStopLiveLocation = onStopLiveLocation,
                             onCallBack = onCallBack,
+                            onOpenContact = { if (selectionMode) onToggleSelect(it) else onOpenContact(it) },
                             linkPreview = linkPreview,
                             onRequestLinkPreview = onRequestLinkPreview,
                         )
@@ -407,6 +411,7 @@ private fun MessageContent(
     onCallBack: (Boolean) -> Unit,
     linkPreview: LinkPreview?,
     onRequestLinkPreview: (String) -> Unit,
+    onOpenContact: (Message) -> Unit,
 ) {
     if (message.isPoll) {
         PollContent(
@@ -458,7 +463,7 @@ private fun MessageContent(
             onRetry = onRetry,
         )
         MessageType.LOCATION -> LocationContent(message = message)
-        MessageType.CONTACT -> ContactContent(message = message, contentColor = contentColor)
+        MessageType.CONTACT -> ContactContent(message = message, onOpen = { onOpenContact(message) })
         MessageType.CALL_EVENT -> CallEventContent(
             message = message,
             contentColor = contentColor,
@@ -1437,49 +1442,28 @@ private fun LocationContent(message: Message) {
     if (showMapDetails && hasCoords) LocationMapViewerDialog(placeLabel, lat!!, lng!!) { showMapDetails = false }
 }
 
-/** Contact-card bubble: avatar glyph, name and tappable phone number. */
+/** Shared identity opens a deliberate contact detail flow; never auto-adds anyone. */
 @Composable
-private fun ContactContent(message: Message, contentColor: Color) {
-    val context = LocalContext.current
-    val phone = message.contactPhone?.takeIf { it.isNotBlank() }
+private fun ContactContent(message: Message, onOpen: () -> Unit) {
     val name = message.contactName?.takeIf { it.isNotBlank() } ?: "Contact"
-    var actionError by remember(message.localId) { mutableStateOf(false) }
-    fun open(intent: Intent) {
-        actionError = runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isFailure
-    }
-    Column(Modifier.width(248.dp).clip(RoundedCornerShape(16.dp))
-        .background(MaterialTheme.colorScheme.surface)
-        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))) {
-        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            GagaAvatar(imageUrl = null, name = name, size = 44.dp)
-            Column(Modifier.weight(1f)) {
-                Text(name, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleSmall,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(phone ?: "Phone number not shared", color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text("Shared contact", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+    Surface(onClick = onOpen, modifier = Modifier.widthIn(max = 260.dp),
+        shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface,
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+        Column {
+            Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                GagaAvatar(imageUrl = null, name = name, size = 48.dp)
+                Column(Modifier.weight(1f)) {
+                    Text(name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(if (message.sharedContactAccountId != null) "GaGa contact" else "Phone contact",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Icon(Icons.Default.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Text("View contact", modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
         }
-        androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        val largeText = LocalDensity.current.fontScale > 1.4f
-        val save: () -> Unit = {
-            open(Intent(Intent.ACTION_INSERT_OR_EDIT).apply {
-                type = ContactsContract.Contacts.CONTENT_ITEM_TYPE
-                putExtra(ContactsContract.Intents.Insert.NAME, name)
-                phone?.let { putExtra(ContactsContract.Intents.Insert.PHONE, it) }
-            })
-        }
-        val call: () -> Unit = { phone?.let { open(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${Uri.encode(it)}"))) } }
-        if (largeText) Column(Modifier.fillMaxWidth()) {
-            TextButton(onClick = save, modifier = Modifier.fillMaxWidth()) { Text("Save contact") }
-            if (phone != null) TextButton(onClick = call, modifier = Modifier.fillMaxWidth()) { Text("Call") }
-        } else Row(Modifier.fillMaxWidth()) {
-            TextButton(onClick = save, modifier = Modifier.weight(1f)) { Text("Save contact") }
-            if (phone != null) TextButton(onClick = call, modifier = Modifier.weight(1f)) { Text("Call") }
-        }
-        if (actionError) Text("No compatible app could open this action.", color = MaterialTheme.colorScheme.error,
-            style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(12.dp))
     }
 }
 

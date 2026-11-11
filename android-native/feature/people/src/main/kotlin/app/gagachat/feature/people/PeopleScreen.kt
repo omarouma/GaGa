@@ -1,5 +1,10 @@
 package app.gagachat.feature.people
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.AssistChip
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -122,7 +127,19 @@ fun PeopleScreen(
         },
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-            if (busy) LinearProgressIndicator()
+            if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AssistChip(onClick = onOpenDiscover, label = { Text("Add people") },
+                    leadingIcon = { Icon(Icons.Filled.PersonAdd, null, Modifier.size(18.dp)) })
+                AssistChip(onClick = onOpenMyQr, label = { Text("My QR") },
+                    leadingIcon = { Icon(Icons.Filled.QrCode2, null, Modifier.size(18.dp)) })
+                AssistChip(onClick = onOpenAddByCode, label = { Text("Scan QR") },
+                    leadingIcon = { Icon(Icons.Filled.QrCodeScanner, null, Modifier.size(18.dp)) })
+                AssistChip(onClick = onOpenGroups, label = { Text("Groups") },
+                    leadingIcon = { Icon(Icons.Filled.Groups, null, Modifier.size(18.dp)) })
+            }
+            GagaSearchBar(query = query, onQueryChange = viewModel::onQueryChange, placeholder = "Search people")
             ScrollableTabRow(selectedTabIndex = selectedTab, edgePadding = GagaDimens.space8) {
                 tabs.forEachIndexed { index, label ->
                     Tab(
@@ -142,7 +159,7 @@ fun PeopleScreen(
                 emptyAction = {
                     TextButton(onClick = onOpenDiscover) { Text("Find people") }
                 },
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.weight(1f),
             ) { data ->
                 when (selectedTab) {
                     0 -> FriendsTab(
@@ -157,26 +174,26 @@ fun PeopleScreen(
                         onFindPeople = onOpenDiscover,
                     )
                     1 -> FavoritesTab(
-                        friends = data.friends.filter { it.user.id in favoriteIds },
+                        friends = data.friends.filter { it.user.id in favoriteIds && (query.isBlank() || it.user.displayLabel.contains(query.trim(), true) || it.user.username?.contains(query.trim(), true) == true) },
                         onOpenProfile = onOpenProfile,
                         onOpenChat = { userId -> viewModel.openChat(userId, onOpenConversation) },
                         onUnfavorite = { viewModel.favorite(it, false) },
                     )
                     2 -> IncomingTab(
-                        incoming = data.incoming,
+                        incoming = data.incoming.filter { query.isBlank() || it.fromName?.contains(query.trim(), true) == true },
                         onAccept = viewModel::accept,
                         onDecline = viewModel::decline,
                         onOpenProfile = onOpenProfile,
                         busy = busy,
                     )
                     3 -> SentTab(
-                        outgoing = data.outgoing,
+                        outgoing = data.outgoing.filter { query.isBlank() || it.toName?.contains(query.trim(), true) == true },
                         onCancel = viewModel::cancel,
                         onOpenProfile = onOpenProfile,
                         busy = busy,
                     )
                     else -> BlockedTab(
-                        blocked = data.blocked,
+                        blocked = data.blocked.filter { query.isBlank() || it.displayLabel.contains(query.trim(), true) || it.username?.contains(query.trim(), true) == true },
                         onUnblock = viewModel::unblock,
                         onOpenProfile = onOpenProfile,
                         busy = busy,
@@ -215,7 +232,6 @@ private fun FriendsTab(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        GagaSearchBar(query = query, onQueryChange = onQueryChange, placeholder = "Search friends")
         if (filtered.isEmpty()) {
             GagaEmptyState(
                 icon = Icons.Filled.PersonAdd,

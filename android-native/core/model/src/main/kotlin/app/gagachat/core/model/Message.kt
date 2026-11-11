@@ -46,6 +46,7 @@ data class Message(
     // Contact-card payload (MessageType.CONTACT).
     @SerialName("contact_name") val contactName: String? = null,
     @SerialName("contact_phone") val contactPhone: String? = null,
+    @SerialName("contact_user_id") val contactUserId: String? = null,
     // Local-only "delete for me" flag \u2014 never sent to the backend.
     @SerialName("hidden_for_me") val hiddenForMe: Boolean = false,
     // Live location: when set, this LOCATION message is a live share that expires

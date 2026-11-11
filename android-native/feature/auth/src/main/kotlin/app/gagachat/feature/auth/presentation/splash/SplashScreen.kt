@@ -29,7 +29,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.gagachat.core.ui.component.GagaLogo
+import app.gagachat.core.ui.component.GagaAnimatedLogo
 import app.gagachat.core.ui.theme.GagaDimens
 
 @Composable
@@ -74,7 +74,7 @@ fun SplashRoute(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            GagaLogo(
+            GagaAnimatedLogo(
                 size = 128.dp,
                 elevation = 12.dp,
                 modifier = Modifier
@@ -91,7 +91,7 @@ fun SplashRoute(
             )
             Spacer(Modifier.height(GagaDimens.space4))
             Text(
-                text = "Chat freely, stay connected",
+                text = "Chat. Organize. Get things done.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,

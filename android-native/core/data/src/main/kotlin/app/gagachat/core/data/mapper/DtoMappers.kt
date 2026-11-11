@@ -98,6 +98,7 @@ fun MessageRow.toDomain(): Message {
         forwardedFrom = forwardedFrom,
         contactName = meta?.string("contact_name"),
         contactPhone = meta?.string("contact_phone"),
+        contactUserId = meta?.string("contact_user_id"),
         createdAtClient = createdAt ?: 0L,
         createdAtServer = createdAt,
         status = deliveryStatus?.let {

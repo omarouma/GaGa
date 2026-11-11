@@ -65,7 +65,7 @@ fun GagaBrandHeader(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        GagaLogo(size = logoSize)
+        GagaAnimatedLogo(size = logoSize)
         Spacer(Modifier.height(GagaDimens.space16))
         Text(
             text = "GaGa",

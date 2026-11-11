@@ -33,7 +33,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import app.gagachat.core.ui.component.GagaLogo
+import app.gagachat.core.ui.component.GagaAnimatedLogo
 import app.gagachat.core.ui.component.GagaPrimaryButton
 import app.gagachat.core.ui.component.GagaTextButton
 import app.gagachat.core.ui.theme.GagaDimens
@@ -112,7 +112,7 @@ fun WelcomeRoute(
                         ),
                     ),
             )
-            GagaLogo(size = 112.dp, elevation = 12.dp)
+            GagaAnimatedLogo(size = 112.dp, elevation = 12.dp)
         }
 
         Spacer(Modifier.height(GagaDimens.space16))

@@ -371,8 +371,6 @@ private fun AttachmentSheet(
         AttachItem(Icons.Filled.SwapHoriz, "Transfer", onTransferCoins),
         AttachItem(Icons.AutoMirrored.Filled.ReceiptLong, "Split bill", onSplitBill),
         AttachItem(Icons.Filled.History, "History", onOpenPaymentHistory),
-        AttachItem(Icons.Filled.RequestQuote, "Request", {}, enabled = false, badge = "Soon"),
-        AttachItem(Icons.Filled.CardGiftcard, "Gift coins", {}, enabled = false, badge = "Soon"),
     )
     BoxWithConstraints {
         val columns = if (maxWidth < 360.dp || LocalDensity.current.fontScale > 1.2f) 3 else 4
@@ -397,14 +395,7 @@ private fun AttachmentSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = GagaDimens.space16),
             )
-            HorizontalPager(state = attachmentPager, modifier = Modifier.fillMaxWidth()) { page ->
-                AttachGrid(options = mediaOptions.chunked(4)[page], columns = columns)
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                TextButton(enabled = attachmentPager.currentPage > 0, onClick = { attachmentScope.launch { attachmentPager.animateScrollToPage(0) } }) { Text("Previous") }
-                Text("${attachmentPager.currentPage + 1} / 2", style = MaterialTheme.typography.labelMedium)
-                TextButton(enabled = attachmentPager.currentPage < 1, onClick = { attachmentScope.launch { attachmentPager.animateScrollToPage(1) } }) { Text("More attachments") }
-            }
+            AttachGrid(options = mediaOptions, columns = columns)
             Text(
                 text = "Plan & organize",
                 style = MaterialTheme.typography.titleSmall,
@@ -481,7 +472,7 @@ private fun AttachOption(
             Box(
                 modifier = Modifier
                     .size(52.dp)
-                    .clip(CircleShape)
+                    .clip(RoundedCornerShape(16.dp))
                     .background(tileColor),
                 contentAlignment = Alignment.Center,
             ) {

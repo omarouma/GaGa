@@ -161,7 +161,7 @@ fun GaGaContactPickerSheet(onDismiss: () -> Unit, onPhoneContact: () -> Unit, on
                             ListItem(headlineContent = { Text(person.displayLabel) },
                                 leadingContent = { GagaAvatar(imageUrl = person.avatar, name = person.displayLabel, size = 44.dp) },
                                 supportingContent = { Text(person.username?.let { "@$it" } ?: "GaGa friend") },
-                                modifier = Modifier.clickable { onPick(PickedContact(person.displayLabel, person.phone)) })
+                                modifier = Modifier.clickable { onPick(PickedContact(person.displayLabel, person.phone, person.id)) })
                         }
                     }
                     if (category >= 2 && directoryHasMore) item {

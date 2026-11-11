@@ -48,7 +48,7 @@ fun ContactCardConfirmDialog(
                             Text(contact.name, fontWeight = FontWeight.SemiBold)
                             Text(
                                 if (hasPhone && sharePhone) contact.phone.orEmpty()
-                                else "Contact name only",
+                                else if (contact.userId != null) "GaGa profile · phone number hidden" else "Contact name only",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

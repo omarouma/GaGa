@@ -34,18 +34,20 @@ jobs:
           gradle -p android-native --no-daemon --max-workers=2 "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1536m -XX:ReservedCodeCacheSize=256m -Dfile.encoding=UTF-8 -XX:+UseG1GC" \
             :feature:groups:compileReleaseKotlin :feature:chat:compileReleaseKotlin :core:model:test :feature:calls:testReleaseUnitTest
           gradle -p android-native --no-daemon --max-workers=2 "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1536m -XX:ReservedCodeCacheSize=256m -Dfile.encoding=UTF-8 -XX:+UseG1GC" \
-            :core:data:testDebugUnitTest --tests app.gagachat.core.data.repository.ConversationSettingsTest
+            :core:data:testDebugUnitTest --tests app.gagachat.core.data.repository.ConversationSettingsTest --tests app.gagachat.core.data.repository.ContactCardRoundTripTest
           gradle -p android-native --no-daemon --max-workers=2 "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1536m -XX:ReservedCodeCacheSize=256m -Dfile.encoding=UTF-8 -XX:+UseG1GC" \
-            :core:ui:testDebugUnitTest :feature:chat:testDebugUnitTest
+            :core:ui:testDebugUnitTest :feature:chat:testDebugUnitTest :feature:auth:testDebugUnitTest
       - name: Build complete app without release signing credentials
         run: |
           gradle -p android-native --no-daemon --max-workers=2 "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1536m -XX:ReservedCodeCacheSize=256m -Dfile.encoding=UTF-8 -XX:+UseG1GC" :app:assembleDebug
+      - name: Verify contact-card database upgrade
+        run: python3 android-native/ci/test_contact_card_migration.py --print-schema
       - name: Summarize test results
         if: always()
         run: |
           python3 - <<'PY'
           import os, pathlib, xml.etree.ElementTree as ET
-          roots = [pathlib.Path('android-native/core/model/build/test-results'), pathlib.Path('android-native/feature/calls/build/test-results'), pathlib.Path('android-native/core/data/build/test-results'), pathlib.Path('android-native/core/ui/build/test-results'), pathlib.Path('android-native/feature/chat/build/test-results')]
+          roots = [pathlib.Path('android-native/core/model/build/test-results'), pathlib.Path('android-native/feature/calls/build/test-results'), pathlib.Path('android-native/core/data/build/test-results'), pathlib.Path('android-native/core/ui/build/test-results'), pathlib.Path('android-native/feature/chat/build/test-results'), pathlib.Path('android-native/feature/auth/build/test-results')]
           totals = dict(tests=0, failures=0, errors=0, skipped=0)
           reports = 0
           for root in roots:

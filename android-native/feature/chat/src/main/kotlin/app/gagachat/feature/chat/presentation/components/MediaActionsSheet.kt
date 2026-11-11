@@ -3,49 +3,84 @@ package app.gagachat.feature.chat.presentation.components
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+private data class MediaAction(val label: String, val icon: ImageVector, val run: () -> Unit)
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MediaActionsSheet(isImage: Boolean, onDismiss: () -> Unit, onSave: () -> Unit,
     onShare: () -> Unit, onOpen: () -> Unit, onExtract: () -> Unit,
     onForward: (() -> Unit)?, onFavorite: (() -> Unit)?, onEdit: (() -> Unit)?,
     onLocate: (() -> Unit)?, onAllMedia: (() -> Unit)?,
     isMuted: Boolean = false, onToggleSound: (() -> Unit)? = null) {
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.fillMaxWidth().heightIn(max = 600.dp).verticalScroll(rememberScrollState()).padding(16.dp)) {
-            Text("Media actions", style = MaterialTheme.typography.titleLarge)
-            FlowRow(Modifier.fillMaxWidth(), maxItemsInEachRow = 3) {
-                onToggleSound?.let { ActionTile(if (isMuted) "Turn on sound" else "Silent play", Icons.Default.VolumeOff, it) }
-                onForward?.let { ActionTile("Send to chat", Icons.AutoMirrored.Filled.Send, it) }
-                onFavorite?.let { ActionTile("Favorite", Icons.Default.BookmarkAdd, it) }
-                ActionTile("Open with…", Icons.Default.OpenInNew, onOpen)
-                ActionTile(if (isImage) "Save image" else "Save video", Icons.Default.Download, onSave)
-                ActionTile("Share…", Icons.Default.Share, onShare)
-                if (isImage) onEdit?.let { ActionTile("Edit copy", Icons.Default.Edit, it) }
-                onLocate?.let { ActionTile("Locate in chat", Icons.Default.LocationSearching, it) }
-                onAllMedia?.let { ActionTile("Images and videos", Icons.Default.PhotoLibrary, it) }
-                if (isImage) ActionTile("Extract / translate text", Icons.Default.TextFields, onExtract)
-            }
-            TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
-        }
+    val actions = buildList {
+        onForward?.let { add(MediaAction("Send to chat", Icons.AutoMirrored.Filled.Send, it)) }
+        onFavorite?.let { add(MediaAction("Favorite", Icons.Default.BookmarkAdd, it)) }
+        add(MediaAction("Open in app", Icons.AutoMirrored.Filled.OpenInNew, onOpen))
+        add(MediaAction(if (isImage) "Save photo" else "Save video", Icons.Default.Download, onSave))
+        add(MediaAction("Share", Icons.Default.Share, onShare))
+        if (isImage) onEdit?.let { add(MediaAction("Edit copy", Icons.Default.Edit, it)) }
+        onLocate?.let { add(MediaAction("Locate in chat", Icons.Default.LocationSearching, it)) }
+        onAllMedia?.let { add(MediaAction("All media", Icons.Default.PhotoLibrary, it)) }
+        if (isImage) add(MediaAction("Extract text", Icons.Default.TextFields, onExtract))
     }
-}
-
-@Composable
-private fun ActionTile(label: String, icon: ImageVector, onClick: () -> Unit) {
-    FilledTonalButton(onClick = onClick, modifier = Modifier.widthIn(min = 100.dp, max = 180.dp).padding(4.dp).heightIn(min = 76.dp),
-        contentPadding = PaddingValues(12.dp)) {
-        Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
-            Icon(icon, contentDescription = null)
-            Text(label, style = MaterialTheme.typography.labelMedium)
+    ModalBottomSheet(onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.fillMaxWidth().heightIn(max = 620.dp).verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp).padding(bottom = 16.dp)) {
+            Text(if (isImage) "Photo" else "Video", style = MaterialTheme.typography.titleLarge)
+            Text("Choose what to do with this ${if (isImage) "photo" else "video"}",
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp, bottom = 20.dp))
+            onToggleSound?.let { toggle ->
+                FilledTonalButton(onClick = toggle, modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+                    Icon(if (isMuted) Icons.Default.VolumeUp else Icons.Default.VolumeOff, null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(if (isMuted) "Turn sound on" else "Play silently")
+                }
+            }
+            BoxWithConstraints {
+                val columns = if (maxWidth < 300.dp || LocalDensity.current.fontScale > 1.3f) 2 else 3
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    actions.chunked(columns).forEach { row ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            row.forEach { action ->
+                                Surface(onClick = action.run, modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                                    Column(Modifier.padding(horizontal = 4.dp, vertical = 12.dp).heightIn(min = 96.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest) {
+                                            Box(Modifier.size(52.dp), contentAlignment = Alignment.Center) {
+                                                Icon(action.icon, null, Modifier.size(25.dp), tint = MaterialTheme.colorScheme.primary)
+                                            }
+                                        }
+                                        Text(action.label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center,
+                                            color = MaterialTheme.colorScheme.onSurface)
+                                    }
+                                }
+                            }
+                            repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
+                }
+            }
+            HorizontalDivider(Modifier.padding(top = 20.dp, bottom = 8.dp))
+            TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Cancel") }
         }
     }
 }

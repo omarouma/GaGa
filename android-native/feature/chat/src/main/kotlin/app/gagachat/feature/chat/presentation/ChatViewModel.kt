@@ -38,6 +38,7 @@ import app.gagachat.core.model.ConversationMember
 import app.gagachat.core.model.ConversationType
 import app.gagachat.core.model.LinkPreview
 import app.gagachat.core.model.Message
+import app.gagachat.core.model.sharedContactAccountId
 import app.gagachat.core.model.MessageStatus
 import app.gagachat.core.model.MessageType
 import app.gagachat.core.model.SavedPlace
@@ -983,7 +984,7 @@ class ChatViewModel @Inject constructor(
     }
 
     /** Shares a contact card (name + optional phone) into the conversation. */
-    fun shareContact(contactName: String, contactPhone: String?) {
+    fun shareContact(contactName: String, contactPhone: String?, contactUserId: String? = null) {
         if (contactName.isBlank()) return
         viewModelScope.launch {
             val session = authRepository.sessionFlow.value
@@ -994,7 +995,42 @@ class ChatViewModel @Inject constructor(
                 senderAvatar = myAvatar.value,
                 contactName = contactName,
                 contactPhone = contactPhone,
+                contactUserId = contactUserId,
             )
+        }
+    }
+
+    private val _sharedContactAction = MutableStateFlow(SharedContactActionState())
+    val sharedContactAction = _sharedContactAction.asStateFlow()
+
+    fun prepareSharedContact(message: Message) {
+        val id = message.sharedContactAccountId
+        _sharedContactAction.value = SharedContactActionState(
+            accountId = id, isFriend = friendsRepository.friends.value.any { it.user.id == id },
+            requestSent = friendsRepository.outgoingRequests.value.any { it.toUserId == id },
+        )
+    }
+
+    fun addSharedContact(message: Message) {
+        val id = message.sharedContactAccountId ?: return
+        val owner = currentUserId
+        if (owner.isBlank() || id == owner || _sharedContactAction.value.let { it.isBusy || it.isFriend || it.requestSent }) return
+        _sharedContactAction.value = SharedContactActionState(accountId = id, isBusy = true)
+        viewModelScope.launch {
+            val resultState = try {
+                val alreadyFriend = friendsRepository.isFriend(id)
+                if (owner != currentUserId) return@launch
+                if (alreadyFriend) SharedContactActionState(accountId = id, isFriend = true)
+                else when (val result = friendsRepository.sendRequest(id)) {
+                    is AppResult.Success -> SharedContactActionState(accountId = id, requestSent = true)
+                    is AppResult.Failure -> SharedContactActionState(accountId = id, message = result.error.toUserMessage())
+                    AppResult.Loading -> SharedContactActionState(accountId = id)
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e
+            } catch (_: Exception) {
+                SharedContactActionState(accountId = id, message = "Couldn't send the request. Please try again.")
+            }
+            if (owner == currentUserId && _sharedContactAction.value.accountId == id) _sharedContactAction.value = resultState
         }
     }
 

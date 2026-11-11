@@ -278,6 +278,8 @@ fun ChatRoute(
         onAudioPicked = { pendingFileReview = it to "audio" },
         onCameraPhotoPicked = { reviewUris = listOf(it) },
     )
+    var selectedContactCard by remember { mutableStateOf<Message?>(null) }
+    val sharedContactAction by viewModel.sharedContactAction.collectAsStateWithLifecycle()
     var pendingContactCard by remember { mutableStateOf<PickedContact?>(null) }
     val contactPicker = rememberContactPicker(
         onContactPicked = { pendingContactCard = it },
@@ -593,6 +595,7 @@ fun ChatRoute(
                             },
                             linkPreviews = linkPreviews,
                             onRequestLinkPreview = viewModel::requestLinkPreview,
+                            onOpenContact = { selectedContactCard = it; viewModel.prepareSharedContact(it) },
                             onReplyClick = { target ->
                                 val idx = visible.indexOfFirst {
                                     it.localId == target.localId
@@ -734,7 +737,7 @@ fun ChatRoute(
             onDismiss = { pendingFileReview = null },
             onSend = { pendingFileReview = null; viewModel.sendMedia(uri, kind) }) }
         LaunchedEffect(state.currentUserId) {
-            reviewUris = null; videoReviewUri = null; pendingFileReview = null; pendingContactCard = null
+            reviewUris = null; videoReviewUri = null; pendingFileReview = null; pendingContactCard = null; selectedContactCard = null
             viewerMessage = null; forwardingMessage = null; showFileBrowser = false; showGaGaContacts = false
             viewOnceMessage = null
         }
@@ -769,12 +772,20 @@ fun ChatRoute(
             )
         }
 
+        selectedContactCard?.let { card ->
+            app.gagachat.feature.chat.presentation.components.SharedContactSheet(
+                message = card, currentUserId = state.currentUserId, action = sharedContactAction,
+                onDismiss = { selectedContactCard = null },
+                onAdd = { viewModel.addSharedContact(card) },
+                onProfile = { id -> selectedContactCard = null; onOpenProfile(id) },
+            )
+        }
         pendingContactCard?.let { card ->
             ContactCardConfirmDialog(
                 contact = card,
                 onDismiss = { pendingContactCard = null },
                 onConfirm = { name, phone ->
-                    viewModel.shareContact(name, phone)
+                    viewModel.shareContact(name, phone, card.userId)
                     pendingContactCard = null
                 },
             )
@@ -1425,6 +1436,7 @@ private fun MessageList(
     onCallBack: (Boolean) -> Unit,
     linkPreviews: Map<String, LinkPreview>,
     onRequestLinkPreview: (String) -> Unit,
+    onOpenContact: (Message) -> Unit,
 ) {
     // Newest at the bottom: reverse the list and use reverseLayout so the view
     // stays pinned to the latest message without manual scroll math.
@@ -1529,6 +1541,7 @@ private fun MessageList(
                         ?.let { app.gagachat.core.common.util.LinkDetector.firstUrl(it) }
                         ?.let { linkPreviews[it] },
                     onRequestLinkPreview = onRequestLinkPreview,
+                    onOpenContact = onOpenContact,
                     leadingAvatarUrl = if (isRunEnd) senderAvatar else null,
                     senderName = senderName,
                     grouped = sameRunAsAbove,

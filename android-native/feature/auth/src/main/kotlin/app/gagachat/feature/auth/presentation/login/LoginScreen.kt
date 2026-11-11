@@ -102,7 +102,7 @@ fun LoginRoute(
             verticalArrangement = Arrangement.Top,
         ) {
             Spacer(Modifier.height(GagaDimens.space24))
-            GagaBrandHeader(tagline = "Chat freely, stay connected")
+            GagaBrandHeader(logoSize = 72.dp, tagline = "Chat. Organize. Get things done.")
             Spacer(Modifier.height(GagaDimens.space32))
 
             Text(
@@ -154,10 +154,7 @@ fun LoginRoute(
             GagaTextButton(
                 text = "Email me a sign-in code instead",
                 onClick = {
-                    val id = state.identifier.trim()
-                    if (id.isNotEmpty()) {
-                        onNavigateToOtp(id, "email")
-                    }
+                    viewModel.continueWithEmailCode { onNavigateToOtp(it, "email") }
                 },
             )
             Spacer(Modifier.height(GagaDimens.space4))

@@ -187,6 +187,7 @@ interface MessageRepository {
         senderAvatar: String?,
         contactName: String,
         contactPhone: String?,
+        contactUserId: String? = null,
     ): AppResult<Message>
 
     /**
@@ -729,6 +730,7 @@ class DefaultMessageRepository @Inject constructor(
         senderAvatar: String?,
         contactName: String,
         contactPhone: String?,
+        contactUserId: String?,
     ): AppResult<Message> = withContext(dispatchers.io) {
         val clientMessageId = idGenerator.newClientMessageId()
         val now = timeProvider.nowMillis()
@@ -741,6 +743,7 @@ class DefaultMessageRepository @Inject constructor(
             text = contactName,
             contactName = contactName,
             contactPhone = contactPhone,
+            contactUserId = contactUserId,
             createdAtClient = now,
             status = MessageStatus.PENDING,
             senderName = senderName,
@@ -783,6 +786,7 @@ class DefaultMessageRepository @Inject constructor(
             longitude = source.longitude,
             contactName = source.contactName,
             contactPhone = source.contactPhone,
+            contactUserId = source.contactUserId,
             forwardedFrom = originalAuthor,
             createdAtClient = now,
             status = MessageStatus.PENDING,
@@ -1014,6 +1018,7 @@ class DefaultMessageRepository @Inject constructor(
             if (message.type == MessageType.CONTACT) {
                 message.contactName?.let { put("contact_name", it) }
                 message.contactPhone?.let { put("contact_phone", it) }
+                message.contactUserId?.let { put("contact_user_id", it) }
             }
             message.liveExpiresAt?.let { put("live_expires_at", it) }
             if (!message.pollQuestion.isNullOrBlank() && message.pollOptions.isNotEmpty()) {

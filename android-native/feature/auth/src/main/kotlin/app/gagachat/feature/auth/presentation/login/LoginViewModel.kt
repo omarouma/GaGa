@@ -41,6 +41,14 @@ class LoginViewModel @Inject constructor(
         _state.update { it.copy(password = value, passwordError = null, errorMessage = null) }
     }
 
+    fun continueWithEmailCode(onContinue: (String) -> Unit) {
+        if (_state.value.isSubmitting) return
+        val email = _state.value.identifier.trim()
+        val error = validateIdentifier(email)
+        _state.update { it.copy(identifierError = error) }
+        if (error == null) onContinue(email)
+    }
+
     fun submit() {
         val current = _state.value
         if (current.isSubmitting || current.isAuthenticated) return
