@@ -48,6 +48,7 @@ fun NavGraphBuilder.chatInfoScreen(
     onStartCall: (conversationId: String, isVideo: Boolean) -> Unit,
     onOpenProfile: (userId: String) -> Unit,
     onSendMoney: () -> Unit,
+    onOpenGroupInfo: (groupId: String) -> Unit,
 ) {
     composable(
         route = ChatRoutes.CHAT_INFO,
@@ -58,6 +59,7 @@ fun NavGraphBuilder.chatInfoScreen(
             onStartCall = onStartCall,
             onOpenProfile = onOpenProfile,
             onSendMoney = onSendMoney,
+            onOpenGroupInfo = onOpenGroupInfo,
         )
     }
 }

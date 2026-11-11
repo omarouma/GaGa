@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Call
@@ -84,6 +85,7 @@ fun ChatInfoRoute(
     onStartCall: (conversationId: String, isVideo: Boolean) -> Unit,
     onOpenProfile: (userId: String) -> Unit,
     onSendMoney: () -> Unit,
+    onOpenGroupInfo: (groupId: String) -> Unit,
     viewModel: ChatInfoViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -137,7 +139,7 @@ fun ChatInfoRoute(
                     name = state.title,
                     size = GagaDimens.avatarLarge,
                     status = state.status,
-                    showStatus = true,
+                    showStatus = !state.isGroup,
                     modifier = Modifier.clickable {
                         if (state.otherUserId.isNotBlank()) onOpenProfile(state.otherUserId)
                     },
@@ -166,19 +168,14 @@ fun ChatInfoRoute(
                     .padding(horizontal = GagaDimens.space16),
                 horizontalArrangement = Arrangement.SpaceEvenly,
             ) {
-                InfoAction(Icons.Filled.Call, "Voice") {
-                    onStartCall(state.conversationId, false)
+                if (state.isGroup) {
+                    InfoAction(Icons.Filled.Groups, "Group members") { onOpenGroupInfo(state.conversationId) }
+                } else if (state.otherUserId.isNotBlank()) {
+                    InfoAction(Icons.Filled.Call, "Voice") { onStartCall(state.conversationId, false) }
+                    InfoAction(Icons.Filled.Videocam, "Video") { onStartCall(state.conversationId, true) }
+                    InfoAction(Icons.Filled.Person, "Profile") { onOpenProfile(state.otherUserId) }
                 }
-                InfoAction(Icons.Filled.Videocam, "Video") {
-                    onStartCall(state.conversationId, true)
-                }
-                InfoAction(Icons.AutoMirrored.Filled.Chat, "Open chat") {
-                    onNavigateBack()
-                }
-                InfoAction(Icons.Filled.Person, "Profile") {
-                    val uid = state.otherUserId
-                    if (uid.isNotBlank()) onOpenProfile(uid)
-                }
+                InfoAction(Icons.AutoMirrored.Filled.Chat, "Open chat") { onNavigateBack() }
             }
 
             Spacer(Modifier.height(GagaDimens.space16))
@@ -316,6 +313,7 @@ fun ChatInfoRoute(
                 description = "Remove this conversation's messages from this device.",
                 onClick = { pendingManagement = "clear" },
             )
+            if (state.otherUserId.isNotBlank()) {
             ManagementRow(
                 icon = Icons.Filled.PersonRemove,
                 label = "Remove Friend",
@@ -336,6 +334,7 @@ fun ChatInfoRoute(
                 onClick = { showReport = true },
                 destructive = true,
             )
+            }
             Spacer(Modifier.height(GagaDimens.space24))
         }
     }

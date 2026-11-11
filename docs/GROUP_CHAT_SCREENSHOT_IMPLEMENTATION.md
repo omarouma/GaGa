@@ -4,6 +4,7 @@ This branch extends the private 2.8.21 candidate. It is not a published release.
 
 ## Implemented in this change
 
+- Group information is reachable from the conversation information screen, and group information can open the group conversation. A group no longer resolves an arbitrary member as its contact identity or exposes direct-contact actions for that member.
 - Group member preview in a four-column grid, with an expandable complete list.
 - Member search including Bangla and Chinese names, and a no-results state.
 - Member details with role and joining date when the backend provides one.

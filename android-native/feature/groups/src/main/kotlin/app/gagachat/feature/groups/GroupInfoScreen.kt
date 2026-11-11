@@ -67,6 +67,7 @@ import app.gagachat.core.ui.theme.GagaDimens
 fun GroupInfoScreen(
     onLeft: () -> Unit,
     onBack: () -> Unit,
+    onOpenConversation: (String) -> Unit,
     viewModel: GroupInfoViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -126,7 +127,12 @@ fun GroupInfoScreen(
             val addable = friends.filter { !memberIds.contains(it.user.id) }
 
             LazyColumn(modifier = Modifier.fillMaxSize()) {
-                item { GroupHeader(group) }
+                item {
+                    GroupHeader(group)
+                    if (access.isMember) TextButton(onClick = { onOpenConversation(group.id) }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Open group chat")
+                    }
+                }
                 item {
                     GagaSectionHeader("Chat settings")
                     GagaConversationSettings(

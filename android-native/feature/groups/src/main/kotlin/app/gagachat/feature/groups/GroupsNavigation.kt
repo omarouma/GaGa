@@ -48,6 +48,7 @@ fun NavGraphBuilder.groupsGraph(
         arguments = listOf(navArgument(GroupsRoutes.ARG_GROUP_ID) { type = NavType.StringType }),
     ) {
         GroupInfoScreen(
+            onOpenConversation = onOpenConversation,
             onLeft = { navController.popBackStack() },
             onBack = { navController.popBackStack() },
         )

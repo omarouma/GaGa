@@ -208,6 +208,7 @@ fun MainNavHost(pendingDeepLink: String?) {
                     navController.navigate(ProfileRoutes.profile(userId))
                 },
                 onSendMoney = { navController.navigate(WalletRoutes.WALLET) },
+                onOpenGroupInfo = { groupId -> navController.navigate(GroupsRoutes.info(groupId)) },
             )
             peopleGraph(
                 navController = navController,

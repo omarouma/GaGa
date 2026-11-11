@@ -11,6 +11,7 @@ import app.gagachat.core.data.repository.FriendsRepository
 import app.gagachat.core.data.repository.MessageRepository
 import app.gagachat.core.data.repository.UserRepository
 import app.gagachat.core.model.Message
+import app.gagachat.core.model.directPeerId
 import app.gagachat.core.model.MessageType
 import app.gagachat.core.model.User
 import app.gagachat.core.model.UserStatus
@@ -70,6 +71,7 @@ data class ChatInfoUiState(
     val locationCount: Int = 0,
     val messageCount: Int = 0,
     val conversationLoaded: Boolean = false,
+    val isGroup: Boolean = false,
     val isPinned: Boolean = false,
     val isMuted: Boolean = false,
 )
@@ -184,7 +186,7 @@ class ChatInfoViewModel @Inject constructor(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val otherUserFlow: Flow<User?> = conversationRepository.observeConversation(conversationId)
-        .map { it?.otherMember(currentUserId)?.userId.orEmpty() }
+        .map { it?.directPeerId(currentUserId).orEmpty() }
         .distinctUntilChanged()
         .flatMapLatest { id -> if (id.isBlank()) flowOf(null) else userRepository.observeUser(id) }
 
@@ -197,6 +199,7 @@ class ChatInfoViewModel @Inject constructor(
         ChatInfoUiState(
             conversationId = conversationId,
             conversationLoaded = conversation != null,
+            isGroup = conversation?.type == app.gagachat.core.model.ConversationType.GROUP,
             isPinned = conversation?.isPinned ?: false,
             isMuted = conversation?.isMuted ?: false,
             title = otherUser?.displayLabel?.takeIf { it.isNotBlank() }
@@ -205,7 +208,7 @@ class ChatInfoViewModel @Inject constructor(
             avatarUrl = if (conversation?.type == app.gagachat.core.model.ConversationType.GROUP) conversation.avatar else otherUser?.avatar,
             status = otherUser?.status ?: UserStatus.OFFLINE,
             bio = otherUser?.bio,
-            otherUserId = conversation?.otherMember(currentUserId)?.userId.orEmpty(),
+            otherUserId = conversation?.directPeerId(currentUserId).orEmpty(),
             memberSince = otherUser?.createdAt?.takeIf { it > 0L },
             media = newestFirst.flatMap { m ->
                 when (m.type) {
