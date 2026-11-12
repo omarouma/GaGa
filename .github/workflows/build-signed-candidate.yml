@@ -3,7 +3,7 @@ name: Build approved signed GaGa candidate
 # Builds candidates only; never changes the live update manifest or publishes a release.
 on:
   push:
-    branches: [main]
+    branches: [main, codex/group-chat-controls]
     paths:
       - "android-native/app/build.gradle.kts"
       - ".github/workflows/build-signed-candidate.yml"
@@ -45,9 +45,11 @@ jobs:
           fi
           install -d -m 700 "$RUNNER_TEMP/gaga-signing"
           keyfile="$RUNNER_TEMP/gaga-signing/release.jks"
-          printf '%s' "$GAGA_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$keyfile"
+          printf '%s' "${GAGA_RELEASE_KEYSTORE_BASE64}" | base64 --decode > "$keyfile"
           chmod 600 "$keyfile"
-          actual="$(keytool -list -v -keystore "$keyfile" -alias gaga             -storepass:env GAGA_RELEASE_STORE_PASSWORD             | sed -n 's/.*SHA256: //p' | head -1 | tr -d ':' | tr 'A-F' 'a-f')"
+          actual="$(keytool -list -v -keystore "$keyfile" -alias gaga \
+            -storepass:env GAGA_RELEASE_STORE_PASSWORD \
+            | sed -n 's/.*SHA256: //p' | head -1 | tr -d ':' | tr 'A-F' 'a-f')"
           expected="$(python3 -c 'import json; print(json.load(open("android-native/ci/release-signing-public.json"))["sha256"])')"
           if [ -z "$actual" ] || [ "$actual" != "$expected" ]; then
             echo "::error::Keystore identity does not match the pinned GaGa release certificate. Aborting."
