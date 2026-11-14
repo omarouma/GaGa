@@ -42,6 +42,7 @@ class PushHandler @Inject constructor(
     private val privacyApi: app.gagachat.core.network.rest.SupabaseRestApi,
     private val updates: AppUpdateRepository,
     private val updatePreferences: UpdatePreferences,
+    private val conversationDao: app.gagachat.core.database.dao.ConversationDao,
 ) {
 
     /**
@@ -157,6 +158,10 @@ class PushHandler @Inject constructor(
 
             else -> {
                 if (conversationId != null) {
+                    // A muted conversation is silent and produces no notification,
+                    // matching the in-app mute switch the user set in Home/Chat.
+                    val muted = conversationDao.getById(conversationId)?.isMuted == true
+                    if (!PushNotificationPolicy.shouldPostMessage(muted, notificationsEnabled)) return
                     NotificationHelper.showMessage(
                         context = context,
                         conversationId = conversationId,
@@ -165,9 +170,22 @@ class PushHandler @Inject constructor(
                         isGroup = isGroup,
                         soundEnabled = soundsEnabled,
                         notificationsEnabled = notificationsEnabled,
+                        messageId = data["messageId"] ?: data["message_id"],
+                        senderName = data["senderName"] ?: data["sender_name"] ?: title,
+                        senderAvatar = data["senderAvatar"] ?: data["sender_avatar"],
                     )
                 }
             }
         }
     }
+}
+
+/**
+ * Pure decision helpers for push routing, kept separate from the Android
+ * dependencies so they can be unit-tested without a device.
+ */
+internal object PushNotificationPolicy {
+    /** A message notification is posted only when enabled and not muted. */
+    fun shouldPostMessage(isMuted: Boolean, notificationsEnabled: Boolean): Boolean =
+        notificationsEnabled && !isMuted
 }

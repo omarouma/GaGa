@@ -60,6 +60,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -226,11 +227,13 @@ fun IncomingCallRoute(
     conversationId: String? = null,
     callId: String? = null,
     isVideo: Boolean = false,
+    action: String? = null,
     viewModel: CallViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     var permissionDenied by remember { mutableStateOf(false) }
+    var actionHandled by rememberSaveable { mutableStateOf(false) }
 
     val requiredPermissions = remember(isVideo) { callPermissions(isVideo) }
 
@@ -246,6 +249,25 @@ fun IncomingCallRoute(
 
     LaunchedEffect(conversationId, callId) {
         if (conversationId != null) viewModel.prepareIncomingCall(conversationId, callId, isVideo)
+    }
+
+    // Notification Accept/Decline actions arrive as an `action` query parameter.
+    // They are honoured once the call has finished ringing in, so the user can
+    // answer or reject straight from the notification without opening the app
+    // first. Accept still respects the runtime permission flow.
+    LaunchedEffect(state.phase, action) {
+        if (actionHandled || state.phase != CallPhase.INCOMING_RINGING) return@LaunchedEffect
+        when (action) {
+            app.gagachat.feature.calls.navigation.CallRoutes.ACTION_DECLINE -> {
+                actionHandled = true
+                viewModel.rejectCall()
+            }
+            app.gagachat.feature.calls.navigation.CallRoutes.ACTION_ACCEPT -> {
+                actionHandled = true
+                val missing = missingPermissions(context, requiredPermissions)
+                if (missing.isEmpty()) viewModel.acceptCall() else permissionLauncher.launch(missing)
+            }
+        }
     }
 
     // Declining, the caller hanging up and the ring timing out all land here.

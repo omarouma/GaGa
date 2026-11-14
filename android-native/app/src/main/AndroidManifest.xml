@@ -122,6 +122,16 @@
             </intent-filter>
         </service>
 
+        <!-- Inline reply / mark-read actions on message notifications. -->
+        <receiver
+            android:name=".push.NotificationReplyReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="app.gagachat.push.ACTION_REPLY" />
+                <action android:name="app.gagachat.push.ACTION_MARK_READ" />
+            </intent-filter>
+        </receiver>
+
         <!-- Default notification channel metadata -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"

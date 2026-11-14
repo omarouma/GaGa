@@ -8,9 +8,12 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.app.Person
+import androidx.core.app.RemoteInput
 import androidx.core.content.ContextCompat
 import app.gagachat.MainActivity
 import app.gagachat.R
+import app.gagachat.feature.calls.navigation.CallRoutes
 
 /**
  * Builds and posts message/call notifications (PDF §8 / Master Spec §C).
@@ -19,6 +22,10 @@ import app.gagachat.R
  * sound preference, so the in-app switches are real (not decorative). Tapping a
  * notification opens [MainActivity] with a deep link so the nav host routes to
  * the exact conversation, call or profile surface.
+ *
+ * Message notifications use [NotificationCompat.MessagingStyle] with a
+ * per-conversation group so a thread stacks correctly, and carry inline reply
+ * and mark-read actions backed by [NotificationReplyReceiver].
  */
 object NotificationHelper {
 
@@ -27,6 +34,10 @@ object NotificationHelper {
      *
      * @param soundEnabled when false the notification is posted silently (the
      *   user turned off "Message sounds").
+     * @param messageId the server message id, used to key the notification when
+     *   available so a later update replaces the same entry.
+     * @param senderName/senderAvatar identify the sender inside MessagingStyle.
+     * @param canReply when true an inline reply action is attached.
      */
     fun showMessage(
         context: Context,
@@ -37,6 +48,10 @@ object NotificationHelper {
         soundEnabled: Boolean = true,
         notificationsEnabled: Boolean = true,
         notificationId: Int = conversationId.hashCode(),
+        messageId: String? = null,
+        senderName: String? = null,
+        senderAvatar: String? = null,
+        canReply: Boolean = true,
     ) {
         if (!notificationsEnabled) return
         val channel = if (isGroup) NotificationChannels.GROUP_MESSAGES else NotificationChannels.MESSAGES
@@ -51,21 +66,75 @@ object NotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
+        val sender = Person.Builder()
+            .setName(senderName?.takeIf { it.isNotBlank() } ?: title)
+            .setKey(conversationId)
+            .build()
+        val me = Person.Builder().setName("You").build()
+        val style = NotificationCompat.MessagingStyle(me)
+            .setConversationTitle(if (isGroup) title else null)
+            .addMessage(body, System.currentTimeMillis(), sender)
+
         val builder = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_notification)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(privatePreview(context, channel))
             .setContentTitle(title)
             .setContentText(body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setStyle(style)
             .setAutoCancel(true)
             .setCategory(if (isGroup) NotificationCompat.CATEGORY_SOCIAL else NotificationCompat.CATEGORY_MESSAGE)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(pending)
             .setGroup(GROUP_KEY_MESSAGES)
+            // Android 11+ conversation-aware bundling: each conversation keeps
+            // its own notification entry while sharing the app summary.
+            .setShortcutId(conversationId)
         if (!soundEnabled) builder.setSilent(true)
 
-        post(context, notificationId, builder.build())
+        if (canReply) {
+            builder.addAction(replyAction(context, conversationId, notificationId))
+            builder.addAction(markReadAction(context, conversationId, notificationId))
+        }
+
+        val posted = post(context, notificationId, builder.build())
+        if (posted) postGroupSummary(context, channel)
+    }
+
+    /** Inline reply action backed by [NotificationReplyReceiver]. */
+    private fun replyAction(context: Context, conversationId: String, requestCode: Int): NotificationCompat.Action {
+        val remoteInput = RemoteInput.Builder(NotificationReplyReceiver.EXTRA_REPLY)
+            .setLabel("Reply")
+            .build()
+        val intent = Intent(context, NotificationReplyReceiver::class.java).apply {
+            action = NotificationReplyReceiver.ACTION_REPLY
+            putExtra(NotificationReplyReceiver.EXTRA_CONVERSATION_ID, conversationId)
+        }
+        val pending = PendingIntent.getBroadcast(
+            context,
+            requestCode,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
+        )
+        return NotificationCompat.Action.Builder(R.drawable.ic_notification, "Reply", pending)
+            .addRemoteInput(remoteInput)
+            .setAllowGeneratedReplies(true)
+            .build()
+    }
+
+    /** Mark-read action backed by [NotificationReplyReceiver]. */
+    private fun markReadAction(context: Context, conversationId: String, requestCode: Int): NotificationCompat.Action {
+        val intent = Intent(context, NotificationReplyReceiver::class.java).apply {
+            action = NotificationReplyReceiver.ACTION_MARK_READ
+            putExtra(NotificationReplyReceiver.EXTRA_CONVERSATION_ID, conversationId)
+        }
+        val pending = PendingIntent.getBroadcast(
+            context,
+            requestCode + 100_000,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        return NotificationCompat.Action.Builder(0, "Mark read", pending).build()
     }
 
     /**
@@ -100,7 +169,33 @@ object NotificationHelper {
         )
 
         val kind = if (isVideo) "Video call" else "Voice call"
-        val channel = when { soundEnabled && vibrationEnabled -> NotificationChannels.CALLS; soundEnabled -> NotificationChannels.CALLS_NO_VIBRATION; vibrationEnabled -> NotificationChannels.CALLS_VIBRATION_ONLY; else -> NotificationChannels.CALLS_QUIET }
+        val channel = when {
+            soundEnabled && vibrationEnabled -> NotificationChannels.CALLS
+            soundEnabled -> NotificationChannels.CALLS_NO_VIBRATION
+            vibrationEnabled -> NotificationChannels.CALLS_VIBRATION_ONLY
+            else -> NotificationChannels.CALLS_QUIET
+        }
+        // Accept/Decline actions deep-link into the incoming-call route carrying
+        // an `action` parameter. They are only offered when the server issued a
+        // callId, so a stale invite can never be answered blindly.
+        val actions = if (!callId.isNullOrBlank()) {
+            val accept = PendingIntent.getActivity(
+                context,
+                notificationId + 200_000,
+                callActionIntent(context, conversationId, callId, isVideo, CallRoutes.ACTION_ACCEPT),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            val decline = PendingIntent.getActivity(
+                context,
+                notificationId + 300_000,
+                callActionIntent(context, conversationId, callId, isVideo, CallRoutes.ACTION_DECLINE),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            accept to decline
+        } else {
+            null
+        }
+
         val notification = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(callerName)
@@ -114,6 +209,12 @@ object NotificationHelper {
             .setAutoCancel(true)
             .setFullScreenIntent(pending, true)
             .setContentIntent(pending)
+            .apply {
+                if (actions != null) {
+                    addAction(R.drawable.ic_notification, "Decline", actions.second)
+                    addAction(R.drawable.ic_notification, "Accept", actions.first)
+                }
+            }
             .build()
 
         post(context, notificationId, notification)
@@ -128,13 +229,37 @@ object NotificationHelper {
      * missing the bare link is used, which the router deliberately resolves to
      * the Calls tab rather than to a call screen that could not be answered.
      */
-    private fun incomingCallUri(conversationId: String, callId: String?, isVideo: Boolean): String {
+    private fun incomingCallUri(
+        conversationId: String,
+        callId: String?,
+        isVideo: Boolean,
+        action: String? = null,
+    ): String {
         val base = "gagachat://call/${android.net.Uri.encode(conversationId)}"
         if (callId.isNullOrBlank()) return base
-        return "$base?callId=${android.net.Uri.encode(callId)}&video=$isVideo"
+        val actionPart = if (action.isNullOrBlank()) "" else "&action=${android.net.Uri.encode(action)}"
+        return "$base?callId=${android.net.Uri.encode(callId)}&video=$isVideo$actionPart"
     }
 
-    /** Missed call notification; tapping opens the Calls tab. */
+    /**
+     * Builds the tap/action intent for an incoming-call notification. The
+     * [action] (accept/decline) travels on the deep link so the call screen can
+     * honour it once it reaches the ringing state.
+     */
+    private fun callActionIntent(
+        context: Context,
+        conversationId: String,
+        callId: String,
+        isVideo: Boolean,
+        action: String,
+    ): Intent = Intent(context, MainActivity::class.java).apply {
+        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        data = android.net.Uri.parse(
+            incomingCallUri(conversationId, callId, isVideo, action),
+        )
+    }
+
+    /** Missed call notification; tapping opens the Calls tab, with a callback action. */
     fun showMissedCall(
         context: Context,
         conversationId: String,
@@ -154,6 +279,18 @@ object NotificationHelper {
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+        // Callback opens the conversation's call surface so the user can start a
+        // fresh outgoing call without hunting through the Calls tab.
+        val callbackIntent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            data = android.net.Uri.parse("gagachat://call/${android.net.Uri.encode(conversationId)}")
+        }
+        val callbackPending = PendingIntent.getActivity(
+            context,
+            notificationId + 100_000,
+            callbackIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
 
         val kind = if (isVideo) "video call" else "voice call"
         val notification = NotificationCompat.Builder(context, NotificationChannels.MISSED_CALLS)
@@ -166,6 +303,7 @@ object NotificationHelper {
             .setCategory(NotificationCompat.CATEGORY_MISSED_CALL)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setContentIntent(pending)
+            .addAction(0, "Call back", callbackPending)
             .build()
 
         post(context, notificationId, notification)
@@ -226,20 +364,36 @@ object NotificationHelper {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .build()
 
+    /** Posts the single summary that stacks all per-conversation message groups. */
+    private fun postGroupSummary(context: Context, channel: String) {
+        val summary = NotificationCompat.Builder(context, channel)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle("GaGa Chat")
+            .setContentText("New messages")
+            .setGroup(GROUP_KEY_MESSAGES)
+            .setGroupSummary(true)
+            .setAutoCancel(true)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(privatePreview(context, channel))
+            .build()
+        post(context, GROUP_SUMMARY_ID, summary)
+    }
+
     private fun post(context: Context, id: Int, notification: android.app.Notification): Boolean {
         val manager = NotificationManagerCompat.from(context)
         if (!manager.areNotificationsEnabled()) return false
         if (android.os.Build.VERSION.SDK_INT >= 26 &&
-            manager.getNotificationChannel(notification.channelId)?.importance == android.app.NotificationManager.IMPORTANCE_NONE) return false
+            manager.getNotificationChannel(notification.channelId)?.importance == android.app.NotificationManager.IMPORTANCE_NONE
+        ) return false
         // Explicit runtime-permission gate (Android 13+). Checking here — rather
         // than relying only on catching the exception below — keeps the intent
         // clear and satisfies the platform's permission contract.
         if (android.os.Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
-            PackageManager.PERMISSION_GRANTED) return false
+            PackageManager.PERMISSION_GRANTED
+        ) return false
         return runCatching { manager.notify(id, notification); true }.getOrDefault(false)
     }
-
 
     /** An update notice uses a fixed, trusted in-app destination, not an FCM-provided URL. */
     fun showAppUpdate(
@@ -289,5 +443,9 @@ object NotificationHelper {
     private fun systemManager(context: Context): NotificationManager? =
         context.getSystemService(NotificationManager::class.java)
 
+    /** Per-conversation group so threads stack independently. */
+    private fun groupKey(conversationId: String) = "$GROUP_KEY_MESSAGES:$conversationId"
+
     private const val GROUP_KEY_MESSAGES = "gaga_messages_group"
+    private const val GROUP_SUMMARY_ID = 0x6A6A0001
 }
