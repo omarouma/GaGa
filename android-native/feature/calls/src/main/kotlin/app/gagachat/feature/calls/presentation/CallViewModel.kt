@@ -12,6 +12,7 @@ import app.gagachat.core.model.CallSignal
 import app.gagachat.core.model.CallSignalKind
 import app.gagachat.core.model.CallStatus
 import app.gagachat.core.model.CallType
+import app.gagachat.core.model.ConversationType
 import app.gagachat.core.ui.util.toUserMessage
 import app.gagachat.feature.calls.call.AudioDeviceInfo
 import app.gagachat.feature.calls.call.CallConnection
@@ -79,6 +80,8 @@ data class CallUiState(
     val peerAvatar: String? = null,
     /** True when this call carries video in either direction. */
     val isVideoCall: Boolean = false,
+    /** True when this is a multi-party (group) call. */
+    val isGroupCall: Boolean = false,
     val isMuted: Boolean = false,
     val isSpeakerOn: Boolean = false,
     val isVideoEnabled: Boolean = false,
@@ -356,12 +359,38 @@ class CallViewModel @Inject constructor(
                 val conversation = withTimeout(10_000L) {
                     conversationRepository.observeConversation(conversationId).filterNotNull().first()
                 }
-                val peer = conversation?.otherMember(currentUserId)
-                val peerId = peer?.userId ?: error("This conversation has no callable peer.")
-                val peerName = peer?.displayName?.takeIf { it.isNotBlank() }
-                    ?: conversation?.displayTitle(currentUserId) ?: "GaGa User"
-                val peerAvatar = peer?.avatar
-                _state.update { it.copy(peerId = peerId, peerName = peerName, peerAvatar = peerAvatar) }
+                // Group conversations have no single peer: the server rings every
+                // member and the room becomes multi-party. Direct chats keep the
+                // one-to-one resolution and fail loudly when the peer is missing.
+                val isGroupCall = conversation.type == ConversationType.GROUP ||
+                    conversation.members.count { it.userId != currentUserId } > 1
+                val peer = if (isGroupCall) null else conversation.otherMember(currentUserId)
+                val peerId = if (isGroupCall) {
+                    null
+                } else {
+                    peer?.userId ?: error("This conversation has no callable peer.")
+                }
+                val peerName = if (isGroupCall) {
+                    conversation.displayTitle(currentUserId)
+                } else {
+                    peer?.displayName?.takeIf { it.isNotBlank() }
+                        ?: conversation.displayTitle(currentUserId)
+                }
+                val peerAvatar = if (isGroupCall) conversation.avatar else peer?.avatar
+                // Everyone except the caller is a ring target for a group call.
+                val ringTargets = if (isGroupCall) {
+                    conversation.members.map { it.userId }.filter { it != currentUserId }.distinct()
+                } else {
+                    listOfNotNull(peerId)
+                }
+                _state.update {
+                    it.copy(
+                        peerId = peerId,
+                        peerName = peerName,
+                        peerAvatar = peerAvatar,
+                        isGroupCall = isGroupCall,
+                    )
+                }
                 val type = if (isVideo) CallType.VIDEO else CallType.AUDIO
 
                 when (
@@ -387,6 +416,7 @@ class CallViewModel @Inject constructor(
                                 peerAvatar = peerAvatar,
                                 isVideoCall = isVideo,
                                 isVideoEnabled = isVideo,
+                                isGroupCall = isGroupCall,
                                 elapsedSeconds = 0L,
                                 hasConnected = false,
                             )
@@ -395,20 +425,29 @@ class CallViewModel @Inject constructor(
                         // Ring the callee's personal inbox, then join the per-call
                         // topic so both sides hear accept/reject/hang-up.
                         callSignalingCoordinator.joinCall(callId)
-                        callSignalingCoordinator.ring(
-                            toUserId = peerId,
-                            signal = CallSignalingCoordinator.invite(
-                                callId = callId,
-                                conversationId = conversationId,
-                                fromUserId = currentUserId,
-                                toUserId = peerId,
-                                payload = buildJsonObject {
-                                    put("name", session.displayName ?: "GaGa User")
-                                    put("video", isVideo)
-                                    put("conversationId", conversationId)
-                                },
-                            ),
-                        )
+                        // Ring every target: one peer for a direct chat, the whole
+                        // member list for a group. Failures are tolerated because
+                        // the server-side push fan-out is the authoritative
+                        // wake-up path for offline members.
+                        ringTargets.forEach { target ->
+                            runCatching {
+                                callSignalingCoordinator.ring(
+                                    toUserId = target,
+                                    signal = CallSignalingCoordinator.invite(
+                                        callId = callId,
+                                        conversationId = conversationId,
+                                        fromUserId = currentUserId,
+                                        toUserId = target,
+                                        payload = buildJsonObject {
+                                            put("name", session.displayName ?: "GaGa User")
+                                            put("video", isVideo)
+                                            put("conversationId", conversationId)
+                                            put("group", isGroupCall)
+                                        },
+                                    ),
+                                )
+                            }
+                        }
                         val joined = liveKitCallManager.connect(
                             callId = callId,
                             userId = currentUserId,

@@ -1,5 +1,7 @@
 // Pure request boundary; tests do not contact users or send notifications.
 export type CallRequest = { chat_id: string; callee_id: string; type: string; request_id: string | null };
+/** A group call has no single callee: the ring list comes from chat membership. */
+export type GroupCallRequest = { chat_id: string; type: string; request_id: string | null };
 export type CallResult = Record<string, unknown> & { error?: string; replayed?: boolean };
 /**
  * Result of the server-side admission check. `reason` is a machine code returned
@@ -14,6 +16,9 @@ export type Dependencies = {
   authorize: (authorization: string, callee: string) => Promise<CallAdmission>;
   create: (userId: string, request: CallRequest) => Promise<CallResult>;
   notify: (call: CallResult, chatId: string) => Promise<void>;
+  /** Group path. Optional so existing deployments/tests keep compiling. */
+  createGroup?: (userId: string, request: GroupCallRequest) => Promise<CallResult>;
+  notifyGroup?: (call: CallResult, chatId: string) => Promise<void>;
   background: (work: Promise<void>) => void;
   appId: number;
 };
@@ -29,6 +34,8 @@ const errorStatus: Record<string, number> = {
   BUSY: 409, CALL_ALREADY_FINISHED: 409, INVALID_REQUEST_ID: 409,
   NOT_CHAT_MEMBERS: 403, BLOCKED: 403, CHAT_NOT_FOUND: 404, USER_NOT_FOUND: 404,
   INVALID_CALL_REQUEST: 400,
+  // Group-specific refusals.
+  NOT_A_GROUP: 400, NO_CALLABLE_MEMBERS: 409, GROUP_CALLS_UNAVAILABLE: 503,
 };
 /**
  * Specific, actionable refusals for the admission reasons returned by the
@@ -45,6 +52,10 @@ const admissionDenied: Record<string, { status: number; error: string; message: 
   CALLS_DISABLED: { status: 403, error: "CALLS_DISABLED", message: "This person isn't accepting calls right now." },
   NOT_FRIENDS: { status: 403, error: "NOT_FRIENDS", message: "You can only call people who have added you as a friend." },
   CALL_NOT_ALLOWED: { status: 403, error: "CALL_NOT_ALLOWED", message: "This person isn't accepting your calls. You can only call people who have added you as a friend." },
+};
+const groupErrors: Record<string, string> = {
+  NOT_A_GROUP: "This conversation isn't a group.",
+  NO_CALLABLE_MEMBERS: "Nobody in this group can be called right now.",
 };
 
 export function createHandler(deps: Dependencies) {
@@ -65,11 +76,41 @@ export function createHandler(deps: Dependencies) {
       const calleeId = typeof body.callee_id === "string" ? body.callee_id.trim() : "";
       const type = body.type === "audio" ? "voice" : body.type;
       const requestId = body.request_id ?? null;
-      if (!chatId || chatId.length > 256 || !uuid.test(calleeId) ||
-          !["voice", "video"].includes(String(type)) ||
-          (requestId !== null && (typeof requestId !== "string" || !uuid.test(requestId)))) {
+      const validRequestId = requestId === null ||
+        (typeof requestId === "string" && uuid.test(requestId));
+      if (!chatId || chatId.length > 256 ||
+          !["voice", "video"].includes(String(type)) || !validRequestId) {
         return json({ error: "INVALID_CALL_REQUEST" }, 400);
       }
+
+      // ---------------------------------------------------------------------
+      // Group call: no callee is supplied. Membership is authoritative on the
+      // server (`chats.participants`), so there is nothing to admit per-person
+      // here — the RPC refuses callers who are not in the chat.
+      // ---------------------------------------------------------------------
+      if (!calleeId) {
+        if (!deps.createGroup) return json({ error: "GROUP_CALLS_UNAVAILABLE", message: "Group calling isn't available yet." }, 503);
+        const call = await deps.createGroup(userId, {
+          chat_id: chatId, type: type as string, request_id: requestId as string | null,
+        });
+        if (call.error) {
+          return json(
+            { error: call.error, message: groupErrors[call.error] ?? call.error },
+            errorStatus[call.error] ?? 500,
+          );
+        }
+        if (typeof call.call_id !== "string" || typeof call.room_id !== "string") throw new Error("Invalid RPC response");
+        if (!call.replayed && deps.notifyGroup) {
+          deps.background(deps.notifyGroup(call, chatId).catch(() => { console.warn("Group call push delivery failed"); }));
+        }
+        const { replayed: _, ...response } = call;
+        return json({ ...response, app_id: deps.appId });
+      }
+
+      // ---------------------------------------------------------------------
+      // 1:1 call (unchanged behaviour).
+      // ---------------------------------------------------------------------
+      if (!uuid.test(calleeId)) return json({ error: "INVALID_CALL_REQUEST" }, 400);
       if (calleeId.toLowerCase() === userId.toLowerCase()) return json({ error: "CANNOT_CALL_SELF" }, 400);
       // The admission check returns a specific reason (expired session, blocked,
       // not friends, calls disabled, ...) so the client can explain the refusal.

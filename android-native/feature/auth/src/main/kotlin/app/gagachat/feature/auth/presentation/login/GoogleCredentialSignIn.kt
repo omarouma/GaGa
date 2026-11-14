@@ -16,12 +16,33 @@ import java.security.SecureRandom
  * Never expose a login control backed by an unconfigured provider.
  */
 internal object GoogleCredentialSignIn {
+    /**
+     * Release gate. Flip to `true` only after ALL of the following are true:
+     *  1. Supabase Auth's Google provider is enabled for the project.
+     *  2. The Android OAuth client (SHA-1/SHA-256 of the *release* signing
+     *     certificate) is registered in the Google Cloud console.
+     *  3. Existing-account linking is verified so a Google sign-in cannot
+     *     create a duplicate identity for an email/password account.
+     *  4. The staging tests in `GoogleCredentialSignInTest` pass in CI.
+     *
+     * The default is deliberately `false`: never expose a login control backed
+     * by an unconfigured provider.
+     */
     const val enabled = false
+
+    /** Human-readable reason the control is hidden, shown in diagnostics. */
+    const val disabledReason = "Google sign-in is staged behind a release gate and is not active in this build."
+
+    /** Throws unless the release gate has been deliberately opened. */
+    fun requireEnabled() {
+        check(enabled) { disabledReason }
+    }
 
     data class Proof(val idToken: String, val rawNonce: String)
 
     @Suppress("DiscouragedApi")
     suspend fun request(context: Context): Proof {
+        requireEnabled()
         val resourceId = context.resources.getIdentifier(
             "default_web_client_id", "string", context.packageName,
         )
