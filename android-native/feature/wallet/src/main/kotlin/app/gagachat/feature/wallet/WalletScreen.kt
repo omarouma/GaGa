@@ -571,7 +571,20 @@ private fun AssetDetailSheet(info: AssetInfo, onDismiss: () -> Unit) {
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(info.balance, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                AssistChip(onClick = {}, label = { Text(info.status) })
+                // A status badge, not a control: rendered as a plain pill so it
+                // never advertises a tap target that does nothing.
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = GagaGreenContainer,
+                    contentColor = GagaGreen,
+                ) {
+                    Text(
+                        info.status,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
             }
             Text(info.body, style = MaterialTheme.typography.bodyMedium)
             Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) { Text("Got it") }
