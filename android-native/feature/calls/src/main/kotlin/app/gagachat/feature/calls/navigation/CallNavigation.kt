@@ -15,6 +15,11 @@ object CallRoutes {
     const val ARG_CONVERSATION_ID = "conversationId"
     const val ARG_VIDEO = "video"
     const val ARG_CALL_ID = "callId"
+    const val ARG_ACTION = "action"
+
+    /** Notification action values carried on the incoming-call deep link. */
+    const val ACTION_ACCEPT = "accept"
+    const val ACTION_DECLINE = "decline"
 
     /** Outgoing call: the surface places the call as soon as it composes. */
     const val ACTIVE_CALL =
@@ -102,12 +107,18 @@ fun NavGraphBuilder.incomingCallScreen(
                 type = NavType.BoolType
                 defaultValue = false
             },
+            navArgument(CallRoutes.ARG_ACTION) {
+                type = NavType.StringType
+                nullable = true
+                defaultValue = null
+            },
         ),
     ) { backStackEntry ->
         IncomingCallRoute(
             conversationId = backStackEntry.arguments?.getString(CallRoutes.ARG_CONVERSATION_ID),
             callId = backStackEntry.arguments?.getString(CallRoutes.ARG_CALL_ID),
             isVideo = backStackEntry.arguments?.getBoolean(CallRoutes.ARG_VIDEO) ?: false,
+            action = backStackEntry.arguments?.getString(CallRoutes.ARG_ACTION),
             onCallFinished = {
                 onCallFinished()
                 navController.popBackStack()

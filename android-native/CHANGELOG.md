@@ -11,6 +11,13 @@ onboarding, removes unused privileged service declarations from the merged
 manifest, and repairs the Firebase OAuth and release-publishing pipeline so the
 signed artifact that ships is the artifact that was verified.
 
+### Added
+- **In-call and incoming-call notification controls.** The ongoing call
+  notification now offers a verified **Mute/Unmute** toggle alongside **End**,
+  and incoming-call notifications offer **Accept** and **Decline** actions that
+  route through the same validated call surface (including the runtime
+  permission flow) instead of an empty deep link.
+
 ### Fixed
 - **First-run onboarding could stall.** The onboarding flow was unblocked so a
   new account reaches the inbox without a dead end on a clean install.

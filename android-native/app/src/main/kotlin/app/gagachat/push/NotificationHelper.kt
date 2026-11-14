@@ -13,6 +13,7 @@ import androidx.core.app.RemoteInput
 import androidx.core.content.ContextCompat
 import app.gagachat.MainActivity
 import app.gagachat.R
+import app.gagachat.feature.calls.navigation.CallRoutes
 
 /**
  * Builds and posts message/call notifications (PDF §8 / Master Spec §C).
@@ -174,6 +175,27 @@ object NotificationHelper {
             vibrationEnabled -> NotificationChannels.CALLS_VIBRATION_ONLY
             else -> NotificationChannels.CALLS_QUIET
         }
+        // Accept/Decline actions deep-link into the incoming-call route carrying
+        // an `action` parameter. They are only offered when the server issued a
+        // callId, so a stale invite can never be answered blindly.
+        val actions = if (!callId.isNullOrBlank()) {
+            val accept = PendingIntent.getActivity(
+                context,
+                notificationId + 200_000,
+                callActionIntent(context, conversationId, callId, isVideo, CallRoutes.ACTION_ACCEPT),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            val decline = PendingIntent.getActivity(
+                context,
+                notificationId + 300_000,
+                callActionIntent(context, conversationId, callId, isVideo, CallRoutes.ACTION_DECLINE),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            accept to decline
+        } else {
+            null
+        }
+
         val notification = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(callerName)
@@ -187,6 +209,12 @@ object NotificationHelper {
             .setAutoCancel(true)
             .setFullScreenIntent(pending, true)
             .setContentIntent(pending)
+            .apply {
+                if (actions != null) {
+                    addAction(R.drawable.ic_notification, "Decline", actions.second)
+                    addAction(R.drawable.ic_notification, "Accept", actions.first)
+                }
+            }
             .build()
 
         post(context, notificationId, notification)
