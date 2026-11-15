@@ -63,6 +63,8 @@ fun WalletScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val message by viewModel.topUpMessage.collectAsStateWithLifecycle()
     val refreshing by viewModel.refreshing.collectAsStateWithLifecycle()
+    val hasMore by viewModel.hasMoreActivity.collectAsStateWithLifecycle()
+    val loadingMore by viewModel.loadingMore.collectAsStateWithLifecycle()
 
     var filter by remember { mutableStateOf("All") }
     var query by rememberSaveable { mutableStateOf("") }
@@ -238,7 +240,7 @@ fun WalletScreen(
 
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(GagaDimens.space8)) {
-                            SectionTitle("Coin activity", "Latest 100 coin transactions")
+                            SectionTitle("Coin activity", "Newest first, from your coin ledger")
                             OutlinedTextField(
                                 value = query,
                                 onValueChange = { query = it },
@@ -306,6 +308,22 @@ fun WalletScreen(
                             }
                             items(entries, key = { it.id }) { entry ->
                                 TransactionRow(entry) { receipt = entry }
+                            }
+                        }
+
+                        // Older history is fetched on demand. Only offered for the
+                        // unfiltered view, where "more" is unambiguous.
+                        if (hasMore && filter == "All" && query.isBlank()) {
+                            item(key = "load-more") {
+                                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                    if (loadingMore) {
+                                        CircularProgressIndicator(Modifier.size(28.dp))
+                                    } else {
+                                        OutlinedButton(onClick = viewModel::loadMoreActivity) {
+                                            Text("Load older activity")
+                                        }
+                                    }
+                                }
                             }
                         }
                     }

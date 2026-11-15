@@ -101,6 +101,13 @@ class WalletViewModel @Inject constructor(
     private val _refreshing = MutableStateFlow(false)
     val refreshing: StateFlow<Boolean> = _refreshing.asStateFlow()
 
+    /** True while older activity pages remain to be loaded. */
+    val hasMoreActivity: StateFlow<Boolean> = walletRepository.hasMoreActivity
+
+    /** Drives the "load more" footer without blocking the list. */
+    private val _loadingMore = MutableStateFlow(false)
+    val loadingMore: StateFlow<Boolean> = _loadingMore.asStateFlow()
+
     private var loadJob: Job? = null
 
     init {
@@ -152,6 +159,26 @@ class WalletViewModel @Inject constructor(
     }
 
     fun refresh() = load()
+
+    /**
+     * Appends the next page of older ledger entries. Failures surface as a
+     * non-destructive message: already-loaded activity stays on screen.
+     */
+    fun loadMoreActivity() {
+        if (_loadingMore.value || !hasMoreActivity.value) return
+        viewModelScope.launch {
+            _loadingMore.value = true
+            try {
+                when (val r = walletRepository.loadMoreActivity()) {
+                    is AppResult.Failure -> _topUpMessage.value =
+                        "Couldn't load older activity. Pull down to retry."
+                    else -> Unit
+                }
+            } finally {
+                _loadingMore.value = false
+            }
+        }
+    }
 
     fun topUp(amount: Long) {
         // Funding is intentionally not exposed: coins may only be credited by the

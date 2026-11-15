@@ -904,15 +904,22 @@ class SupabaseRestApi @Inject constructor(
      * derive history from (or write to) the legacy `wallets.transactions` jsonb
      * column.
      */
-    suspend fun getWalletTransactions(userId: String, limit: Int = 100): List<WalletTransactionRow> =
+    suspend fun getWalletTransactions(
+        userId: String,
+        limit: Int = 100,
+        offset: Int = 0,
+    ): List<WalletTransactionRow> =
         client.get("${config.restUrl}/wallet_transactions") {
             auth()
             parameter("select", "*")
             parameter("user_id", "eq.$userId")
             // CoinActivity uses integer units; never mix fractional fiat/crypto rows.
             parameter("currency", "eq.coins")
-            parameter("order", "created_at.desc")
+            // Stable total order: created_at alone can tie for same-second rows,
+            // which would let a paged read skip or duplicate an entry.
+            parameter("order", "created_at.desc,id.desc")
             parameter("limit", limit)
+            if (offset > 0) parameter("offset", offset)
         }.body()
 
     /**
