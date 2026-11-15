@@ -601,6 +601,9 @@ private fun ReceiptDialog(entry: CoinActivity, onDismiss: () -> Unit, onCopy: ()
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("${entry.amount} GaGa Coins", style = MaterialTheme.typography.headlineSmall)
                 Text("Recorded in your coin ledger")
+                entry.counterpartyName?.takeIf { it.isNotBlank() }?.let {
+                    Text("Counterparty: $it")
+                }
                 if (entry.createdAt > 0) {
                     Text(DateFormat.getDateTimeInstance().format(Date(entry.createdAt)))
                 }
@@ -707,15 +710,21 @@ internal fun AssetRow(
     }
 }
 
-private fun activityTitle(entry: CoinActivity): String = when (entry.type) {
-    CoinActivityType.SENT -> "Sent coins"
-    CoinActivityType.RECEIVED -> "Received coins"
-    CoinActivityType.SPEND -> "Coin purchase"
-    CoinActivityType.TOPUP -> "Coin top-up"
-    CoinActivityType.REWARD -> "Reward"
-    CoinActivityType.REFUND -> "Refund"
-    CoinActivityType.CONVERT -> "Conversion"
-    CoinActivityType.ADJUST -> "Adjustment"
+private fun activityTitle(entry: CoinActivity): String {
+    // The ledger only carries a counterparty id; when the profile lookup
+    // resolved a human label we show it, otherwise we keep the neutral label
+    // rather than inventing a name.
+    val who = entry.counterpartyName?.takeIf { it.isNotBlank() }
+    return when (entry.type) {
+        CoinActivityType.SENT -> who?.let { "Sent to $it" } ?: "Sent coins"
+        CoinActivityType.RECEIVED -> who?.let { "Received from $it" } ?: "Received coins"
+        CoinActivityType.SPEND -> "Coin purchase"
+        CoinActivityType.TOPUP -> "Coin top-up"
+        CoinActivityType.REWARD -> "Reward"
+        CoinActivityType.REFUND -> "Refund"
+        CoinActivityType.CONVERT -> "Conversion"
+        CoinActivityType.ADJUST -> "Adjustment"
+    }
 }
 
 @Composable
@@ -747,13 +756,21 @@ internal fun TransactionRow(entry: CoinActivity, onClick: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(activityTitle(entry), fontWeight = FontWeight.Medium)
             Text(
-                if (entry.createdAt > 0) {
-                    DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(entry.createdAt))
-                } else {
-                    "Date unavailable"
+                buildString {
+                    append(
+                        if (entry.createdAt > 0) {
+                            DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
+                                .format(Date(entry.createdAt))
+                        } else {
+                            "Date unavailable"
+                        },
+                    )
+                    entry.note?.takeIf { it.isNotBlank() }?.let { append(" \u00b7 "); append(it) }
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         Text(

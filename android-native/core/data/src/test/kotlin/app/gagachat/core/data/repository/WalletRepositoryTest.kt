@@ -2,7 +2,9 @@ package app.gagachat.core.data.repository
 
 import app.gagachat.core.common.di.DispatcherProvider
 import app.gagachat.core.common.result.AppResult
+import app.gagachat.core.network.dto.UserRow
 import app.gagachat.core.network.dto.WalletRow
+import app.gagachat.core.network.dto.WalletTransactionRow
 import app.gagachat.core.network.rest.SupabaseRestApi
 import app.gagachat.core.network.session.AuthSession
 import io.mockk.*
@@ -90,6 +92,39 @@ class WalletRepositoryTest {
         val repo = DefaultWalletRepository(api, auth, dispatchers, backgroundScope, requests)
         assertTrue(repo.sendCoins("bob", "Bob", 10, null) is AppResult.Failure)
         coVerify(exactly = 0) { api.transferCoins(any(), any(), any(), any()) }
+    }
+
+    @Test fun ledgerActivityIsEnrichedWithCounterpartyDisplayName() = runTest {
+        coEvery { api.getWallet("alice") } returns WalletRow("wallet", "alice", 10)
+        coEvery { api.getWalletTransactions("alice", any()) } returns listOf(
+            WalletTransactionRow(
+                id = "t1", userId = "alice", relatedUserId = "bob",
+                type = "transfer_out", amount = 5, description = "lunch", createdAt = 1_000L,
+            ),
+        )
+        coEvery { api.getUsers(any<List<String>>()) } returns listOf(
+            UserRow(id = "bob", displayName = "Bob B", name = "Bob", username = "bob"),
+        )
+        val repo = DefaultWalletRepository(api, auth, dispatchers, backgroundScope, requests)
+        assertTrue(repo.refresh() is AppResult.Success)
+        assertEquals("bob", repo.activity.value.single().counterpartyId)
+        assertEquals("Bob B", repo.activity.value.single().counterpartyName)
+    }
+
+    @Test fun profileLookupFailureKeepsAuthoritativeLedgerActivity() = runTest {
+        coEvery { api.getWallet("alice") } returns WalletRow("wallet", "alice", 10)
+        coEvery { api.getWalletTransactions("alice", any()) } returns listOf(
+            WalletTransactionRow(
+                id = "t1", userId = "alice", relatedUserId = "bob",
+                type = "transfer_in", amount = 5, createdAt = 1_000L,
+            ),
+        )
+        coEvery { api.getUsers(any()) } throws IllegalStateException("profiles offline")
+        val repo = DefaultWalletRepository(api, auth, dispatchers, backgroundScope, requests)
+        assertTrue(repo.refresh() is AppResult.Success)
+        val entry = repo.activity.value.single()
+        assertNull(entry.counterpartyName)
+        assertEquals(5L, entry.amount)
     }
 
     @Test fun committedTransferIsNotReportedFailedWhenRequestCleanupFails() = runTest {

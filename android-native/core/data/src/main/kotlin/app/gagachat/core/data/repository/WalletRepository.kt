@@ -191,16 +191,49 @@ class DefaultWalletRepository @Inject constructor(
     private suspend fun loadInto(me: String): Wallet {
         val epoch = accountEpoch
         val row = restApi.getWallet(me) ?: error("Wallet unavailable. Please refresh.")
-        val history = restApi.getWalletTransactions(me).map { it.toActivity() }
-            .sortedByDescending { it.createdAt }
+        val ledgerRows = restApi.getWalletTransactions(me)
         if (currentUserId != me || epoch != accountEpoch) throw CancellationException("Wallet account changed")
         check(row.userId == me) { "Wallet owner mismatch" }
+        // Display names are cosmetic enrichment of the authoritative ledger. A
+        // failed profile lookup must never hide real, already-posted activity,
+        // so it degrades to the generic label instead of failing the load.
+        val names = resolveCounterpartyNames(me, ledgerRows)
+        val history = ledgerRows.map { it.toActivity(names) }.sortedByDescending { it.createdAt }
         val wallet = row.toDomain()
         // Publish only after both authoritative reads succeed. Never substitute
         // stale legacy JSON when the ledger cannot be loaded.
         _activity.value = history
         _wallet.value = wallet
         return wallet
+    }
+
+    /**
+     * Resolves the display label for every counterparty referenced by [rows].
+     *
+     * Reads go through the privacy-filtered `gaga_profiles` RPC, so hidden or
+     * deleted users simply resolve to no label. This is deliberately best-effort:
+     * names are presentation data, and the ledger stays authoritative even when
+     * the lookup is unavailable.
+     */
+    private suspend fun resolveCounterpartyNames(
+        me: String,
+        rows: List<WalletTransactionRow>,
+    ): Map<String, String> {
+        val ids = rows.mapNotNull { it.relatedUserId }
+            .filter { it.isNotBlank() && it != me }
+            .distinct()
+        if (ids.isEmpty()) return emptyMap()
+        return try {
+            restApi.getUsers(ids).mapNotNull { user ->
+                val label = user.displayName?.trim()?.takeIf { it.isNotEmpty() }
+                    ?: user.name?.trim()?.takeIf { it.isNotEmpty() }
+                    ?: user.username?.trim()?.takeIf { it.isNotEmpty() }
+                label?.let { user.id to it }
+            }.toMap()
+        } catch (t: Throwable) {
+            if (t is CancellationException) throw t
+            emptyMap()
+        }
     }
 }
 
@@ -218,7 +251,9 @@ private fun WalletRow.toDomain(): Wallet = Wallet(
  * Ledger [WalletTransactionRow.amount] is always positive; the direction is
  * carried by the `type` string.
  */
-private fun WalletTransactionRow.toActivity(): CoinActivity = CoinActivity(
+private fun WalletTransactionRow.toActivity(
+    names: Map<String, String> = emptyMap(),
+): CoinActivity = CoinActivity(
     id = id,
     type = when (type) {
         "transfer_in" -> CoinActivityType.RECEIVED
@@ -232,9 +267,10 @@ private fun WalletTransactionRow.toActivity(): CoinActivity = CoinActivity(
     },
     amount = amount,
     counterpartyId = relatedUserId,
-    // The ledger stores the counterparty id, not the display name; the UI falls
-    // back to a generic "Sent"/"Received" label when the name is unknown.
-    counterpartyName = null,
+    // The ledger stores only the counterparty id. When the privacy-filtered
+    // profile lookup succeeds we attach the human label; otherwise the UI falls
+    // back to a generic "Sent"/"Received" label rather than inventing a name.
+    counterpartyName = relatedUserId?.let { names[it] },
     note = description,
     createdAt = createdAt ?: 0L,
 )
