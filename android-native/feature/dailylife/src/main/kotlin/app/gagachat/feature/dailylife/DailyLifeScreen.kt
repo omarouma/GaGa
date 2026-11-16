@@ -57,8 +57,6 @@ import java.util.UUID
 
 object DailyRoutes {
     const val HOME = "daily"
-    const val WORKSPACE = "daily/workspace"
-    const val OVERVIEW = "daily/overview"
     const val RECORDS = "daily/records/{section}"
     const val EDIT = "daily/edit/{kind}?id={id}&text={text}&chat={chat}&message={message}"
     const val SHOP = "daily/shop/{id}"
@@ -71,12 +69,11 @@ object DailyRoutes {
 }
 
 fun NavGraphBuilder.dailyLifeGraph(nav: NavController, onSaved: () -> Unit, onChat: (String) -> Unit) {
-    // The Today bottom tab now opens the real-data workspace matching the
-    // approved layout. The original agenda stays reachable from its options
-    // menu and existing chat-to-action deep links remain unchanged.
-    composable(DailyRoutes.HOME) { TodayWorkspaceRoute(nav, showBack = false) }
-    composable(DailyRoutes.WORKSPACE) { TodayWorkspaceRoute(nav) }
-    composable(DailyRoutes.OVERVIEW) { DailyHome(nav, onSaved, onChat) }
+    // The Today bottom tab opens the single, consolidated GaGa Today screen.
+    // There is no separate "Today workspace" surface any more: every tool is
+    // reachable from the one Today screen, and chat-to-action deep links are
+    // unchanged.
+    composable(DailyRoutes.HOME) { DailyHome(nav, onSaved, onChat) }
     composable(DailyRoutes.RECORDS) { entry -> RecordList(entry.arguments?.getString("section").orEmpty(), nav, onChat) }
     composable(DailyRoutes.EDIT, arguments = listOf("id", "text", "chat", "message").map { navArgument(it) { type = NavType.StringType; defaultValue = "" } }) { entry ->
         RecordEditor(entry.arguments?.getString("kind").orEmpty(), entry.arguments?.getString("id").orEmpty(), entry.arguments?.getString("text").orEmpty(), entry.arguments?.getString("chat").orEmpty(), entry.arguments?.getString("message").orEmpty(), nav)
@@ -278,7 +275,6 @@ fun TodayDashboard(
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text("Quick actions", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                             TextButton(onClick = { moreActions = true }) { Text("More") }
-                            TextButton(onClick = { onNavigate(DailyRoutes.WORKSPACE) }) { Text("All tools") }
                         }
                         // Responsive wrap keeps every action (including Shared lists) fully visible and
                         // tappable at 320dp and at large text scales, instead of clipping the last item.
@@ -444,8 +440,8 @@ fun TodayDashboard(
                 if (toolsExpanded) {
                 item(key = "workspace_heading") {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Today workspace", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                        Text("All tools & activity", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Your tools", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                        Text("Everything GaGa can do for you", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 item(key = "china_direct_entry") {

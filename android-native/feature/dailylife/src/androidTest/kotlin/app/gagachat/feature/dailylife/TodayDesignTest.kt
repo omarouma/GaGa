@@ -83,67 +83,21 @@ class TodayDesignTest {
         capture("today-error.png")
     }
 
-    @Test fun opensRealDataWorkspace() {
+    @Test fun todayIsTheSingleConsolidatedSurface() {
         render(DailyUi(records = records, loading = false))
-        compose.onNodeWithTag("today_content").performScrollToNode(hasText("All tools"))
-        compose.onNodeWithText("All tools").performClick()
-        assertEquals(DailyRoutes.WORKSPACE, route)
+        // The old "All tools" doorway into a separate workspace must be gone.
+        compose.onNodeWithText("All tools").assertDoesNotExist()
+        compose.onNodeWithText("Today workspace").assertDoesNotExist()
+        compose.onNodeWithTag("today_content").performScrollToNode(hasText("Quick actions"))
+        compose.onNodeWithText("Quick actions").assertIsDisplayed()
+        capture("today-consolidated.png")
     }
 
-    @Test fun workspaceShowsOnlyActualActivityAndHasSearch() {
-        compose.setContent {
-            GagaTheme {
-                TodayWorkspaceScreen(
-                    ui = DailyUi(records = records, loading = false),
-                    onBack = {},
-                    onRefresh = {},
-                    onNavigate = { route = it },
-                    showBack = false,
-                )
-            }
-        }
-        compose.onNodeWithText("Today workspace").assertIsDisplayed()
-        compose.onNodeWithText("Organize your day").assertIsDisplayed()
-        compose.onNodeWithText("1 open · 0 completed").assertIsDisplayed()
-        compose.onNodeWithText("Family, Class & Work").assertDoesNotExist()
-        capture("today-workspace-approved-layout.png")
-        compose.onNodeWithContentDescription("Search Today tools").performClick()
-        compose.onNode(hasSetTextAction()).performTextInput("reminders")
-        compose.onNodeWithText("Tasks").assertDoesNotExist()
-        compose.onNodeWithText("Reminders").assertIsDisplayed()
-        capture("today-workspace-search.png")
-    }
-
-    @Test fun workspaceCardsUseRealCountsAndRoutes() {
-        compose.setContent {
-            GagaTheme {
-                TodayWorkspaceScreen(
-                    ui = DailyUi(records = records, loading = false),
-                    onBack = {},
-                    onRefresh = {},
-                    onNavigate = { route = it },
-                )
-            }
-        }
-        compose.onNodeWithText("Organize your day").assertIsDisplayed()
-        compose.onNodeWithText("Tasks").performClick()
-        assertEquals(DailyRoutes.records("task"), route)
-        capture("today-workspace-light.png")
-    }
-    @Test fun darkWorkspaceAccentsAndLargeTextStayVisible() {
-        compose.setContent {
-            GagaTheme(darkTheme = true, textScale = 1.4f) {
-                TodayWorkspaceScreen(
-                    ui = DailyUi(records = records, loading = false),
-                    onBack = {}, onRefresh = {}, onNavigate = { route = it },
-                )
-            }
-        }
-        compose.onNodeWithText("Tasks").assertIsDisplayed()
-        compose.onNodeWithText("Reminders").assertIsDisplayed()
-        capture("today-workspace-dark-large-text.png")
-        compose.onNodeWithText("Tasks").performClick()
-        assertEquals(DailyRoutes.records("task"), route)
+    @Test fun quickActionsRouteDirectlyFromToday() {
+        render(DailyUi(records = records, loading = false))
+        compose.onNodeWithTag("today_content").performScrollToNode(hasText("Task"))
+        compose.onNodeWithText("Task").performClick()
+        assertEquals(DailyRoutes.edit("task"), route)
     }
 
 }

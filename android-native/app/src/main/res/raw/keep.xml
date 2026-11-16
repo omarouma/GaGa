@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The message chime is resolved at runtime via
+  Resources.getIdentifier("gaga_message", "raw", packageName) so that the
+  shared :core:data module does not need a compile-time dependency on the
+  :app resource table. Resource shrinking cannot see that lookup, so the
+  file must be pinned explicitly or it is removed from the release APK.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/gaga_message" />

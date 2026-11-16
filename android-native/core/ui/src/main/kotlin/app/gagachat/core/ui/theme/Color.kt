@@ -12,22 +12,22 @@ import androidx.compose.ui.graphics.Color
 
 // Brand
 val GagaGreen = Color(0xFF087F4B)
-val GagaGreenDark = Color(0xFF096B43)
+val GagaGreenDark = Color(0xFF077A48)
 val GagaGreenLight = Color(0xFF78D7A5)
-val GagaGreenContainer = Color(0xFFDDF3E4)
+val GagaGreenContainer = Color(0xFFD6F2E1)
 val GagaTeal = Color(0xFF00A884)
 val GagaTealDark = Color(0xFF008069)
 
 // Light neutrals
-val LightBackground = Color(0xFFF4F6F5)
+val LightBackground = Color(0xFFF9FDFB)
 val LightSurface = Color(0xFFFFFFFF)
-val LightSurfaceVariant = Color(0xFFE8EFEB)
+val LightSurfaceVariant = Color(0xFFEAF4EE)
 val LightOutline = Color(0xFFD7DBE0)
-val LightOnSurface = Color(0xFF15251C)
-val LightOnSurfaceVariant = Color(0xFF46564C)
+val LightOnSurface = Color(0xFF12241A)
+val LightOnSurfaceVariant = Color(0xFF3F5147)
 
 // Dark neutrals
-val DarkBackground = Color(0xFF101A15)
+val DarkBackground = Color(0xFF0E1712)
 val DarkSurface = Color(0xFF15251C)
 val DarkSurfaceVariant = Color(0xFF22352B)
 val DarkOutline = Color(0xFF2A3942)

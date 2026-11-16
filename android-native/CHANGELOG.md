@@ -4,6 +4,60 @@ All notable changes to the GaGa Chat native Android app are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.8.24] — versionCode 79
+
+**Final polish pass: one Today screen, a brighter look, and GaGa's own sounds.**
+
+### Changed
+- **Today is now a single surface.** The separate "Today workspace" screen has
+  been removed along with its `daily/workspace` and `daily/overview` routes and
+  the "All tools" doorway. Everything GaGa can do is reachable from the one
+  Today screen, and chat-to-action deep links are unchanged.
+- **Brighter, fresher light theme.** The light background moves to a mint-white
+  `#F9FDFB` with lifted surface containers (`#EAF4EE` at the highest tier), and
+  the primary green is now the more vivid `#077A48`. The dark theme is retuned
+  to match. Every semantic text pair still clears WCAG AA (≥ 4.5:1); the light
+  scheme's minimum pair is 4.73:1 and the dark scheme's is 4.56:1.
+- The XML `gaga_green` brand colour is reconciled with the Compose primary so
+  legacy views and Compose screens agree.
+
+### Added
+- **GaGa message chime.** The in-app message tone is now GaGa's own bundled
+  `res/raw/gaga_message.ogg` instead of the device's generic notification sound,
+  so the brand is recognisable and consistent across phones. It still respects
+  the "Message sounds" preference, Silent/Vibrate mode and Do Not Disturb, and
+  falls back to the system tone only if the resource is unavailable.
+
+### Fixed
+- Removed the last references to the retired workspace surface from the Today
+  UI tests, replacing them with coverage that asserts Today is the single
+  consolidated screen and that quick actions route directly.
+
+## [2.8.23] — versionCode 78
+
+Wallet improvements branch build. No user-facing changelog was recorded for this
+increment; the version is listed here so the changelog no longer skips releases.
+
+## [2.8.22] — versionCode 77
+
+Wallet notifications v3. See the review report for the full change set.
+
+## [2.8.21] — versionCode 76
+
+Wallet redesign.
+
+## [2.8.20] — versionCode 75
+
+Private release source baseline.
+
+## [2.8.19] — versionCode 74
+
+Integration audit build.
+
+## [2.8.18] — versionCode 73
+
+Global candidate build.
+
 ## [2.8.17] — versionCode 72
 
 **Media sending pass.** Photos, videos, voice notes and documents now carry the
