@@ -65,3 +65,26 @@ Before implementing these items, define and migrate the backend/API contract, pe
 - Confirmed existing image OCR is local and limited to bundled Latin/Chinese recognition models. Bengali OCR is not supported by those models.
 - Added the full translation, document-scanning, OCR, export, privacy, performance and WhatsApp parity requirements in `CHAT_TRANSLATION_DOCUMENT_SCAN_AND_WHATSAPP_PARITY_2.8.25.md`.
 - A multi-page document scanner is not yet implemented. It requires scanner integration, PDF/page processing, OCR engine selection (especially Bengali), translated-document preview/export and device acceptance testing. The Google ML Kit Document Scanner is the preferred Android candidate, with a fallback for devices without compatible Google Play services.
+
+
+## Additional implementation completed in source (not yet build-verified)
+
+- Added Google ML Kit Document Scanner dependency and launcher using the official Play services IntentSender flow.
+- Added a Scan document action to the existing attachment browser without changing the conversation screen layout.
+- Scanner requests multi-page JPEG + PDF output, allows gallery import, and limits one scan to 50 pages.
+- Copies the returned PDF and page images into app cache before review, avoiding reliance on temporary scanner URIs during upload/OCR.
+- Added sequential, on-device Latin/Chinese OCR for scanned pages, page-order labels, extraction progress and a bounded 80,000-character document text buffer.
+- Added explicit cloud translation through the existing consent-gated Translate dialog and a translated-PDF export action. Original scanned PDF remains separate and unchanged.
+- Added Translate draft to the existing composer attachment/action sheet. It translates a draft only after explicit cloud consent and lets the user apply the result back into the editable composer; sending remains a separate user action.
+- Translation ViewModel now rejects payloads above the server's 5,000-character limit, cancels stale target-language requests, ignores stale responses and applies a 25-second client timeout.
+
+## Remaining production blockers
+
+- **Bengali OCR:** not supported by the installed Latin/Chinese ML Kit recognizers. Do not enable Bengali OCR until a separate Bengali-capable engine is selected, licensed/reviewed, and benchmarked on real Bangla pages.
+- **Per-chat automatic translation:** not yet implemented. It requires a durable per-user/per-conversation preference API, explicit one-time cloud consent, rate/cost controls, translation caching, group-language detection, offline handling and settings sync. Do not fake this with a UI-only toggle.
+- **Translation cache:** no persistent cache has been added yet. A future cache must be bounded, account-scoped, language/provider-version keyed and excluded from analytics/logs.
+- **Translated PDF QA:** PDF text layout, Bangla/Chinese glyph fallback, page overflow and very long documents require physical-device and exported-file validation.
+- **Scanner availability:** requires compatible Google Play services and at least the SDK's documented device requirements. Existing Files picker remains the fallback. A Google Play services-free fallback scanner is not included.
+- **Cache lifecycle:** scanned source/page temporary files need cleanup after successful upload, cancellation, and abandoned review. Add lifecycle cleanup before public release.
+- **Build/test:** no Android Gradle compile, unit test, instrumentation test or physical-device scanner/OCR test has yet been run for these commits.
+
