@@ -94,7 +94,8 @@ fun DocumentScanReviewDialog(
                             }
                             try {
                                 val text = StringBuilder()
-                                pageImages.take(50).forEachIndexed { index, uri ->
+                                for ((index, uri) in pageImages.take(50).withIndex()) {
+                                    if (text.length >= 80_000) break
                                     val pageText = withContext(Dispatchers.IO) {
                                         val image = InputImage.fromFilePath(context, uri)
                                         recognizer.process(image).await().text
@@ -103,7 +104,6 @@ fun DocumentScanReviewDialog(
                                     text.append(pageText.take(20_000))
                                     text.append("\n\n")
                                     progress = index + 1
-                                    if (text.length >= 80_000) return@forEachIndexed
                                 }
                                 extracted = text.toString().take(80_000)
                                 if (extracted.isBlank()) error = "No readable text was found. Try a clearer scan or another script."
