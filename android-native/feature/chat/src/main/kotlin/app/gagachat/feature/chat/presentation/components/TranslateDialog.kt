@@ -13,6 +13,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -23,7 +25,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,11 +55,7 @@ fun TranslateDialog(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val clipboard = LocalClipboardManager.current
     var menuOpen by remember { mutableStateOf(false) }
-
-    // Kick off an initial translation into the default target language.
-    LaunchedEffect(originalText) {
-        viewModel.translate(originalText)
-    }
+    var cloudConsent by remember(originalText) { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = {
@@ -97,7 +94,6 @@ fun TranslateDialog(
                                 onClick = {
                                     menuOpen = false
                                     viewModel.setTarget(language.code)
-                                    viewModel.translate(originalText)
                                 },
                             )
                         }
@@ -138,11 +134,24 @@ fun TranslateDialog(
                 }
 
                 Text(
-                    "The message text is sent to a third-party translation service for cloud processing. " +
-                        "It is not stored by GaGa and the original message is never changed.",
+                    "Translation uses a third-party cloud service. Your selected message text is sent to that provider only after you confirm below. The original message is never changed.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = cloudConsent, onCheckedChange = { cloudConsent = it })
+                    Text(
+                        "I agree to send this text to the translation provider.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                Button(
+                    enabled = cloudConsent && !state.loading,
+                    onClick = { viewModel.translate(originalText) },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(if (state.result != null) "Translate again" else "Translate")
+                }
             }
         },
         confirmButton = {
