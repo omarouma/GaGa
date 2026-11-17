@@ -5,7 +5,7 @@ concurrency:
 
 on:
   push:
-    branches: [main, codex/gaga-livekit-call-repair]
+    branches: [main, codex/gaga-livekit-call-repair, codex/chatroom-completion-2.8.25]
     tags: ['android-*']
   pull_request:
     paths:
