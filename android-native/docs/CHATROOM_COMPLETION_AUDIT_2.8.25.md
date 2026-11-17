@@ -76,7 +76,8 @@ Before implementing these items, define and migrate the backend/API contract, pe
 - Added sequential, on-device Latin/Chinese OCR for scanned pages, page-order labels, extraction progress and a bounded 80,000-character document text buffer.
 - Added explicit cloud translation through the existing consent-gated Translate dialog and a translated-PDF export action. Original scanned PDF remains separate and unchanged.
 - Added Translate draft to the existing composer attachment/action sheet. It translates a draft only after explicit cloud consent and lets the user apply the result back into the editable composer; sending remains a separate user action.
-- Translation ViewModel now rejects payloads above the server's 5,000-character limit, cancels stale target-language requests, ignores stale responses and applies a 25-second client timeout.
+- Translation ViewModel now splits longer document text into ordered 4,500-character chunks (up to 80,000 characters per document), reports chunk progress, cancels stale target-language requests, ignores stale responses and applies a 25-second timeout per provider request. This matches the Edge Function's 5,000-character request cap.
+- The existing composer attachment/action sheet now includes Translate draft. The translated result is returned to the editable draft; the user must still press Send.
 
 ## Remaining production blockers
 
