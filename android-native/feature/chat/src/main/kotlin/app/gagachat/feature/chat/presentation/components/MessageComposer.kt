@@ -136,6 +136,7 @@ fun MessageComposer(
     onSplitBill: () -> Unit = {},
     /** Opens the authoritative wallet ledger (payment history) screen. */
     onOpenPaymentHistory: () -> Unit = {},
+    onTranslateDraft: () -> Unit = {},
     /** `chats.enterToSend` — Enter sends the message instead of inserting a newline. */
     enterToSend: Boolean = true,
     modifier: Modifier = Modifier,
@@ -291,6 +292,7 @@ fun MessageComposer(
                 onTransferCoins = { showAttachSheet = false; onTransferCoins() },
                 onSplitBill = { showAttachSheet = false; onSplitBill() },
                 onOpenPaymentHistory = { showAttachSheet = false; onOpenPaymentHistory() },
+                onTranslateDraft = { showAttachSheet = false; onTranslateDraft() },
             )
         }
     }
@@ -342,6 +344,7 @@ private fun AttachmentSheet(
     onTransferCoins: () -> Unit,
     onSplitBill: () -> Unit,
     onOpenPaymentHistory: () -> Unit,
+    onTranslateDraft: () -> Unit,
 ) {
     var moneyExpanded by remember { mutableStateOf(false) }
     val mediaOptions = listOf(
@@ -357,6 +360,7 @@ private fun AttachmentSheet(
     val actionOptions = listOf(
         AttachItem(Icons.Filled.Poll, "Poll", onSendPoll),
         AttachItem(Icons.Filled.Schedule, "Schedule", onScheduleClick),
+        AttachItem(Icons.Filled.Language, "Translate draft", onTranslateDraft),
     )
     // Money actions. Transfer / Split bill / History are wired to real server RPCs
     // and the authoritative ledger. Request / Gift coins are shown but disabled
