@@ -72,6 +72,7 @@ class TranslateViewModel @Inject constructor(
             try {
                 val translated = StringBuilder()
                 var detectedSource: String? = null
+                var providerName: String? = null
                 chunks.forEachIndexed { index, chunk ->
                     val part = withTimeout(25_000L) {
                         translateApi.translate(chunk, snapshot.target, snapshot.source)
@@ -81,6 +82,7 @@ class TranslateViewModel @Inject constructor(
                         throw IllegalStateException("Translation provider returned an empty result")
                     }
                     detectedSource = detectedSource ?: part.sourceLang
+                    providerName = providerName ?: part.provider
                     translated.append(part.translated)
                     _state.value = _state.value.copy(
                         loading = true,
@@ -95,7 +97,7 @@ class TranslateViewModel @Inject constructor(
                             translated = translated.toString(),
                             sourceLang = detectedSource,
                             targetLang = snapshot.target,
-                            provider = "gaga-translate",
+                            provider = providerName ?: "gaga-translate",
                         ),
                         error = null,
                         progressCurrent = chunks.size,
