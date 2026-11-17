@@ -28,6 +28,8 @@ data class TranslateUiState(
     val loading: Boolean = false,
     val result: TranslateResult? = null,
     val error: String? = null,
+    val progressCurrent: Int = 0,
+    val progressTotal: Int = 0,
 )
 
 @HiltViewModel
@@ -54,22 +56,51 @@ class TranslateViewModel @Inject constructor(
             _state.value = snapshot.copy(error = "Nothing to translate")
             return
         }
-        // Keep the client limit aligned with the Edge Function's 5,000-character cap.
-        if (body.length > 5_000) {
-            _state.value = snapshot.copy(error = "This text is too long. Translate up to 5,000 characters at a time.")
+        if (body.length > 80_000) {
+            _state.value = snapshot.copy(error = "This document is too large to translate in one operation.")
             return
         }
         if (snapshot.loading) return
         activeJob?.cancel()
         val requestId = ++requestSequence
-        _state.value = snapshot.copy(loading = true, error = null, result = null)
+        val chunks = splitForTranslation(body, 4_500)
+        _state.value = snapshot.copy(
+            loading = true, error = null, result = null,
+            progressCurrent = 0, progressTotal = chunks.size,
+        )
         activeJob = viewModelScope.launch {
             try {
-                val result = withTimeout(25_000L) {
-                    translateApi.translate(body, snapshot.target, snapshot.source)
+                val translated = StringBuilder()
+                var detectedSource: String? = null
+                chunks.forEachIndexed { index, chunk ->
+                    val part = withTimeout(25_000L) {
+                        translateApi.translate(chunk, snapshot.target, snapshot.source)
+                    }
+                    if (requestId != requestSequence) return@launch
+                    if (part.translated.isBlank()) {
+                        throw IllegalStateException("Translation provider returned an empty result")
+                    }
+                    detectedSource = detectedSource ?: part.sourceLang
+                    translated.append(part.translated)
+                    _state.value = _state.value.copy(
+                        loading = true,
+                        progressCurrent = index + 1,
+                        progressTotal = chunks.size,
+                    )
                 }
                 if (requestId == requestSequence) {
-                    _state.value = _state.value.copy(loading = false, result = result, error = null)
+                    _state.value = _state.value.copy(
+                        loading = false,
+                        result = TranslateResult(
+                            translated = translated.toString(),
+                            sourceLang = detectedSource,
+                            targetLang = snapshot.target,
+                            provider = "gaga-translate",
+                        ),
+                        error = null,
+                        progressCurrent = chunks.size,
+                        progressTotal = chunks.size,
+                    )
                 }
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
@@ -86,6 +117,25 @@ class TranslateViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    private fun splitForTranslation(text: String, maxLength: Int): List<String> {
+        if (text.length <= maxLength) return listOf(text)
+        val chunks = mutableListOf<String>()
+        var remaining = text
+        while (remaining.length > maxLength) {
+            val newline = remaining.lastIndexOf('\n', maxLength)
+            val space = remaining.lastIndexOf(' ', maxLength)
+            val boundary = when {
+                newline > maxLength / 2 -> newline + 1
+                space > maxLength / 2 -> space + 1
+                else -> maxLength
+            }
+            chunks += remaining.substring(0, boundary)
+            remaining = remaining.substring(boundary)
+        }
+        if (remaining.isNotEmpty()) chunks += remaining
+        return chunks
     }
 
     fun reset() {
