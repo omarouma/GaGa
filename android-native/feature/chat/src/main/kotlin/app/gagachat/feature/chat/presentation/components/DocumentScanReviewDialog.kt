@@ -93,19 +93,19 @@ fun DocumentScanReviewDialog(
                                 TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
                             }
                             try {
-                                val text = withContext(Dispatchers.IO) {
-                                    buildString {
-                                        pageImages.take(50).forEachIndexed { index, uri ->
-                                            val image = InputImage.fromFilePath(context, uri)
-                                            val pageText = recognizer.process(image).await().text
-                                            append("Page ${index + 1}\n")
-                                            append(pageText.take(20_000))
-                                            append("\n\n")
-                                            withContext(Dispatchers.Main) { progress = index + 1 }
-                                        }
+                                val text = StringBuilder()
+                                pageImages.take(50).forEachIndexed { index, uri ->
+                                    val pageText = withContext(Dispatchers.IO) {
+                                        val image = InputImage.fromFilePath(context, uri)
+                                        recognizer.process(image).await().text
                                     }
+                                    text.append("Page ${index + 1}\n")
+                                    text.append(pageText.take(20_000))
+                                    text.append("\n\n")
+                                    progress = index + 1
+                                    if (text.length >= 80_000) return@forEachIndexed
                                 }
-                                extracted = text.take(80_000)
+                                extracted = text.toString().take(80_000)
                                 if (extracted.isBlank()) error = "No readable text was found. Try a clearer scan or another script."
                             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                                 throw cancelled
