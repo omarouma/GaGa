@@ -51,6 +51,7 @@ fun TranslateDialog(
     originalText: String,
     onDismiss: () -> Unit,
     onTranslationReady: ((String) -> Unit)? = null,
+    translationActionLabel: String = "Export translated PDF",
     viewModel: TranslateViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -162,8 +163,8 @@ fun TranslateDialog(
                     Text("Copy")
                 }
                 if (onTranslationReady != null) {
-                    TextButton(onClick = { onTranslationReady(result.translated) }) {
-                        Text("Export translated PDF")
+                    TextButton(onClick = { onTranslationReady(result.translated); viewModel.reset() }) {
+                        Text(translationActionLabel)
                     }
                 }
             }
