@@ -1544,6 +1544,7 @@ private fun MessageList(
                     onOpenContact = onOpenContact,
                     leadingAvatarUrl = if (isRunEnd) senderAvatar else null,
                     senderName = senderName,
+                    showLeadingAvatar = isRunEnd,
                     grouped = sameRunAsAbove,
                 )
             }
