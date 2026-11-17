@@ -102,17 +102,20 @@ class TranslateViewModel @Inject constructor(
                         progressTotal = chunks.size,
                     )
                 }
+            } catch (_: TimeoutCancellationException) {
+                if (requestId == requestSequence) {
+                    _state.value = _state.value.copy(
+                        loading = false,
+                        error = "Translation timed out. Please try again.",
+                    )
+                }
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (throwable: Throwable) {
                 if (requestId == requestSequence) {
                     _state.value = _state.value.copy(
                         loading = false,
-                        error = if (throwable is TimeoutCancellationException) {
-                            "Translation timed out. Please try again."
-                        } else {
-                            friendly(throwable)
-                        },
+                        error = friendly(throwable),
                     )
                 }
             }
