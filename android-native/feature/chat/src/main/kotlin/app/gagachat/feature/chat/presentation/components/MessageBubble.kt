@@ -1019,6 +1019,7 @@ private fun MediaVideo(message: Message, contentColor: Color, onRetry: () -> Uni
         ?: rememberExistingLocalMedia(message.localMediaPath)
     var aspect by remember(thumb) { mutableFloatStateOf(16f / 10f) }
     val hasPreview = thumb != null
+    var loadFailed by remember(thumb) { mutableStateOf(false) }
     val status = mediaStatus(message, hasPreview = hasPreview, gated = gate.needsPrompt)
     Box(
         modifier = Modifier
@@ -1037,9 +1038,15 @@ private fun MediaVideo(message: Message, contentColor: Color, onRetry: () -> Uni
                 contentDescription = "Video",
                 contentScale = ContentScale.Fit,
                 onState = { state ->
-                    if (state is AsyncImagePainter.State.Success) {
-                        val size = state.painter.intrinsicSize
-                        aspect = chatPhotoAspectRatio(size.width, size.height)
+                    when (state) {
+                        is AsyncImagePainter.State.Success -> {
+                            loadFailed = false
+                            val size = state.painter.intrinsicSize
+                            aspect = chatPhotoAspectRatio(size.width, size.height)
+                        }
+                        is AsyncImagePainter.State.Error -> loadFailed = true
+                        is AsyncImagePainter.State.Loading,
+                        is AsyncImagePainter.State.Empty -> loadFailed = false
                     }
                 },
                 modifier = Modifier.fillMaxSize(),
@@ -1097,6 +1104,21 @@ private fun MediaVideo(message: Message, contentColor: Color, onRetry: () -> Uni
         // the exact double-label defect this change removes.
         if (hasPreview) {
             UploadStatusOverlay(status = status, progress = message.uploadProgress, onRetry = onRetry)
+        }
+        if (loadFailed) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MediaLabelScrim)
+                    .clickable { gate.requestLoad() }
+                    .padding(GagaDimens.space12),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Icon(Icons.Filled.Refresh, contentDescription = "Retry loading video", tint = Color.White)
+                Text("Couldn't load video · Tap to retry", color = Color.White,
+                    style = MaterialTheme.typography.labelMedium)
+            }
         }
     }
 }
