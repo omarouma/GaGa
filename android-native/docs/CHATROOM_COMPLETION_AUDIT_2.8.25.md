@@ -56,3 +56,12 @@ Before implementing these items, define and migrate the backend/API contract, pe
 - Verify LiveKit audio/video calls on physical devices and test microphone/camera permission denial.
 - Confirm min/target SDK, ARM ABIs, package ID, versionCode and signing certificates separately for direct APK and Play AAB.
 - Do not publish or replace the 2.8.24 production build until all release gates pass.
+
+
+## Follow-up language and document review
+
+- Confirmed existing manual message translation is wired to the long-press action menu and the authenticated translation Edge Function.
+- Found a consent defect: the translation dialog initiated cloud translation immediately on open even though it disclosed third-party processing. Corrected the dialog to require an explicit consent checkbox and a deliberate Translate tap before any request is sent. Changing the target language no longer silently triggers another cloud request.
+- Confirmed existing image OCR is local and limited to bundled Latin/Chinese recognition models. Bengali OCR is not supported by those models.
+- Added the full translation, document-scanning, OCR, export, privacy, performance and WhatsApp parity requirements in `CHAT_TRANSLATION_DOCUMENT_SCAN_AND_WHATSAPP_PARITY_2.8.25.md`.
+- A multi-page document scanner is not yet implemented. It requires scanner integration, PDF/page processing, OCR engine selection (especially Bengali), translated-document preview/export and device acceptance testing. The Google ML Kit Document Scanner is the preferred Android candidate, with a fallback for devices without compatible Google Play services.
