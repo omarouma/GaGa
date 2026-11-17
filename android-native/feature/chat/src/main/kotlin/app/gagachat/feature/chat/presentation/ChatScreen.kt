@@ -298,10 +298,15 @@ fun ChatRoute(
     val launchDocumentScanner = rememberDocumentScanner(
         onScanned = { pdfUri, pageCount, pageImages ->
             scope.launch {
+                // Treat the PDF and page images as one scan transaction. Silently
+                // dropping an unreadable page would produce incomplete OCR while
+                // still presenting the scan as complete.
+                val stagedFiles = mutableListOf<java.io.File>()
                 val stable = runCatching {
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                         fun copyToCache(uri: Uri, prefix: String, suffix: String): Uri {
                             val file = java.io.File.createTempFile(prefix, suffix, context.cacheDir)
+                            stagedFiles += file
                             try {
                                 context.contentResolver.openInputStream(uri)?.use { input ->
                                     file.outputStream().use { output -> input.copyTo(output) }
@@ -313,8 +318,8 @@ fun ChatRoute(
                             }
                         }
                         val pdf = copyToCache(pdfUri, "gaga-scan-", ".pdf")
-                        val pages = pageImages.mapNotNull { uri ->
-                            runCatching { copyToCache(uri, "gaga-scan-page-", ".jpg") }.getOrNull()
+                        val pages = pageImages.map { uri ->
+                            copyToCache(uri, "gaga-scan-page-", ".jpg")
                         }
                         pdf to pages
                     }
@@ -326,7 +331,10 @@ fun ChatRoute(
                         else "Scanned $pageCount page(s). Review text or send the PDF.",
                     )
                 }.onFailure {
-                    snackbarHostState.showSnackbar("Couldn't prepare the scanned PDF. Please scan again.")
+                    withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        stagedFiles.forEach { it.delete() }
+                    }
+                    snackbarHostState.showSnackbar("Couldn't prepare every scanned page. No partial scan was kept; please scan again.")
                 }
             }
         },
