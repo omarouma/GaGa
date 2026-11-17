@@ -32,6 +32,7 @@ import kotlinx.coroutines.launch
 fun AttachmentBrowserSheet(
     messages: List<Message>, onDismiss: () -> Unit, onPhoneFile: () -> Unit,
     onGallery: () -> Unit, onSend: (Message) -> Unit,
+    onScanDocument: () -> Unit = {},
     viewModel: AttachmentBrowserViewModel = hiltViewModel(),
 ) {
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
@@ -61,6 +62,9 @@ fun AttachmentBrowserSheet(
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().heightIn(max = 620.dp).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Select file", style = MaterialTheme.typography.titleLarge)
+            OutlinedButton(onClick = onScanDocument, modifier = Modifier.fillMaxWidth()) {
+                Text("Scan document · multi-page PDF")
+            }
             ScrollableTabRow(selectedTabIndex = tab, edgePadding = 0.dp) {
                 listOf("Chat", "Favorites", "Gallery", "Phone files").forEachIndexed { index, title ->
                     Tab(selected = tab == index, onClick = { tab = index; selected = null }, text = { Text(title) })
