@@ -133,6 +133,8 @@ import app.gagachat.feature.chat.presentation.components.LiveLocationDurationDia
 import app.gagachat.feature.chat.presentation.components.MediaReviewSheet
 import app.gagachat.feature.chat.presentation.components.MediaViewerOverlay
 import app.gagachat.feature.chat.presentation.components.AttachmentBrowserSheet
+import app.gagachat.feature.chat.presentation.components.DocumentScanReviewDialog
+import app.gagachat.feature.chat.presentation.components.rememberDocumentScanner
 import app.gagachat.feature.chat.presentation.components.ViewOncePhotoDialog
 import app.gagachat.feature.chat.presentation.components.GaGaContactPickerSheet
 import app.gagachat.feature.chat.presentation.components.FileReviewDialog
@@ -151,6 +153,12 @@ import app.gagachat.feature.chat.presentation.components.rememberDocumentOpener
 import app.gagachat.feature.chat.presentation.components.rememberDocumentSaver
 import app.gagachat.feature.chat.presentation.components.rememberMediaPicker
 import kotlinx.coroutines.launch
+
+private data class ScannedChatDocument(
+    val pdfUri: Uri,
+    val pageCount: Int,
+    val pageImages: List<Uri>,
+)
 
 private val mapUrlRegex = Regex("""(?i)https?://(?:www\.)?(?:maps\.google\.[^/]+|google\.[^/]+/maps|maps\.app\.goo\.gl)/\S+""")
 private val coordinateRegex = Regex("""(?<!\d)(-?(?:[0-8]?\d(?:\.\d+)?|90(?:\.0+)?))\s*,\s*(-?(?:1[0-7]\d(?:\.\d+)?|[0-9]?\d(?:\.\d+)?|180(?:\.0+)?))(?!\d)""")
@@ -267,6 +275,7 @@ fun ChatRoute(
     // A picked video is staged for a preview/caption step before upload.
     var videoReviewUri by remember { mutableStateOf<Uri?>(null) }
     var pendingFileReview by remember { mutableStateOf<Pair<Uri, String>?>(null) }
+    var scannedDocument by remember { mutableStateOf<ScannedChatDocument?>(null) }
     var showFileBrowser by remember { mutableStateOf(false) }
     var showGaGaContacts by remember { mutableStateOf(false) }
     val mediaPicker = rememberMediaPicker(
@@ -285,6 +294,28 @@ fun ChatRoute(
         onContactPicked = { pendingContactCard = it },
     )
     val context = LocalContext.current
+    val launchDocumentScanner = rememberDocumentScanner(
+        onScanned = { pdfUri, pageCount, pageImages ->
+            scope.launch {
+                val stablePdf = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    val file = java.io.File.createTempFile("gaga-scan-", ".pdf", context.cacheDir)
+                    val copied = runCatching {
+                        context.contentResolver.openInputStream(pdfUri)?.use { input ->
+                            file.outputStream().use { output -> input.copyTo(output) }
+                        } ?: error("Scanner PDF is unavailable")
+                        file
+                    }.getOrElse {
+                        file.delete()
+                        throw it
+                    }
+                    copied
+                }
+                scannedDocument = ScannedChatDocument(Uri.fromFile(stablePdf), pageCount, pageImages)
+                snackbarHostState.showSnackbar("Scanned $pageCount page(s). Review text or send the PDF.")
+            }
+        },
+        onError = { message -> scope.launch { snackbarHostState.showSnackbar(message) } },
+    )
     val documentOpener = rememberDocumentOpener()
     val documentSaver = rememberDocumentSaver()
     var viewerMessage by remember { mutableStateOf<Message?>(null) }
@@ -728,7 +759,8 @@ fun ChatRoute(
             onDismiss = { showFileBrowser = false },
             onPhoneFile = { showFileBrowser = false; mediaPicker.pickFile() },
             onGallery = { showFileBrowser = false; mediaPicker.pickImages() },
-            onSend = { source -> showFileBrowser = false; viewModel.forwardMessage(source) })
+            onSend = { source -> showFileBrowser = false; viewModel.forwardMessage(source) },
+            onScanDocument = { showFileBrowser = false; launchDocumentScanner() })
         if (showGaGaContacts) GaGaContactPickerSheet(
             onDismiss = { showGaGaContacts = false },
             onPhoneContact = { showGaGaContacts = false; contactPicker() },
@@ -736,6 +768,16 @@ fun ChatRoute(
         pendingFileReview?.let { (uri, kind) -> FileReviewDialog(uri, kind, state.title,
             onDismiss = { pendingFileReview = null },
             onSend = { pendingFileReview = null; viewModel.sendMedia(uri, kind) }) }
+        scannedDocument?.let { scan ->
+            DocumentScanReviewDialog(
+                pdfUri = scan.pdfUri,
+                pageCount = scan.pageCount,
+                pageImages = scan.pageImages,
+                onDismiss = { scannedDocument = null },
+                onSendOriginal = { uri -> scannedDocument = null; pendingFileReview = uri to "file" },
+                onSendTranslated = { uri -> scannedDocument = null; pendingFileReview = uri to "file" },
+            )
+        }
         LaunchedEffect(state.currentUserId) {
             reviewUris = null; videoReviewUri = null; pendingFileReview = null; pendingContactCard = null; selectedContactCard = null
             viewerMessage = null; forwardingMessage = null; showFileBrowser = false; showGaGaContacts = false
