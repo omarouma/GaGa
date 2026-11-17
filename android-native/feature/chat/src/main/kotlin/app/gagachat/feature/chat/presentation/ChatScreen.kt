@@ -330,8 +330,20 @@ fun ChatRoute(
                 }
             }
         },
-        onError = { message -> scope.launch { snackbarHostState.showSnackbar(message) } },
+        onError = { message ->
+            showFileBrowser = true
+            scope.launch { snackbarHostState.showSnackbar(message) }
+        },
     )
+    LaunchedEffect(context) {
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val expiry = System.currentTimeMillis() - 24L * 60L * 60L * 1000L
+            context.cacheDir.listFiles()?.filter { file ->
+                (file.name.startsWith("gaga-scan-") || file.name.startsWith("gaga-scan-page-") || file.name.startsWith("gaga-translated-")) &&
+                    file.lastModified() < expiry
+            }?.forEach { it.delete() }
+        }
+    }
     val documentOpener = rememberDocumentOpener()
     val documentSaver = rememberDocumentSaver()
     var viewerMessage by remember { mutableStateOf<Message?>(null) }
