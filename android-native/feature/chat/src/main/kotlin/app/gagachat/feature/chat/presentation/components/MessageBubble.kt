@@ -144,6 +144,8 @@ fun MessageBubble(
     leadingAvatarUrl: String? = null,
     /** Name used for the avatar's initials fallback. */
     senderName: String = "",
+    /** Draw the peer avatar on this row, even when only the initials are available. */
+    showLeadingAvatar: Boolean = leadingAvatarUrl != null,
     /** True when this message continues the previous sender's run. */
     grouped: Boolean = false,
     modifier: Modifier = Modifier,
@@ -182,7 +184,7 @@ fun MessageBubble(
             // Incoming rows reserve a fixed avatar gutter so bubbles stay
             // left-aligned whether or not this row carries the avatar.
             if (!isOutgoing && !selectionMode) {
-                if (leadingAvatarUrl != null || senderName.isNotBlank()) {
+                if (showLeadingAvatar) {
                     GagaAvatar(
                         imageUrl = leadingAvatarUrl,
                         name = senderName,
@@ -803,6 +805,7 @@ private fun MediaImage(
     val gate = rememberGatedRemoteUrl(message.localId, message.mediaUrl)
     val model = rememberExistingLocalMedia(message.localMediaPath) ?: gate.url
     var aspect by remember(model) { mutableFloatStateOf(4f / 3f) }
+    var loadFailed by remember(model) { mutableStateOf(false) }
     val hasPreview = model != null
     val status = mediaStatus(message, hasPreview = hasPreview, gated = gate.needsPrompt)
     Box(
@@ -822,9 +825,15 @@ private fun MediaImage(
                 contentDescription = "Photo",
                 contentScale = ContentScale.Fit,
                 onState = { state ->
-                    if (state is AsyncImagePainter.State.Success) {
-                        val size = state.painter.intrinsicSize
-                        aspect = chatPhotoAspectRatio(size.width, size.height)
+                    when (state) {
+                        is AsyncImagePainter.State.Success -> {
+                            loadFailed = false
+                            val size = state.painter.intrinsicSize
+                            aspect = chatPhotoAspectRatio(size.width, size.height)
+                        }
+                        is AsyncImagePainter.State.Error -> loadFailed = true
+                        is AsyncImagePainter.State.Loading,
+                        is AsyncImagePainter.State.Empty -> loadFailed = false
                     }
                 },
                 modifier = Modifier.fillMaxSize(),
@@ -832,6 +841,21 @@ private fun MediaImage(
             // Drawn only over a real preview, so the upload lifecycle can never
             // collide with the placeholder card's own progress (the V3.0 defect).
             UploadStatusOverlay(status = status, progress = message.uploadProgress, onRetry = onRetry)
+            if (loadFailed) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MediaLabelScrim)
+                        .clickable { gate.requestLoad() }
+                        .padding(GagaDimens.space12),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Icon(Icons.Filled.Refresh, contentDescription = "Retry loading photo", tint = Color.White)
+                    Text("Couldn't load photo · Tap to retry", color = Color.White,
+                        style = MaterialTheme.typography.labelMedium)
+                }
+            }
         } else {
             // One surface for every "no preview yet" state (uploading, failed,
             // gated, resolving) so the bubble is never an unexplained grey box and
