@@ -50,6 +50,7 @@ import app.gagachat.feature.chat.presentation.TranslateViewModel
 fun TranslateDialog(
     originalText: String,
     onDismiss: () -> Unit,
+    onTranslationReady: ((String) -> Unit)? = null,
     viewModel: TranslateViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -159,6 +160,11 @@ fun TranslateDialog(
             if (result != null) {
                 TextButton(onClick = { clipboard.setText(AnnotatedString(result.translated)) }) {
                     Text("Copy")
+                }
+                if (onTranslationReady != null) {
+                    TextButton(onClick = { onTranslationReady(result.translated) }) {
+                        Text("Export translated PDF")
+                    }
                 }
             }
         },
