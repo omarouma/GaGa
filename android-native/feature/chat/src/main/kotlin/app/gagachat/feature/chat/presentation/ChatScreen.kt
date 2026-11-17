@@ -331,7 +331,7 @@ fun ChatRoute(
                         else "Scanned $pageCount page(s). Review text or send the PDF.",
                     )
                 }.onFailure {
-                    withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    withContext(kotlinx.coroutines.NonCancellable + kotlinx.coroutines.Dispatchers.IO) {
                         stagedFiles.forEach { it.delete() }
                     }
                     snackbarHostState.showSnackbar("Couldn't prepare every scanned page. No partial scan was kept; please scan again.")
