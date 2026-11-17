@@ -7,6 +7,9 @@ import app.gagachat.core.network.rest.TranslateApi
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -34,9 +37,14 @@ class TranslateViewModel @Inject constructor(
 
     private val _state = MutableStateFlow(TranslateUiState())
     val state: StateFlow<TranslateUiState> = _state.asStateFlow()
+    private var activeJob: Job? = null
+    private var requestSequence: Long = 0L
 
     fun setTarget(code: String) {
-        _state.value = _state.value.copy(target = code, result = null, error = null)
+        if (code == _state.value.target) return
+        activeJob?.cancel()
+        requestSequence += 1
+        _state.value = _state.value.copy(target = code, loading = false, result = null, error = null)
     }
 
     fun translate(text: String) {
@@ -46,22 +54,44 @@ class TranslateViewModel @Inject constructor(
             _state.value = snapshot.copy(error = "Nothing to translate")
             return
         }
-        _state.value = snapshot.copy(loading = true, error = null)
-        viewModelScope.launch {
-            runCatching { translateApi.translate(body, snapshot.target, snapshot.source) }
-                .onSuccess { result ->
+        // Keep the client limit aligned with the Edge Function's 5,000-character cap.
+        if (body.length > 5_000) {
+            _state.value = snapshot.copy(error = "This text is too long. Translate up to 5,000 characters at a time.")
+            return
+        }
+        if (snapshot.loading) return
+        activeJob?.cancel()
+        val requestId = ++requestSequence
+        _state.value = snapshot.copy(loading = true, error = null, result = null)
+        activeJob = viewModelScope.launch {
+            try {
+                val result = withTimeout(25_000L) {
+                    translateApi.translate(body, snapshot.target, snapshot.source)
+                }
+                if (requestId == requestSequence) {
                     _state.value = _state.value.copy(loading = false, result = result, error = null)
                 }
-                .onFailure { throwable ->
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (throwable: Throwable) {
+                if (requestId == requestSequence) {
                     _state.value = _state.value.copy(
                         loading = false,
-                        error = friendly(throwable),
+                        error = if (throwable is TimeoutCancellationException) {
+                            "Translation timed out. Please try again."
+                        } else {
+                            friendly(throwable)
+                        },
                     )
                 }
+            }
         }
     }
 
     fun reset() {
+        activeJob?.cancel()
+        activeJob = null
+        requestSequence += 1
         _state.value = TranslateUiState()
     }
 
@@ -72,6 +102,8 @@ class TranslateViewModel @Inject constructor(
             "Please sign in again to translate."
         throwable.message?.contains("timeout", ignoreCase = true) == true ->
             "Translation timed out. Please try again."
+        throwable.message?.contains("text_too_long", ignoreCase = true) == true ->
+            "This text is too long. Translate up to 5,000 characters at a time."
         else -> "Couldn't translate right now. Please try again."
     }
 }
