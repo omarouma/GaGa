@@ -106,7 +106,7 @@ fun TranslateDialog(
                     state.loading -> Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(Modifier.width(20.dp), strokeWidth = 2.dp)
                         Spacer(Modifier.width(12.dp))
-                        Text("Translating\u2026", style = MaterialTheme.typography.bodyMedium)
+                        Text(if (state.progressTotal > 1) "Translating part ${state.progressCurrent} of ${state.progressTotal}…" else "Translating…", style = MaterialTheme.typography.bodyMedium)
                     }
                     state.error != null -> Text(
                         state.error.orEmpty(),
