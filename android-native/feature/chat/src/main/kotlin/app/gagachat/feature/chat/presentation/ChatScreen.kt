@@ -276,6 +276,7 @@ fun ChatRoute(
     var videoReviewUri by remember { mutableStateOf<Uri?>(null) }
     var pendingFileReview by remember { mutableStateOf<Pair<Uri, String>?>(null) }
     var scannedDocument by remember { mutableStateOf<ScannedChatDocument?>(null) }
+    var translateDraftOpen by remember { mutableStateOf(false) }
     var showFileBrowser by remember { mutableStateOf(false) }
     var showGaGaContacts by remember { mutableStateOf(false) }
     val mediaPicker = rememberMediaPicker(
@@ -733,6 +734,10 @@ fun ChatRoute(
                     onTransferCoins = onTransferCoins,
                     onSplitBill = { showSplitBillFromMenu = true },
                     onOpenPaymentHistory = onOpenPaymentHistory,
+                    onTranslateDraft = {
+                        if (state.draft.isBlank()) scope.launch { snackbarHostState.showSnackbar("Write a message first, then translate it.") }
+                        else translateDraftOpen = true
+                    },
                     isRecording = state.isRecording,
                     recordingElapsedMs = state.recordingElapsedMs,
                     recordingLevels = state.recordingLevels,
@@ -1013,6 +1018,17 @@ fun ChatRoute(
             )
         }
 
+        if (translateDraftOpen && state.draft.isNotBlank()) {
+            TranslateDialog(
+                originalText = state.draft,
+                onDismiss = { translateDraftOpen = false },
+                onTranslationReady = { translated ->
+                    viewModel.onDraftChange(translated)
+                    translateDraftOpen = false
+                },
+                translationActionLabel = "Use translated text",
+            )
+        }
         translateSourceMessage?.let { source ->
             TranslateDialog(
                 originalText = source.text.orEmpty(),
