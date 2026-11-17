@@ -89,3 +89,10 @@ Before implementing these items, define and migrate the backend/API contract, pe
 - **Cache lifecycle:** scanned source/page temporary files need cleanup after successful upload, cancellation, and abandoned review. Add lifecycle cleanup before public release.
 - **Build/test:** no Android Gradle compile, unit test, instrumentation test or physical-device scanner/OCR test has yet been run for these commits.
 
+
+
+## Continuation hardening — 2026-11-17
+
+- Fixed scanner staging so every returned page image must be copied successfully; page-copy failures are no longer silently dropped with `mapNotNull`.
+- PDF and page images are treated as one staging transaction. If staging fails or the screen coroutine is cancelled, temporary files created by that staging attempt are deleted using a non-cancellable cleanup context.
+- This is a source-level reliability correction. It has not yet been compile-verified or exercised on a physical device; scanner and OCR acceptance remain release blockers.
