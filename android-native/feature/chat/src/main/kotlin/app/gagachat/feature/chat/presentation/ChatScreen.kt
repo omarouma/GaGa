@@ -297,21 +297,36 @@ fun ChatRoute(
     val launchDocumentScanner = rememberDocumentScanner(
         onScanned = { pdfUri, pageCount, pageImages ->
             scope.launch {
-                val stablePdf = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    val file = java.io.File.createTempFile("gaga-scan-", ".pdf", context.cacheDir)
-                    val copied = runCatching {
-                        context.contentResolver.openInputStream(pdfUri)?.use { input ->
-                            file.outputStream().use { output -> input.copyTo(output) }
-                        } ?: error("Scanner PDF is unavailable")
-                        file
-                    }.getOrElse {
-                        file.delete()
-                        throw it
+                val stable = runCatching {
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        fun copyToCache(uri: Uri, prefix: String, suffix: String): Uri {
+                            val file = java.io.File.createTempFile(prefix, suffix, context.cacheDir)
+                            try {
+                                context.contentResolver.openInputStream(uri)?.use { input ->
+                                    file.outputStream().use { output -> input.copyTo(output) }
+                                } ?: error("Scanned file is unavailable")
+                                Uri.fromFile(file)
+                            } catch (failure: Exception) {
+                                file.delete()
+                                throw failure
+                            }
+                        }
+                        val pdf = copyToCache(pdfUri, "gaga-scan-", ".pdf")
+                        val pages = pageImages.mapNotNull { uri ->
+                            runCatching { copyToCache(uri, "gaga-scan-page-", ".jpg") }.getOrNull()
+                        }
+                        pdf to pages
                     }
-                    copied
                 }
-                scannedDocument = ScannedChatDocument(Uri.fromFile(stablePdf), pageCount, pageImages)
-                snackbarHostState.showSnackbar("Scanned $pageCount page(s). Review text or send the PDF.")
+                stable.onSuccess { (pdf, pages) ->
+                    scannedDocument = ScannedChatDocument(pdf, pageCount, pages)
+                    snackbarHostState.showSnackbar(
+                        if (pages.isEmpty()) "Scanned PDF is ready. Page text extraction is unavailable for this scan."
+                        else "Scanned $pageCount page(s). Review text or send the PDF.",
+                    )
+                }.onFailure {
+                    snackbarHostState.showSnackbar("Couldn't prepare the scanned PDF. Please scan again.")
+                }
             }
         },
         onError = { message -> scope.launch { snackbarHostState.showSnackbar(message) } },
