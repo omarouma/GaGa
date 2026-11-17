@@ -107,6 +107,34 @@ class ChatConversationLayoutTest {
         compose.onNodeWithTag("chat-message-input").assertIsDisplayed()
         save("dark-large-text")
     }
+    @Test fun incomingGroupedMessagesShowInitialsOnlyAtRunEnd() {
+        compose.setContent {
+            GagaTheme {
+                Surface {
+                    Column(Modifier.width(320.dp)) {
+                        val first = message("incoming-1", MessageType.TEXT, "First")
+                            .copy(senderId = "peer", senderName = "Sakib Hossen")
+                        val second = message("incoming-2", MessageType.TEXT, "Second")
+                            .copy(senderId = "peer", senderName = "Sakib Hossen")
+                        MessageBubble(
+                            message = first, isOutgoing = false, currentUserId = "me",
+                            repliedMessage = null, onRetry = {}, onMediaClick = {},
+                            onLongPress = {}, onReactionClick = { _, _ -> }, onReplyClick = {},
+                            senderName = "Sakib Hossen", showLeadingAvatar = false, grouped = true,
+                        )
+                        MessageBubble(
+                            message = second, isOutgoing = false, currentUserId = "me",
+                            repliedMessage = null, onRetry = {}, onMediaClick = {},
+                            onLongPress = {}, onReactionClick = { _, _ -> }, onReplyClick = {},
+                            senderName = "Sakib Hossen", showLeadingAvatar = true, grouped = true,
+                        )
+                    }
+                }
+            }
+        }
+        compose.onAllNodesWithText("SH", useUnmergedTree = true).assertCountEquals(1)
+    }
+
     @Test fun photoUsesDecodedAspectAndStillOpensViewer() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val file = File(context.cacheDir, "chat-layout-photo.png")
