@@ -307,7 +307,7 @@ fun ChatRoute(
                         fun copyToCache(uri: Uri, prefix: String, suffix: String): Uri {
                             val file = java.io.File.createTempFile(prefix, suffix, context.cacheDir)
                             stagedFiles += file
-                            try {
+                            return try {
                                 context.contentResolver.openInputStream(uri)?.use { input ->
                                     file.outputStream().use { output -> input.copyTo(output) }
                                 } ?: error("Scanned file is unavailable")
@@ -331,7 +331,7 @@ fun ChatRoute(
                         else "Scanned $pageCount page(s). Review text or send the PDF.",
                     )
                 }.onFailure {
-                    withContext(kotlinx.coroutines.NonCancellable + kotlinx.coroutines.Dispatchers.IO) {
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable + kotlinx.coroutines.Dispatchers.IO) {
                         stagedFiles.forEach { it.delete() }
                     }
                     snackbarHostState.showSnackbar("Couldn't prepare every scanned page. No partial scan was kept; please scan again.")
