@@ -96,3 +96,10 @@ Before implementing these items, define and migrate the backend/API contract, pe
 - Fixed scanner staging so every returned page image must be copied successfully; page-copy failures are no longer silently dropped with `mapNotNull`.
 - PDF and page images are treated as one staging transaction. If staging fails or the screen coroutine is cancelled, temporary files created by that staging attempt are deleted using a non-cancellable cleanup context.
 - This is a source-level reliability correction. It has not yet been compile-verified or exercised on a physical device; scanner and OCR acceptance remain release blockers.
+
+
+## CI compile correction — 2026-11-17
+
+- The first full Android validation reached `:feature:chat:compileReleaseKotlin` and identified two scanner-staging compile errors in `ChatScreen.kt`: the local cache-copy helper did not explicitly return its URI, and the cleanup callback used an unqualified `withContext` reference.
+- Both source errors were corrected on the isolated 2.8.25 development branch. A fresh CI run is required to confirm the fix.
+- The same failed run reported GitHub Actions artifact-storage quota exhaustion during artifact upload. No APK/AAB was produced because compilation failed; artifact-storage quota must be available for a downloadable build.
