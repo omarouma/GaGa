@@ -3,7 +3,7 @@ name: Build approved signed GaGa candidate
 # Builds candidates only; never changes the live update manifest or publishes a release.\n# Release owner must still complete physical-device and Play internal-track checks.
 on:
   push:
-    branches: [main, codex/private-release-76, codex/group-chat-controls]
+    branches: [main, codex/private-release-76, codex/group-chat-controls, release/2.8.24-final-polish]
     paths:
       - "android-native/**"
       - ".github/workflows/build-signed-candidate.yml"
@@ -24,7 +24,7 @@ jobs:
           java-version: '17'
       - uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools platforms;android-36 build-tools;35.0.0'
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
@@ -90,7 +90,7 @@ jobs:
           apk=root/"app/build/outputs/apk/release/app-release.apk"
           aab=root/"app/build/outputs/bundle/release/app-release.aab"
           assert apk.is_file() and aab.is_file(), "Signed outputs missing"
-          tools=pathlib.Path(os.environ["ANDROID_HOME"])/"build-tools"/"35.0.0"
+          tools=pathlib.Path(os.environ["ANDROID_HOME"])/"build-tools"/"36.0.0"
           expected=json.loads((root/"ci/release-signing-public.json").read_text())["sha256"]
           rep=subprocess.check_output([str(tools/"apksigner"),"verify","--verbose","--print-certs",str(apk)],text=True)
           match=re.search(r"Signer #1 certificate SHA-256 digest: ([0-9a-f]+)",rep)
