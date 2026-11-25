@@ -72,20 +72,26 @@ class ProductionReleaseGateTests(unittest.TestCase):
 
     def test_verifier_checks_both_certificates_and_apk_identity(self):
         import json
-        pin = json.loads((gate.ROOT / "ci/release-signing-public.json").read_text())
-        cert = pin["sha256"]
-        valid = [f"Signer #1 certificate SHA-256 digest: {cert}", "jar verified.",
-                 f"SHA256: {cert}", f"package: name='{pin['package']}' versionCode='73' versionName='{self.VERSION}'"]
-        def verify(outputs):
-            with patch.object(gate.shutil, "which", side_effect=lambda name: name), patch.object(
-                gate.subprocess, "check_output", side_effect=outputs
-            ):
-                return gate.verify_signed_artifacts(Path("candidate.apk"), Path("candidate.aab"), self.VERSION)
-        self.assertTrue(verify(valid))
-        self.assertFalse(verify(["Signer #1 certificate SHA-256 digest: " + "0" * 64]))
-        self.assertFalse(verify(valid[:2] + ["SHA256: " + "0" * 64]))
-        self.assertFalse(verify(valid[:3] + ["package: name='wrong.app' versionCode='73' versionName='2.7.4'"]))
-        self.assertFalse(verify(valid[:3] + [f"package: name='{pin['package']}' versionCode='73' versionName='0.0.1'"]))
+        # Use a synthetic certificate fixture. The production pin is deliberately
+        # fail-closed until the direct APK and Play upload keys are reconciled.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "ci").mkdir()
+            pin = {"package": "gagachat.app", "sha256": "a" * 64}
+            (root / "ci/release-signing-public.json").write_text(json.dumps(pin))
+            cert = pin["sha256"]
+            valid = [f"Signer #1 certificate SHA-256 digest: {cert}", "jar verified.",
+                     f"SHA256: {cert}", f"package: name='{pin['package']}' versionCode='73' versionName='{self.VERSION}'"]
+            def verify(outputs):
+                with patch.object(gate, "ROOT", root), patch.object(
+                    gate.shutil, "which", side_effect=lambda name: name
+                ), patch.object(gate.subprocess, "check_output", side_effect=outputs):
+                    return gate.verify_signed_artifacts(Path("candidate.apk"), Path("candidate.aab"), self.VERSION)
+            self.assertTrue(verify(valid))
+            self.assertFalse(verify(["Signer #1 certificate SHA-256 digest: " + "0" * 64]))
+            self.assertFalse(verify(valid[:2] + ["SHA256: " + "0" * 64]))
+            self.assertFalse(verify(valid[:3] + ["package: name='wrong.app' versionCode='73' versionName='2.7.4'"]))
+            self.assertFalse(verify(valid[:3] + [f"package: name='{pin['package']}' versionCode='73' versionName='0.0.1'"]))
 
     def test_tag_must_match_app_version(self):
         with tempfile.TemporaryDirectory() as tmp:
