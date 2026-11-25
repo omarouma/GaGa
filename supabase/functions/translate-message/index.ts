@@ -70,14 +70,28 @@ function json(req: Request, body: Record<string, unknown>, status = 200): Respon
 }
 
 async function authenticate(authorization: string | null): Promise<string | null> {
-  if (!authorization || !authorization.toLowerCase().startsWith('bearer ')) return null;
+  if (!authorization || !authorization.toLowerCase().startsWith('bearer ') ||
+      !SUPABASE_URL || !SUPABASE_ANON_KEY) return null;
+  const headers = { apikey: SUPABASE_ANON_KEY, Authorization: authorization };
   const response = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
-    headers: { apikey: SUPABASE_ANON_KEY, Authorization: authorization },
-    signal: AbortSignal.timeout(10_000),
+    headers,
+    signal: AbortSignal.timeout(8000),
   });
   if (response.status === 401 || response.status === 403) return null;
   if (!response.ok) throw new Error('Authentication service unavailable');
-  return (await response.json()).id ?? null;
+  const user = await response.json() as { id?: string };
+  if (typeof user.id !== 'string' || !user.id) return null;
+
+  // JWT validation alone does not revoke an already-issued token on logout.
+  // Require the live session row before sending message text to a provider.
+  const session = await fetch(`${SUPABASE_URL}/rest/v1/rpc/gaga_session_active`, {
+    method: 'POST',
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    body: '{}',
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!session.ok || await session.json() !== true) return null;
+  return user.id;
 }
 
 async function viaLibreTranslate(text: string, source: string, target: string) {
