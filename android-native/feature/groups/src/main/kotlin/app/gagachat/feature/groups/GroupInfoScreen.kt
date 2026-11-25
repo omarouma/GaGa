@@ -170,7 +170,7 @@ fun GroupInfoScreen(
         ) { group ->
             val settings = settingsState ?: GroupSettings(groupId = group.id)
             val myRole = group.members.firstOrNull { it.userId == me }?.role ?: GroupRole.MEMBER
-            val canManage = myRole.isAdmin
+            val canManage = myRole == GroupRole.OWNER || myRole == GroupRole.ADMIN
             val memberIds = group.members.map { it.userId }.toSet()
             val addable = friends.filter { it.user.id !in memberIds }
 

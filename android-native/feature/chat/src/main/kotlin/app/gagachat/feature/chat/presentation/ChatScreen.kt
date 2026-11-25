@@ -51,6 +51,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
@@ -101,6 +102,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -1150,7 +1153,6 @@ private fun ScrollToBottomButton(
  * forward, copy and delete. Edit/delete are only offered for the user's own
  * messages; copy only for text.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MessageActionSheet(
     message: Message,
@@ -1181,120 +1183,241 @@ private fun MessageActionSheet(
     onMessageInfo: () -> Unit,
     onSelectMultiple: () -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val isOwn = message.senderId == currentUserId
     val canEdit = isOwn && message.type == MessageType.TEXT && !message.isDeleted
     val canCopy = !message.text.isNullOrBlank() && !message.isDeleted
     val canDelete = isOwn && !message.isDeleted
-    var showAdvancedActions by remember(message.localId) { mutableStateOf(false) }
+    var showAdvancedActions by remember(message.localId) { mutableStateOf(true) }
     val smartSuggestions = remember(message.text, isGroup) {
         SmartActionDetector.detect(message.text, isGroup)
     }
     val hasLocationAction = (message.type == MessageType.LOCATION && message.latitude != null && message.longitude != null) || SmartActionDetector.hasLocation(message.text)
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        Column(
-            modifier = Modifier.heightIn(max = 540.dp)
-                .verticalScroll(rememberScrollState())
-                .padding(bottom = GagaDimens.space16),
+    // Dark floating quick-action panel anchored over the conversation, matching
+    // the reference design: a 5-up icon grid, reaction strip, then the grouped
+    // GaGa action list.
+    val panelColor = Color(0xFF1E2A23)
+    val onPanel = Color(0xFFF3F7F4)
+    val onPanelMuted = Color(0xB3F3F7F4)
+    val panelDivider = Color(0x26FFFFFF)
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = GagaDimens.space12, vertical = GagaDimens.space24),
+            contentAlignment = Alignment.TopCenter,
         ) {
-            Text("Message actions", style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(horizontal = GagaDimens.space24, vertical = GagaDimens.space8))
-            // Quick reaction strip.
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = GagaDimens.space16, vertical = GagaDimens.space8),
-                horizontalArrangement = Arrangement.SpaceEvenly,
+                    .heightIn(max = 640.dp)
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(panelColor)
+                    .verticalScroll(rememberScrollState())
+                    .padding(vertical = GagaDimens.space8),
             ) {
-                QuickReactions.forEach { emoji ->
-                    Surface(
-                        shape = CircleShape,
-                        color = if (message.hasReaction(emoji, currentUserId)) {
-                            MaterialTheme.colorScheme.primaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.surfaceVariant
-                        },
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(CircleShape)
-                            .clickable { onReact(emoji) },
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
+                val gridActions = buildList {
+                    add(QuickAction(Icons.AutoMirrored.Filled.Forward, "Forward", onForward))
+                    if (!message.isDeleted) add(QuickAction(Icons.Filled.Bookmark, "Favourite", onSave))
+                    add(QuickAction(Icons.Filled.Delete, "Delete", onDeleteForMe))
+                    add(QuickAction(Icons.Filled.Checklist, "Select", onSelectMultiple))
+                    add(QuickAction(Icons.AutoMirrored.Filled.Reply, "Quote", onReply))
+                    add(QuickAction(Icons.Filled.NotificationsActive, "Reminder", onRemind))
+                    if (canCopy) add(QuickAction(Icons.Filled.ContentCopy, "Copy", onCopy))
+                    add(
+                        QuickAction(
+                            icon = if (showAdvancedActions) Icons.Filled.ExpandLess else Icons.Filled.MoreVert,
+                            label = if (showAdvancedActions) "Less" else "More",
+                            onClick = { showAdvancedActions = !showAdvancedActions },
+                        ),
+                    )
+                }
+                QuickActionGrid(actions = gridActions, contentColor = onPanel)
+
+                HorizontalDivider(color = panelDivider, modifier = Modifier.padding(top = GagaDimens.space8))
+
+                // Reaction strip.
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = GagaDimens.space12, vertical = GagaDimens.space8),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    QuickReactions.forEach { emoji ->
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (message.hasReaction(emoji, currentUserId)) {
+                                        Color(0x33FFFFFF)
+                                    } else {
+                                        Color.Transparent
+                                    },
+                                )
+                                .clickable { onReact(emoji) },
+                            contentAlignment = Alignment.Center,
+                        ) {
                             Text(text = emoji, style = MaterialTheme.typography.titleLarge)
                         }
                     }
                 }
-            }
-            HorizontalDivider()
-            ActionRow(Icons.AutoMirrored.Filled.Reply, "Reply", onReply)
-            if (canEdit) ActionRow(Icons.Filled.Edit, "Edit", onEdit)
-            if (!message.isViewOnce) ActionRow(Icons.AutoMirrored.Filled.Forward, "Forward", onForward)
-            if (canCopy) ActionRow(Icons.Filled.ContentCopy, "Copy", onCopy)
-            if (!message.isDeleted) {
-                if (!message.isViewOnce) ActionRow(Icons.Filled.Bookmark, "Save privately", onSave)
-                // V3.0 Sprint B (row #6): documents can be saved to a
-                // user-chosen location, not just opened (guide's "Open/save").
-                if (message.type == MessageType.FILE) {
-                    ActionRow(Icons.Filled.Download, "Save to device", onSaveToDevice)
+
+                if (canEdit) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(onClick = onEdit)
+                            .padding(horizontal = GagaDimens.space24, vertical = GagaDimens.space12),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.Filled.Edit, contentDescription = null, tint = onPanel, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(GagaDimens.space16))
+                        Text("Edit", color = onPanel, style = MaterialTheme.typography.bodyLarge)
+                    }
                 }
-                HorizontalDivider(modifier = Modifier.padding(vertical = GagaDimens.space4))
-                if (smartSuggestions.isNotEmpty()) {
-                    Text("Suggested", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = GagaDimens.space24, vertical = GagaDimens.space8))
-                    smartSuggestions.forEach { suggestion ->
-                        when (suggestion.kind) {
-                            SmartActionKind.EVENT -> ActionRow(Icons.Filled.CalendarMonth, suggestion.label, onEvent)
-                            SmartActionKind.REMINDER -> ActionRow(Icons.Filled.NotificationsActive, suggestion.label, onRemind)
-                            SmartActionKind.EXPENSE -> ActionRow(Icons.AutoMirrored.Filled.ReceiptLong, suggestion.label, onExpense)
-                            SmartActionKind.SPLIT_BILL -> ActionRow(Icons.Filled.Group, suggestion.label, onSplitBill)
-                            SmartActionKind.LOCATION -> ActionRow(Icons.Filled.LocationOn, suggestion.label, onOpenLocation)
-                            SmartActionKind.TASK -> ActionRow(Icons.Filled.TaskAlt, suggestion.label, onTask)
-                            SmartActionKind.POLL -> ActionRow(Icons.Filled.Poll, suggestion.label, onPoll)
+
+                if (showAdvancedActions) {
+                    HorizontalDivider(color = panelDivider, modifier = Modifier.padding(vertical = GagaDimens.space4))
+                    Text(
+                        "GaGa Actions",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = onPanelMuted,
+                        modifier = Modifier.padding(horizontal = GagaDimens.space24, vertical = GagaDimens.space8),
+                    )
+                    QuickActionRow(Icons.Filled.CalendarMonth, "Create event", onEvent, onPanel)
+                    QuickActionRow(Icons.Filled.TaskAlt, "Create task", onTask, onPanel)
+                    QuickActionRow(Icons.Filled.NotificationsActive, "Remind me", onRemind, onPanel)
+                    QuickActionRow(Icons.AutoMirrored.Filled.ReceiptLong, "Create expense", onExpense, onPanel)
+                    QuickActionRow(Icons.Filled.Group, "Split bill", onSplitBill, onPanel)
+                    if (canCopy) QuickActionRow(Icons.Filled.Language, "Translate", onTranslate, onPanel)
+                    if (smartSuggestions.isNotEmpty()) {
+                        HorizontalDivider(color = panelDivider, modifier = Modifier.padding(vertical = GagaDimens.space4))
+                        Text(
+                            "Suggested",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = onPanelMuted,
+                            modifier = Modifier.padding(horizontal = GagaDimens.space24, vertical = GagaDimens.space8),
+                        )
+                        smartSuggestions.forEach { suggestion ->
+                            when (suggestion.kind) {
+                                SmartActionKind.EVENT -> QuickActionRow(Icons.Filled.CalendarMonth, suggestion.label, onEvent, onPanel)
+                                SmartActionKind.REMINDER -> QuickActionRow(Icons.Filled.NotificationsActive, suggestion.label, onRemind, onPanel)
+                                SmartActionKind.EXPENSE -> QuickActionRow(Icons.AutoMirrored.Filled.ReceiptLong, suggestion.label, onExpense, onPanel)
+                                SmartActionKind.SPLIT_BILL -> QuickActionRow(Icons.Filled.Group, suggestion.label, onSplitBill, onPanel)
+                                SmartActionKind.LOCATION -> QuickActionRow(Icons.Filled.LocationOn, suggestion.label, onOpenLocation, onPanel)
+                                SmartActionKind.TASK -> QuickActionRow(Icons.Filled.TaskAlt, suggestion.label, onTask, onPanel)
+                                SmartActionKind.POLL -> QuickActionRow(Icons.Filled.Poll, suggestion.label, onPoll, onPanel)
+                            }
                         }
                     }
-                    HorizontalDivider(modifier = Modifier.padding(vertical = GagaDimens.space4))
+                    if (hasLocationAction) {
+                        HorizontalDivider(color = panelDivider, modifier = Modifier.padding(vertical = GagaDimens.space4))
+                        Text(
+                            "Location actions",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = onPanelMuted,
+                            modifier = Modifier.padding(horizontal = GagaDimens.space24, vertical = GagaDimens.space8),
+                        )
+                        QuickActionRow(Icons.Filled.LocationOn, "Open map", onOpenLocation, onPanel)
+                        QuickActionRow(Icons.Filled.ShareLocation, "Share this location", onShareLocation, onPanel)
+                        QuickActionRow(Icons.Filled.LocationOn, "Start live location", onStartLiveLocation, onPanel)
+                        QuickActionRow(Icons.Filled.Bookmark, "Save location plan", onSaveLocationPlan, onPanel)
+                    }
+                    QuickActionRow(Icons.AutoMirrored.Filled.NoteAdd, "Save as private note", onNote, onPanel)
+                    if (message.type == MessageType.FILE && !message.isDeleted) {
+                        QuickActionRow(Icons.Filled.Download, "Save to device", onSaveToDevice, onPanel)
+                    }
+                    HorizontalDivider(color = panelDivider, modifier = Modifier.padding(vertical = GagaDimens.space4))
+                    QuickActionRow(Icons.Filled.Info, "Message info", onMessageInfo, onPanel)
+                    if (canDelete) {
+                        QuickActionRow(Icons.Filled.Delete, "Delete for everyone", onDelete, Color(0xFFFF8A80))
+                    }
+                    QuickActionRow(Icons.Filled.Delete, "Delete for me", onDeleteForMe, Color(0xFFFF8A80))
                 }
-                TextButton(
-                    onClick = { showAdvancedActions = !showAdvancedActions },
-                    modifier = Modifier.padding(horizontal = GagaDimens.space16),
-                ) { Text(if (showAdvancedActions) "Hide GaGa actions" else "More GaGa actions") }
-                if (showAdvancedActions) {
-                Text("GaGa Actions", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = GagaDimens.space24, vertical = GagaDimens.space8))
-                ActionRow(Icons.Filled.CalendarMonth, "Create event", onEvent)
-                ActionRow(Icons.Filled.TaskAlt, "Create task", onTask)
-                ActionRow(Icons.Filled.NotificationsActive, "Remind me", onRemind)
-                ActionRow(Icons.AutoMirrored.Filled.ReceiptLong, "Create expense", onExpense)
-                ActionRow(Icons.Filled.Group, "Split bill", onSplitBill)
-                if (canCopy) ActionRow(Icons.Filled.Language, "Translate", onTranslate)
-                if (hasLocationAction) {
-                    HorizontalDivider(modifier = Modifier.padding(vertical = GagaDimens.space4))
-                    Text("Location actions", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = GagaDimens.space24, vertical = GagaDimens.space8))
-                    ActionRow(Icons.Filled.LocationOn, "Open map", onOpenLocation)
-                    ActionRow(Icons.Filled.ShareLocation, "Share this location", onShareLocation)
-                    ActionRow(Icons.Filled.LocationOn, "Start live location", onStartLiveLocation)
-                    ActionRow(Icons.Filled.Bookmark, "Save location plan", onSaveLocationPlan)
-                }
-                ActionRow(Icons.AutoMirrored.Filled.NoteAdd, "Save as private note", onNote)
-                }
-                ActionRow(Icons.Filled.Info, "Message info", onMessageInfo)
-                ActionRow(Icons.Filled.Checklist, "Select messages", onSelectMultiple)
             }
-            if (canDelete) {
-                ActionRow(
-                    icon = Icons.Filled.Delete,
-                    label = "Delete for everyone",
-                    onClick = onDelete,
-                    tint = MaterialTheme.colorScheme.error,
-                )
-            }
-            ActionRow(
-                icon = Icons.Filled.Delete,
-                label = "Delete for me",
-                onClick = onDeleteForMe,
-                tint = MaterialTheme.colorScheme.error,
-            )
         }
+    }
+}
+
+/** One icon + label cell in the quick-action grid. */
+private data class QuickAction(
+    val icon: androidx.compose.ui.graphics.vector.ImageVector,
+    val label: String,
+    val onClick: () -> Unit,
+)
+
+/** Five-up icon grid used at the top of the dark quick-action panel. */
+@Composable
+private fun QuickActionGrid(actions: List<QuickAction>, contentColor: Color) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = GagaDimens.space8, vertical = GagaDimens.space8),
+        verticalArrangement = Arrangement.spacedBy(GagaDimens.space12),
+    ) {
+        actions.chunked(5).forEach { row ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(GagaDimens.space4),
+            ) {
+                row.forEach { action ->
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable(onClick = action.onClick)
+                            .padding(vertical = GagaDimens.space4),
+                    ) {
+                        Icon(
+                            imageVector = action.icon,
+                            contentDescription = action.label,
+                            tint = contentColor,
+                            modifier = Modifier.size(24.dp),
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = action.label,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = contentColor,
+                            maxLines = 1,
+                            textAlign = TextAlign.Center,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                repeat(5 - row.size) {
+                    Spacer(Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+/** Icon + label row inside the dark quick-action panel. */
+@Composable
+private fun QuickActionRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    contentColor: Color,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = GagaDimens.space24, vertical = GagaDimens.space12),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = contentColor, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.width(GagaDimens.space16))
+        Text(text = label, color = contentColor, style = MaterialTheme.typography.bodyLarge)
     }
 }
 

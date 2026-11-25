@@ -43,6 +43,8 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EmojiEmotions
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.LocationOn
@@ -66,10 +68,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -326,10 +324,10 @@ private data class AttachItem(
 )
 
 /**
- * Attachment grid (reference screenshot 174602): a four-column grid of green
- * icons on light-green circular tiles — Photos / Camera / Video / Audio file,
- * Contact / Location / Live location / Document, then Poll. A dedicated "Money"
- * section sits below it and routes to the real wallet/split-bill backend.
+ * Attachment sheet (quick actions). A four-column grid of green icons on
+ * light-green rounded-square tiles, grouped into "Share in chat",
+ * "Plan & organize" and a collapsible money section, matching the
+ * quick-action reference design.
  */
 @Composable
 private fun AttachmentSheet(
@@ -347,9 +345,9 @@ private fun AttachmentSheet(
     onSplitBill: () -> Unit,
     onOpenPaymentHistory: () -> Unit,
 ) {
-    var moneyExpanded by remember { mutableStateOf(false) }
-    val attachmentPager = rememberPagerState(pageCount = { 2 })
-    val attachmentScope = rememberCoroutineScope()
+    // Money tools are expanded by default; the section header collapses them
+    // (it reads "Hide money tools" while open, "Show money tools" when closed).
+    var moneyExpanded by remember { mutableStateOf(true) }
     val mediaOptions = listOf(
         AttachItem(Icons.Filled.Image, "Photos", onPickImage),
         AttachItem(Icons.Filled.CameraAlt, "Camera", onTakePhoto),
@@ -379,7 +377,7 @@ private fun AttachmentSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = 520.dp)
+                .heightIn(max = 620.dp)
                 // Keep every option reachable on short screens / landscape instead of
                 // letting the last row fall off the bottom of the sheet.
                 .verticalScroll(rememberScrollState())
@@ -389,71 +387,104 @@ private fun AttachmentSheet(
                 text = "Share in chat",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = GagaDimens.space16, vertical = GagaDimens.space8),
+                modifier = Modifier.padding(start = GagaDimens.space20, end = GagaDimens.space20, top = GagaDimens.space4),
             )
             Text(
                 text = "Review and edit photos or videos before sending.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = GagaDimens.space16),
+                modifier = Modifier.padding(start = GagaDimens.space20, end = GagaDimens.space20, top = 2.dp),
             )
-            HorizontalPager(state = attachmentPager, modifier = Modifier.fillMaxWidth()) { page ->
-                AttachGrid(options = mediaOptions.chunked(4)[page], columns = columns)
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                TextButton(enabled = attachmentPager.currentPage > 0, onClick = { attachmentScope.launch { attachmentPager.animateScrollToPage(0) } }) { Text("Previous") }
-                Text("${attachmentPager.currentPage + 1} / 2", style = MaterialTheme.typography.labelMedium)
-                TextButton(enabled = attachmentPager.currentPage < 1, onClick = { attachmentScope.launch { attachmentPager.animateScrollToPage(1) } }) { Text("More attachments") }
-            }
-            Text(
-                text = "Plan & organize",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(horizontal = GagaDimens.space16, vertical = GagaDimens.space8),
-            )
+            AttachGrid(options = mediaOptions, columns = columns)
+            AttachSectionHeader(text = "Plan & organize")
             AttachGrid(options = actionOptions, columns = columns)
-            TextButton(
+            AttachSectionHeader(
+                text = if (moneyExpanded) "Hide money tools" else "Show money tools",
                 onClick = { moneyExpanded = !moneyExpanded },
-                modifier = Modifier.padding(horizontal = GagaDimens.space8),
-            ) {
-                Text(if (moneyExpanded) "Hide money tools" else "Money tools (coins) · Show")
-            }
+                trailingIcon = if (moneyExpanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+            )
             if (moneyExpanded) {
                 AttachGrid(options = moneyOptions, columns = columns)
                 Text(
                     "Real-money payments are not enabled. Coin tools require an active wallet.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = GagaDimens.space16),
+                    modifier = Modifier.padding(
+                        start = GagaDimens.space20,
+                        end = GagaDimens.space20,
+                        top = GagaDimens.space8,
+                    ),
                 )
             }
         }
     }
 }
 
+/** Section label above a quick-action grid; optionally tappable to collapse. */
+@Composable
+private fun AttachSectionHeader(
+    text: String,
+    onClick: (() -> Unit)? = null,
+    trailingIcon: ImageVector? = null,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(
+                start = GagaDimens.space20,
+                end = GagaDimens.space20,
+                top = GagaDimens.space20,
+                bottom = GagaDimens.space4,
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        if (trailingIcon != null) {
+            Spacer(Modifier.size(GagaDimens.space4))
+            Icon(
+                imageVector = trailingIcon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+    }
+}
+
 @Composable
 private fun AttachGrid(options: List<AttachItem>, columns: Int) {
-    options.chunked(columns).forEach { row ->
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = GagaDimens.space8, vertical = GagaDimens.space4),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-        ) {
-            row.forEach { item ->
-                AttachOption(
-                    icon = item.icon,
-                    label = item.label,
-                    onClick = item.onClick,
-                    enabled = item.enabled,
-                    badge = item.badge,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            // Pad the final (partial) row so its items stay aligned to the
-            // four-column grid instead of drifting to the centre.
-            repeat(columns - row.size) {
-                Spacer(Modifier.weight(1f))
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = GagaDimens.space12, vertical = GagaDimens.space4),
+        verticalArrangement = Arrangement.spacedBy(GagaDimens.space12),
+    ) {
+        options.chunked(columns).forEach { row ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(GagaDimens.space4),
+            ) {
+                row.forEach { item ->
+                    AttachOption(
+                        icon = item.icon,
+                        label = item.label,
+                        onClick = item.onClick,
+                        enabled = item.enabled,
+                        badge = item.badge,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                // Pad the final (partial) row so its items stay aligned to the
+                // grid instead of drifting to the centre.
+                repeat(columns - row.size) {
+                    Spacer(Modifier.weight(1f))
+                }
             }
         }
     }
@@ -473,19 +504,24 @@ private fun AttachOption(
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
-            .clip(MaterialTheme.shapes.medium)
+            .clip(RoundedCornerShape(16.dp))
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(GagaDimens.space4),
+            .padding(vertical = 2.dp, horizontal = 2.dp),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Box(
                 modifier = Modifier
-                    .size(52.dp)
-                    .clip(CircleShape)
+                    .size(56.dp)
+                    .clip(RoundedCornerShape(18.dp))
                     .background(tileColor),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(icon, contentDescription = label, tint = iconTint)
+                Icon(
+                    imageVector = icon,
+                    contentDescription = label,
+                    tint = iconTint,
+                    modifier = Modifier.size(26.dp),
+                )
             }
             if (badge != null) {
                 Surface(
@@ -502,7 +538,7 @@ private fun AttachOption(
                 }
             }
         }
-        Spacer(Modifier.size(GagaDimens.space4))
+        Spacer(Modifier.size(6.dp))
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
