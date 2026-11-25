@@ -40,6 +40,8 @@ jobs:
           node-version: '24'
       - name: Test LiveKit token authorization
         run: node --test supabase/functions/livekit-token/tests/token.test.mjs supabase/functions/create-call/tests/admission.test.mjs
+      - name: Test translation session authorization
+        run: node --test supabase/functions/translate-message/tests/auth.test.mjs
       - name: Test friend-event push authorization
         run: node --test supabase/functions/friend-event-push/tests/dispatch.test.mjs
       - name: Test FCM notification recipient protection
