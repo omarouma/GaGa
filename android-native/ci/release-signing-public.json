@@ -1,7 +1,7 @@
 {
   "package": "gagachat.app",
   "alias": "gaga",
-  "sha256": "dd6b6f166100e0db29a3f58af7439f5065c0148632d78ca5cd1d1a585a19af13",
-  "sha1": "cd2f9de5f1932c836d79573726e1033de44bedf9",
-  "notes": "Matches the verified GaGa 2.8.20 (75) direct APK and approved upload keystore. Google Play app-signing uses its separate Google-held certificate."
+  "sha256": "a51b9841779b2bcfd655a46904ca7735355414f2b0842d690981bf68d62020e9",
+  "sha1": "e93004d034109e59958789bf246257ea4e4e8394",
+  "notes": "Restored from main: release identity in use since GaGa 2.8.15 (versionCode 70), documented there as matching the certificate that signs the published APK/AAB. The conflicting dd6b6f16 pin on the 2.8.25 candidate is not accepted as authoritative. CI must verify the configured keystore against this fingerprint; do not rotate this pin without independently verifying the original production keystore and published APK/AAB."
 }
