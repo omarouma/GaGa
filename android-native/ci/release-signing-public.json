@@ -1,7 +1,7 @@
 {
   "package": "gagachat.app",
   "alias": "gaga",
-  "sha256": "a51b9841779b2bcfd655a46904ca7735355414f2b0842d690981bf68d62020e9",
-  "sha1": "e93004d034109e59958789bf246257ea4e4e8394",
-  "notes": "Restored from main: release identity in use since GaGa 2.8.15 (versionCode 70), documented there as matching the certificate that signs the published APK/AAB. The conflicting dd6b6f16 pin on the 2.8.25 candidate is not accepted as authoritative. CI must verify the configured keystore against this fingerprint; do not rotate this pin without independently verifying the original production keystore and published APK/AAB."
+  "sha256": "PENDING_VERIFICATION",
+  "sha1": "PENDING_VERIFICATION",
+  "notes": "FAIL-CLOSED: release signing identity is unresolved. Repository evidence conflicts: main currently records a51b9841..., the 2.8.25 candidate records dd6b6f16..., and issue #140 records a separate Play upload certificate 749d2475... versus a legacy direct-APK identity. Do not sign or distribute APK/AAB artifacts until the original production keystore and the exact currently published APK/Play upload certificate are independently inspected and each distribution channel is configured with its correct key."
 }
