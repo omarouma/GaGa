@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.gagachat.core.common.network.NetworkMonitor
 import app.gagachat.core.common.result.AppResult
+import app.gagachat.core.data.repository.AuthRepository
 import app.gagachat.core.data.repository.GroupRepository
 import app.gagachat.core.model.Group
 import app.gagachat.core.ui.state.ScreenState
@@ -19,15 +20,21 @@ import javax.inject.Inject
 @HiltViewModel
 class GroupsViewModel @Inject constructor(
     private val groupRepository: GroupRepository,
+    private val authRepository: AuthRepository,
     private val networkMonitor: NetworkMonitor,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow<ScreenState<List<Group>>>(ScreenState.Initial)
     val state: StateFlow<ScreenState<List<Group>>> = _state.asStateFlow()
 
+    /** Used to flag the circles this user manages in the list. */
+    private val _currentUserId = MutableStateFlow<String?>(null)
+    val currentUserId: StateFlow<String?> = _currentUserId.asStateFlow()
+
     private var loaded = false
 
     init {
+        _currentUserId.value = authRepository.sessionFlow.value?.userId
         viewModelScope.launch {
             groupRepository.groups.collect { groups ->
                 _state.value = when {

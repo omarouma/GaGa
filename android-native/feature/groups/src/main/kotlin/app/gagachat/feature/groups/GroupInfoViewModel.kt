@@ -14,6 +14,8 @@ import app.gagachat.core.data.repository.GroupRepository
 import app.gagachat.core.model.CircleType
 import app.gagachat.core.model.Friend
 import app.gagachat.core.model.Group
+import app.gagachat.core.model.GroupRole
+import app.gagachat.core.model.GroupSettings
 import app.gagachat.core.network.storage.SupabaseStorageApi
 import app.gagachat.core.ui.state.ScreenState
 import app.gagachat.core.ui.util.toScreenStateError
@@ -57,6 +59,14 @@ class GroupInfoViewModel @Inject constructor(
     private val _friends = MutableStateFlow<List<Friend>>(emptyList())
     val friends: StateFlow<List<Friend>> = _friends.asStateFlow()
 
+    /**
+     * Behaviour/permission configuration for this group. Loaded alongside the
+     * group itself; null until the first successful fetch. The hub renders a
+     * safe private-by-default [GroupSettings] while it is still loading.
+     */
+    private val _settings = MutableStateFlow<GroupSettings?>(null)
+    val settings: StateFlow<GroupSettings?> = _settings.asStateFlow()
+
     private val _action = MutableStateFlow(GroupActionState())
     val action: StateFlow<GroupActionState> = _action.asStateFlow()
 
@@ -79,6 +89,73 @@ class GroupInfoViewModel @Inject constructor(
                 AppResult.Loading -> Unit
             }
         }
+        loadSettings()
+    }
+
+    /** Fetches group behaviour settings without blocking the identity screen. */
+    private fun loadSettings() = viewModelScope.launch {
+        when (val result = groupRepository.getGroupSettings(groupId)) {
+            is AppResult.Success -> _settings.value = result.data
+            // A missing/failed settings fetch must never break the hub: the UI
+            // falls back to private-by-default values and can retry on demand.
+            is AppResult.Failure -> Unit
+            AppResult.Loading -> Unit
+        }
+    }
+
+    /**
+     * Persists a settings change. Optimistically updates local state so toggles
+     * feel instant, then reconciles with the server response.
+     */
+    fun updateSettings(
+        updated: GroupSettings,
+        notice: String? = null,
+        rotateInvite: Boolean = false,
+        revokeInvite: Boolean = false,
+    ) = viewModelScope.launch {
+        _settings.value = updated
+        _action.update { it.copy(isBusy = true, errorMessage = null) }
+        when (val result = groupRepository.updateGroupSettings(groupId, updated, rotateInvite, revokeInvite)) {
+            is AppResult.Success -> {
+                _settings.value = result.data
+                _action.update { it.copy(isBusy = false, noticeMessage = notice) }
+            }
+            is AppResult.Failure -> {
+                // Revert to the last server truth by reloading.
+                loadSettings()
+                _action.update { it.copy(isBusy = false, errorMessage = result.error.toUserMessage()) }
+            }
+            AppResult.Loading -> Unit
+        }
+    }
+
+    /** Owner-only promote/demote. */
+    fun setMemberRole(userId: String, role: GroupRole) = viewModelScope.launch {
+        _action.update { it.copy(isBusy = true, errorMessage = null) }
+        when (val result = groupRepository.setMemberRole(groupId, userId, role)) {
+            is AppResult.Success -> {
+                _action.update {
+                    it.copy(
+                        isBusy = false,
+                        noticeMessage = if (role == GroupRole.ADMIN) "Member promoted to admin" else "Admin rights removed",
+                    )
+                }
+                refresh()
+            }
+            is AppResult.Failure ->
+                _action.update { it.copy(isBusy = false, errorMessage = result.error.toUserMessage()) }
+            AppResult.Loading -> Unit
+        }
+    }
+
+    fun rotateInvite() {
+        val current = _settings.value ?: GroupSettings(groupId = groupId)
+        updateSettings(current, notice = "New invite link created", rotateInvite = true)
+    }
+
+    fun revokeInvite() {
+        val current = _settings.value ?: GroupSettings(groupId = groupId)
+        updateSettings(current, notice = "Invite link revoked", revokeInvite = true)
     }
 
     fun addMembers(userIds: List<String>) = viewModelScope.launch {

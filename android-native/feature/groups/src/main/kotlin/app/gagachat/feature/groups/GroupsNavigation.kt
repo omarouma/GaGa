@@ -50,6 +50,8 @@ fun NavGraphBuilder.groupsGraph(
         GroupInfoScreen(
             onLeft = { navController.popBackStack() },
             onBack = { navController.popBackStack() },
+            onOpenChat = onOpenConversation,
+            onMessageMember = onOpenConversation,
         )
     }
 }

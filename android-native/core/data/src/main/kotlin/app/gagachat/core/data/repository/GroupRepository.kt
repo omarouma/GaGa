@@ -9,12 +9,16 @@ import app.gagachat.core.data.mapper.toDomain
 import app.gagachat.core.model.CircleType
 import app.gagachat.core.model.Group
 import app.gagachat.core.model.GroupMember
+import app.gagachat.core.model.GroupSettings
 import app.gagachat.core.model.GroupRole
 import app.gagachat.core.network.dto.GroupMemberRow
 import app.gagachat.core.network.dto.GroupRow
 import app.gagachat.core.network.error.ErrorMapper
 import app.gagachat.core.network.rest.SupabaseRestApi
 import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -49,6 +53,23 @@ interface GroupRepository {
     suspend fun removeMember(groupId: String, userId: String): AppResult<Unit>
     suspend fun leaveGroup(groupId: String): AppResult<Unit>
     suspend fun deleteGroup(groupId: String): AppResult<Unit>
+
+    /** Behaviour/permission configuration for a group (Group Spec §4/§5/§12). */
+    suspend fun getGroupSettings(groupId: String): AppResult<GroupSettings>
+
+    /**
+     * Persists a settings change. [rotateInvite] mints a fresh invite slug,
+     * [revokeInvite] disables the current one.
+     */
+    suspend fun updateGroupSettings(
+        groupId: String,
+        settings: GroupSettings,
+        rotateInvite: Boolean = false,
+        revokeInvite: Boolean = false,
+    ): AppResult<GroupSettings>
+
+    /** Owner-only: promote a member to admin or demote an admin to member. */
+    suspend fun setMemberRole(groupId: String, userId: String, role: GroupRole): AppResult<Unit>
 }
 
 @Singleton
@@ -184,6 +205,64 @@ class DefaultGroupRepository @Inject constructor(
         try {
             restApi.deleteGroupAtomic(groupId)
             _groups.value = _groups.value.filterNot { it.id == groupId }
+            AppResult.Success(Unit)
+        } catch (t: Throwable) {
+            if (t is CancellationException) throw t
+            AppResult.Failure(ErrorMapper.map(t))
+        }
+    }
+
+    override suspend fun getGroupSettings(groupId: String): AppResult<GroupSettings> =
+        withContext(dispatchers.io) {
+            try {
+                AppResult.Success(restApi.getGroupSettings(groupId))
+            } catch (t: Throwable) {
+                if (t is CancellationException) throw t
+                AppResult.Failure(ErrorMapper.map(t))
+            }
+        }
+
+    override suspend fun updateGroupSettings(
+        groupId: String,
+        settings: GroupSettings,
+        rotateInvite: Boolean,
+        revokeInvite: Boolean,
+    ): AppResult<GroupSettings> = withContext(dispatchers.io) {
+        try {
+            val patch = buildJsonObject {
+                put("privacy", settings.privacy.name.lowercase())
+                put("join_approval", settings.joinApproval)
+                put("who_can_send", settings.whoCanSend.name.lowercase())
+                put("who_can_add_members", settings.whoCanAddMembers.name.lowercase())
+                put("who_can_edit_info", settings.whoCanEditInfo.name.lowercase())
+                put("who_can_start_calls", settings.whoCanStartCalls.name.lowercase())
+                put("member_visibility", settings.memberVisibility.name.lowercase())
+                put("announcement_only", settings.announcementOnly)
+                put("welcome_message", settings.welcomeMessage ?: "")
+                put("rules", settings.rules ?: "")
+                put("tags", JsonArray(settings.tags.map { JsonPrimitive(it) }))
+                put("disappearing_seconds", settings.disappearingSeconds)
+                if (rotateInvite) put("rotate_invite", true)
+                if (revokeInvite) put("revoke_invite", true)
+            }
+            AppResult.Success(restApi.updateGroupSettings(groupId, patch))
+        } catch (t: Throwable) {
+            if (t is CancellationException) throw t
+            AppResult.Failure(ErrorMapper.map(t))
+        }
+    }
+
+    override suspend fun setMemberRole(
+        groupId: String,
+        userId: String,
+        role: GroupRole,
+    ): AppResult<Unit> = withContext(dispatchers.io) {
+        if (role == GroupRole.OWNER) {
+            return@withContext AppResult.Failure(AppError.Validation("Ownership transfer is not supported yet"))
+        }
+        try {
+            restApi.setGroupMemberRole(groupId, userId, role.name.lowercase())
+            refresh()
             AppResult.Success(Unit)
         } catch (t: Throwable) {
             if (t is CancellationException) throw t

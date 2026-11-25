@@ -1,5 +1,6 @@
 package app.gagachat.core.network.rest
 
+import app.gagachat.core.model.GroupSettings
 import app.gagachat.core.network.config.SupabaseConfig
 import app.gagachat.core.network.dto.BlockRow
 import app.gagachat.core.network.dto.CallHistoryRow
@@ -1071,6 +1072,46 @@ class SupabaseRestApi @Inject constructor(
                     avatar?.let { put("p_avatar", it) }
                 })
             }
+        }
+    }
+
+    // ---- Group settings (Group Spec §4/§5/§12) ----
+
+    /**
+     * Reads the authoritative settings row for a group. The RPC creates a
+     * default row on first read, so this always returns a complete object.
+     */
+    suspend fun getGroupSettings(groupId: String): GroupSettings =
+        client.post("${config.restUrl}/rpc/gaga_group_settings_get") {
+            auth()
+            contentType(ContentType.Application.Json)
+            setBody(buildJsonObject { put("p_group_id", groupId) })
+        }.body()
+
+    /**
+     * Applies a settings patch. Only whitelisted keys are honoured server-side;
+     * the RPC rejects callers who are not owner/admin.
+     */
+    suspend fun updateGroupSettings(groupId: String, patch: kotlinx.serialization.json.JsonObject): GroupSettings =
+        client.post("${config.restUrl}/rpc/gaga_group_settings_upsert") {
+            auth()
+            contentType(ContentType.Application.Json)
+            setBody(buildJsonObject {
+                put("p_group_id", groupId)
+                put("p_settings", patch)
+            })
+        }.body()
+
+    /** Owner-only promote/demote. [role] must be `admin` or `member`. */
+    suspend fun setGroupMemberRole(groupId: String, userId: String, role: String) {
+        client.post("${config.restUrl}/rpc/gaga_group_set_role") {
+            auth()
+            contentType(ContentType.Application.Json)
+            setBody(buildJsonObject {
+                put("p_group_id", groupId)
+                put("p_user_id", userId)
+                put("p_role", role)
+            })
         }
     }
 
