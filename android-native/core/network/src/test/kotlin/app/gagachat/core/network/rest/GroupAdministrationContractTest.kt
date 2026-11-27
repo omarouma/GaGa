@@ -7,10 +7,14 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
-import io.ktor.http.*
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GroupAdministrationContractTest {
@@ -34,6 +38,7 @@ class GroupAdministrationContractTest {
         try {
             val token = SupabaseRestApi(client, SupabaseConfig("https://example.test", "key", "media"), store)
                 .createGroupInvite("group-1")
+            assertTrue(token.isNotBlank())
             assertEquals("invite-token", token)
         } finally { client.close() }
     }
