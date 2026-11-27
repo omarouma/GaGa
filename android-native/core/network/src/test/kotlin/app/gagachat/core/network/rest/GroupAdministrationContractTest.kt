@@ -12,8 +12,11 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import io.ktor.serialization.kotlinx.json.json
+import io.ktor.client.request.HttpRequestData
+import io.ktor.http.content.TextContent
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -32,14 +35,17 @@ class GroupAdministrationContractTest {
             assertEquals(HttpMethod.Post, request.method)
             assertEquals("/rest/v1/rpc/gaga_group_create_invite", request.url.encodedPath)
             assertEquals("Bearer test-session", request.headers[HttpHeaders.Authorization])
-            respond("\"invite-token\"", HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
+            val body = (request.body as? TextContent)?.text
+            assertTrue(body?.contains("\"p_group_id\":\"group-1\"") == true)
+            respond("\"invite-token-opaque\"", HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
         }
         val client = HttpClient(engine) { install(ContentNegotiation) { json() } }
         try {
             val token = SupabaseRestApi(client, SupabaseConfig("https://example.test", "key", "media"), store)
                 .createGroupInvite("group-1")
             assertTrue(token.isNotBlank())
-            assertEquals("invite-token", token)
+            assertFalse(token == "group-1")
+            assertEquals("invite-token-opaque", token)
         } finally { client.close() }
     }
 
