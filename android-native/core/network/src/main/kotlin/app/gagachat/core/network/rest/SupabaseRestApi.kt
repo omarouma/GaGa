@@ -1111,6 +1111,94 @@ class SupabaseRestApi @Inject constructor(
             parameter("group_id", "eq.$groupId")
         }.body()
 
+    // ---- Advanced group administration (foundation upgrade) ----
+
+    suspend fun transferGroupOwnership(groupId: String, newOwnerId: String) {
+        client.post("${config.restUrl}/rpc/gaga_group_transfer_ownership") {
+            auth()
+            contentType(ContentType.Application.Json)
+            setBody(buildJsonObject {
+                put("p_group_id", groupId)
+                put("p_new_owner_id", newOwnerId)
+            })
+        }
+    }
+
+    suspend fun createGroupInvite(
+        groupId: String,
+        expiresInSeconds: Int? = 604800,
+        maxUses: Int? = null,
+    ): String = client.post("${config.restUrl}/rpc/gaga_group_create_invite") {
+        auth()
+        contentType(ContentType.Application.Json)
+        setBody(buildJsonObject {
+            put("p_group_id", groupId)
+            expiresInSeconds?.let { put("p_expires_in_seconds", it) }
+            maxUses?.let { put("p_max_uses", it) }
+        })
+    }.body()
+
+    suspend fun revokeGroupInvite(token: String) {
+        client.post("${config.restUrl}/rpc/gaga_group_revoke_invite") {
+            auth()
+            contentType(ContentType.Application.Json)
+            setBody(buildJsonObject { put("p_token", token) })
+        }
+    }
+
+    suspend fun joinGroupByInvite(token: String): String =
+        client.post("${config.restUrl}/rpc/gaga_group_join_by_invite") {
+            auth()
+            contentType(ContentType.Application.Json)
+            setBody(buildJsonObject { put("p_token", token) })
+        }.body()
+
+    suspend fun requestGroupMembership(groupId: String): String =
+        client.post("${config.restUrl}/rpc/gaga_group_request_to_join") {
+            auth()
+            contentType(ContentType.Application.Json)
+            setBody(buildJsonObject { put("p_group_id", groupId) })
+        }.body()
+
+    suspend fun reviewGroupJoinRequest(requestId: String, approve: Boolean) {
+        client.post("${config.restUrl}/rpc/gaga_group_review_join_request") {
+            auth()
+            contentType(ContentType.Application.Json)
+            setBody(buildJsonObject {
+                put("p_request_id", requestId)
+                put("p_approve", approve)
+            })
+        }
+    }
+
+    suspend fun saveGroupCustomRole(
+        groupId: String,
+        roleKey: String,
+        displayName: String,
+        permissions: JsonObject,
+    ): String = client.post("${config.restUrl}/rpc/gaga_group_create_custom_role") {
+        auth()
+        contentType(ContentType.Application.Json)
+        setBody(buildJsonObject {
+            put("p_group_id", groupId)
+            put("p_role_key", roleKey)
+            put("p_display_name", displayName)
+            put("p_permissions", permissions)
+        })
+    }.body()
+
+    suspend fun assignGroupCustomRole(groupId: String, userId: String, roleKey: String) {
+        client.post("${config.restUrl}/rpc/gaga_group_assign_custom_role") {
+            auth()
+            contentType(ContentType.Application.Json)
+            setBody(buildJsonObject {
+                put("p_group_id", groupId)
+                put("p_user_id", userId)
+                put("p_role_key", roleKey)
+            })
+        }
+    }
+
     // ---- Notifications ----
 
     suspend fun getNotifications(userId: String, limit: Int = 50): List<NotificationRow> =
