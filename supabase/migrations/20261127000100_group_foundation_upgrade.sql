@@ -269,6 +269,9 @@ begin
     return v_group_id;
   end if;
 
+  -- Serialize capacity checks for this group across different invite tokens.
+  perform 1 from public.groups g where g.id = v_group_id for update;
+
   if (select count(*) from public.group_members gm where gm.group_id = v_group_id) >= 100 then
     raise exception 'Group has reached its member limit' using errcode = '22023';
   end if;
@@ -374,6 +377,9 @@ begin
   end if;
 
   if p_approve then
+    -- Serialize capacity checks for this group across different join requests.
+    perform 1 from public.groups g where g.id = v_group_id for update;
+
     if (select count(*) from public.group_members gm where gm.group_id = v_group_id) >= 100 then
       raise exception 'Group has reached its member limit' using errcode = '22023';
     end if;
