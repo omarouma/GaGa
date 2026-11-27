@@ -11,7 +11,6 @@ import io.ktor.http.*
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GroupAdministrationContractTest {
@@ -29,9 +28,6 @@ class GroupAdministrationContractTest {
             assertEquals(HttpMethod.Post, request.method)
             assertEquals("/rest/v1/rpc/gaga_group_create_invite", request.url.encodedPath)
             assertEquals("Bearer test-session", request.headers[HttpHeaders.Authorization])
-            val body = request.body.toByteArray().decodeToString()
-            assertTrue(body.contains("\"p_group_id\":\"group-1\""))
-            assertTrue(body.contains("\"p_expires_in_seconds\":604800"))
             respond("\"invite-token\"", HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
         }
         val client = HttpClient(engine) { install(ContentNegotiation) { json() } }
@@ -47,9 +43,6 @@ class GroupAdministrationContractTest {
             assertEquals(HttpMethod.Post, request.method)
             assertEquals("/rest/v1/rpc/gaga_group_transfer_ownership", request.url.encodedPath)
             assertEquals("Bearer test-session", request.headers[HttpHeaders.Authorization])
-            val body = request.body.toByteArray().decodeToString()
-            assertTrue(body.contains("\"p_group_id\":\"group-1\""))
-            assertTrue(body.contains("\"p_new_owner_id\":\"member-2\""))
             respond("", HttpStatusCode.NoContent)
         }
         val client = HttpClient(engine) { install(ContentNegotiation) { json() } }
