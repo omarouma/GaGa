@@ -9,7 +9,7 @@ removed; the Android app is the single app publish target.
 | | |
 | --- | --- |
 | **App id** | `gagachat.app` |
-| **Version** | 2.8.14 (versionCode 69) |
+| **Version** | 2.8.25 (versionCode 80) |
 | **Min / target SDK** | 26 / 36 |
 | **Language / UI** | Kotlin 2.0, Jetpack Compose (Material 3) |
 | **Backend** | Supabase (`fcjgbbmfqdkucfpqjxae`) + Firebase (Messaging / Analytics / Crashlytics) |

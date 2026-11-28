@@ -1,7 +1,7 @@
 {
   "package": "gagachat.app",
   "alias": "gaga",
-  "sha256": "PENDING_VERIFICATION",
-  "sha1": "PENDING_VERIFICATION",
-  "notes": "FAIL-CLOSED: release signing identity is unresolved. Repository evidence conflicts: main currently records a51b9841..., the 2.8.25 candidate records dd6b6f16..., and issue #140 records a separate Play upload certificate 749d2475... versus a legacy direct-APK identity. Do not sign or distribute APK/AAB artifacts until the original production keystore and the exact currently published APK/Play upload certificate are independently inspected and each distribution channel is configured with its correct key."
+  "sha256": "dd6b6f166100e0db29a3f58af7439f5065c0148632d78ca5cd1d1a585a19af13",
+  "sha1": "cd2f9de5f1932c836d79573726e1033de44bedf9",
+  "notes": "Canonical production identity, byte-verified from the live published APK (2.8.20 / versionCode 75) and from android-native/ci/direct-apk-signing-public.json. The same certificate is registered as a Firebase Android OAuth client, so Google Sign-In works. Two earlier pins were wrong: dd6b6f16... was declared 'never configured in CI' while a51b9841... was substituted, but a51b9841... never signed any shipped artifact. Both the 2.8.22 (Kampala) and 2.8.24 (Dubai) candidates were signed with throwaway keys and are recorded as rejected in ci/signing-identities.json. Rotate only together with a real keystore rotation and a Firebase OAuth re-registration."
 }

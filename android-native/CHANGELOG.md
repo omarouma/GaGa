@@ -4,6 +4,48 @@ All notable changes to the GaGa Chat native Android app are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.8.25] — versionCode 80
+
+**Security hardening, a redesigned wallet, and a fail-closed release identity gate.**
+
+### Security
+- **Revoked sessions are rejected before privileged actions.** LiveKit token
+  minting and cloud message translation now require an active Supabase session;
+  a signed-out, expired or revoked session is refused instead of silently
+  producing a token or a translation. Covered by new server-side tests for both
+  the LiveKit and translation paths.
+- **Cloud translation requires explicit consent.** Message text is no longer
+  sent to a translation provider until the user opts in, and abandoned document
+  scans are expired from the cache.
+
+### Added
+- **Redesigned wallet.** Insights, search, QR receive and asset sheets, a paged
+  coin ledger, and counterparty-name enrichment so transfers read like real
+  contacts rather than raw addresses.
+- **Notification V3 and richer call actions**, plus account-deletion
+  reconciliation across Firebase Auth, RTDB presence and Firestore typing
+  indicators, backed by durable deletion tombstones and a retry drain.
+- **Scanner/OCR staging hardening.** Scanned pages are staged atomically, cleaned
+  up on cancellation, and fall back to the system file picker when the camera
+  path is unavailable.
+
+### Fixed
+- **Release signing identity reconciled.** The production certificate is now
+  pinned to the byte-verified identity of the published APK
+  (`dd6b6f16…` / SHA-1 `cd2f9de5…`), which is also a registered Firebase
+  Android OAuth client. The previous `a51b9841…` pin never signed a shipped
+  artifact. A fail-closed `verify_apk_identity.py` gate now rejects any build
+  whose package, version or signer does not match, and CI refuses to sign while
+  the identity is unresolved.
+- Supabase configuration now resolves from the public `ci/backend-public.json`
+  fallback, Firebase OAuth and database indexes were repaired, and the release
+  artifact version-parsing regex was corrected.
+
+### Notes
+- This is a release candidate, not a production deployment. The Android build,
+  unit tests and device QA must pass in CI and on hardware before publication;
+  see `docs/RELEASE.md` and the production-readiness report.
+
 ## [2.8.24] — versionCode 79
 
 **Final polish pass: one Today screen, a brighter look, and GaGa's own sounds.**
