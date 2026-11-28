@@ -130,6 +130,8 @@ class CallSoundPlayer @Inject constructor(
             .getOrDefault(true)
         val vibrationEnabled = runCatching { settingsPreferences.callVibrationEnabled.first() }
             .getOrDefault(true)
+        val toneStyle = runCatching { settingsPreferences.callToneStyle.first() }
+            .getOrDefault(CallToneStyle.GTA)
 
         // Preferences suspend: an answer or cancellation may have arrived meanwhile.
         if (active != tone || generation.get() != request) return
@@ -152,21 +154,33 @@ class CallSoundPlayer @Inject constructor(
         }
     }
 
-    private fun startMediaPlayer(tone: CallTone) {
+    private fun startMediaPlayer(tone: CallTone, style: CallToneStyle) {
         runCatching {
-            val resId = if (tone == CallTone.INCOMING) R.raw.gaga_ringtone else R.raw.gaga_ringback
             val attrs = AudioAttributes.Builder()
                 .setUsage(if (tone == CallTone.INCOMING)
                     AudioAttributes.USAGE_NOTIFICATION_RINGTONE
                     else AudioAttributes.USAGE_VOICE_COMMUNICATION_SIGNALLING)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build()
-            val mp = MediaPlayer.create(
-                context,
-                resId,
-                attrs,
-                AudioManager.AUDIO_SESSION_ID_GENERATE,
-            ) ?: return
+            // Incoming: the selected bundled ringtone, or the device ringtone
+            // when the user chose "Device ringtone". Outgoing: always a bundled
+            // ringback because Android has no system ringback tone.
+            val mp = if (tone == CallTone.INCOMING && style == CallToneStyle.SYSTEM) {
+                val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+                MediaPlayer.create(context, uri, attrs, AudioManager.AUDIO_SESSION_ID_GENERATE)
+            } else {
+                val resId = if (tone == CallTone.INCOMING) {
+                    CallToneAssets.ringtoneRes(style) ?: R.raw.gaga_ringtone_gta
+                } else {
+                    CallToneAssets.ringbackRes(style)
+                }
+                MediaPlayer.create(
+                    context,
+                    resId,
+                    attrs,
+                    AudioManager.AUDIO_SESSION_ID_GENERATE,
+                )
+            } ?: return
             // Retain ownership before configuring/starting so every failure can release it.
             player = mp
             mp.isLooping = true

@@ -152,6 +152,7 @@ class SettingsPreferences @Inject constructor(
     private val chatBackgroundKey = stringPreferencesKey("chat_background")
     private val callSoundsKey = booleanPreferencesKey("call_sounds")
     private val callVibrationKey = booleanPreferencesKey("call_vibration")
+    private val callToneStyleKey = stringPreferencesKey("call_tone_style")
     private val liteModeKey = booleanPreferencesKey("lite_mode_enabled")
 
     val notificationsEnabled: Flow<Boolean> =
@@ -168,6 +169,19 @@ class SettingsPreferences @Inject constructor(
     /** Whether a call vibrates; follows the invitation lifecycle. */
     val callVibrationEnabled: Flow<Boolean> =
         context.settingsDataStore.data.map { it[callVibrationKey] ?: true }
+
+    /**
+     * Bundled tone set used for incoming ringtone and outgoing ringback.
+     * Defaults to [CallToneStyle.GTA] for new and upgraded installs.
+     */
+    val callToneStyle: Flow<CallToneStyle> =
+        context.settingsDataStore.data.map { prefs ->
+            when (prefs[callToneStyleKey]) {
+                CallToneStyle.CLASSIC.name -> CallToneStyle.CLASSIC
+                CallToneStyle.SYSTEM.name -> CallToneStyle.SYSTEM
+                else -> CallToneStyle.GTA
+            }
+        }
     val readReceiptsEnabled: Flow<Boolean> =
         accountPrivacy.map { it.readReceipts }
     val shareLastSeenEnabled: Flow<Boolean> =
