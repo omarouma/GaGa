@@ -19,9 +19,6 @@ fun NavGraphBuilder.homeScreen(
     onOpenQrScan: () -> Unit,
     onOpenMyQr: () -> Unit,
     onOpenNotifications: () -> Unit = {},
-    onOpenToday: () -> Unit = {},
-    onCreateTask: () -> Unit = {},
-    onOpenCircles: () -> Unit = {},
 ) {
     composable(HomeRoutes.HOME) {
         HomeRoute(
@@ -31,9 +28,6 @@ fun NavGraphBuilder.homeScreen(
             onOpenQrScan = onOpenQrScan,
             onOpenMyQr = onOpenMyQr,
             onOpenNotifications = onOpenNotifications,
-            onOpenToday = onOpenToday,
-            onCreateTask = onCreateTask,
-            onOpenCircles = onOpenCircles,
         )
     }
 }
