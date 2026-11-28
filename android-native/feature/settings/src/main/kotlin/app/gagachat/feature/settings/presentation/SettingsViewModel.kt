@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.gagachat.core.data.preferences.AppLanguage
+import app.gagachat.core.data.preferences.CallToneStyle
 import app.gagachat.core.data.preferences.ChatBackground
 import app.gagachat.core.data.preferences.MediaDownloadPolicy
 import app.gagachat.core.data.preferences.SettingsPreferences
@@ -163,6 +164,11 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             settingsPreferences.callVibrationEnabled.collect { v ->
                 _state.update { it.copy(callVibrationEnabled = v) }
+            }
+        }
+        viewModelScope.launch {
+            settingsPreferences.callToneStyle.collect { v ->
+                _state.update { it.copy(callToneStyle = v) }
             }
         }
         viewModelScope.launch {

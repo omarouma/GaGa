@@ -4,6 +4,30 @@ All notable changes to the GaGa Chat native Android app are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **GTA San Andreas calling theme.** New `gaga_ringtone_gta.ogg` (30.8 s) and
+  `gaga_ringback_gta.ogg` (9.2 s) assets, mastered to −1.5 dBFS peak with
+  loop-safe fades. GTA is now the default incoming ringtone and outgoing
+  ringback for both audio and video calls.
+- **Selectable call tones.** Settings → Notifications → *Call ringtone* offers
+  GTA San Andreas, GaGa Classic and Device ringtone. Previews and the in-call
+  player follow the selection.
+- **`CallToneAssets`** resolver shared by `CallSoundPlayer` and
+  `NotificationChannels`, so foreground, backgrounded and locked-screen calls
+  ring with the same tone.
+
+### Changed
+- Incoming-call notification channels now use the bundled GaGa ringtone instead
+  of the device's system ringtone. Existing channels are migrated in place with
+  their importance and vibration settings preserved.
+- Original ringtone/ringback WAVs renamed to `*_classic` and kept as the Classic
+  option.
+
+See `docs/CALLING_AUDIO_GTA.md` for the mastering pipeline, integration map and
+the calling-upgrade roadmap.
+
 ## [2.8.17] — versionCode 72
 
 **Media sending pass.** Photos, videos, voice notes and documents now carry the

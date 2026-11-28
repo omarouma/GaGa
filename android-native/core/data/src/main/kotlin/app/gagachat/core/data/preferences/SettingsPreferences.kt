@@ -271,6 +271,9 @@ class SettingsPreferences @Inject constructor(
     suspend fun setCallVibrationEnabled(value: Boolean) =
         context.settingsDataStore.edit { it[callVibrationKey] = value }
 
+    suspend fun setCallToneStyle(value: CallToneStyle) =
+        context.settingsDataStore.edit { it[callToneStyleKey] = value.name }
+
     suspend fun setReadReceiptsEnabled(value: Boolean) =
         savePrivacy(buildJsonObject { put("read_receipts", value) })
 

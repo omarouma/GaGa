@@ -5,11 +5,13 @@ import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
+import android.media.RingtoneManager
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import app.gagachat.core.common.util.AppLogger
+import app.gagachat.core.data.preferences.CallToneStyle
 import app.gagachat.core.data.preferences.SettingsPreferences
 import app.gagachat.feature.calls.R
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -147,7 +149,7 @@ class CallSoundPlayer @Inject constructor(
         if (soundsEnabled && audible) {
             // LiveKit already owns communication focus after outgoing connect.
             if (tone == CallTone.INCOMING) requestAudioFocus()
-            startMediaPlayer(tone)
+            startMediaPlayer(tone, toneStyle)
         }
         if (tone == CallTone.INCOMING && vibrationEnabled && !silent && !dnd) {
             startVibration()
@@ -166,8 +168,16 @@ class CallSoundPlayer @Inject constructor(
             // when the user chose "Device ringtone". Outgoing: always a bundled
             // ringback because Android has no system ringback tone.
             val mp = if (tone == CallTone.INCOMING && style == CallToneStyle.SYSTEM) {
+                // MediaPlayer.create() has no (Context, Uri, AudioAttributes, Int)
+                // overload, so the device ringtone is prepared by hand to keep
+                // the ringtone usage attributes that route it to the ringer.
                 val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-                MediaPlayer.create(context, uri, attrs, AudioManager.AUDIO_SESSION_ID_GENERATE)
+                MediaPlayer().apply {
+                    setAudioAttributes(attrs)
+                    setAudioSessionId(AudioManager.AUDIO_SESSION_ID_GENERATE)
+                    setDataSource(context, uri)
+                    prepare()
+                }
             } else {
                 val resId = if (tone == CallTone.INCOMING) {
                     CallToneAssets.ringtoneRes(style) ?: R.raw.gaga_ringtone_gta
