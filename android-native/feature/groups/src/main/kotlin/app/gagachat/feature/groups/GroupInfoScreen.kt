@@ -16,10 +16,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.PersonAdd
+import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -223,7 +223,7 @@ fun GroupInfoScreen(
                                 trailing = {
                                     IconButton(enabled = !action.isBusy && !action.isUploadingAvatar,
                                         onClick = { viewModel.addMembers(listOf(friend.user.id)) }) {
-                                        Icon(Icons.Filled.PersonAdd, contentDescription = "Add ${friend.user.displayLabel} to group",
+                                        Icon(Icons.Outlined.PersonAdd, contentDescription = "Add ${friend.user.displayLabel} to group",
                                             tint = MaterialTheme.colorScheme.primary)
                                     }
                                 },
@@ -337,7 +337,7 @@ private fun GroupOverflowMenu(
     DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
         DropdownMenuItem(
             text = { Text("Edit group") },
-            leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null) },
+            leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) },
             onClick = { expanded = false; onEdit() },
         )
         if (canDelete) DropdownMenuItem(

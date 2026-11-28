@@ -9,8 +9,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AttachMoney
-import androidx.compose.material.icons.automirrored.filled.Notes
+import androidx.compose.material.icons.outlined.AttachMoney
+import androidx.compose.material.icons.automirrored.outlined.Notes
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
@@ -49,7 +49,7 @@ fun SendCoinsScreen(
                     value = state.amountText,
                     onValueChange = viewModel::onAmountChange,
                     label = "Amount (coins)",
-                    leadingIcon = Icons.Filled.AttachMoney,
+                    leadingIcon = Icons.Outlined.AttachMoney,
                     keyboardType = KeyboardType.Number,
                     imeAction = ImeAction.Next,
                 )
@@ -58,7 +58,7 @@ fun SendCoinsScreen(
                     value = state.note,
                     onValueChange = viewModel::onNoteChange,
                     label = "Note (optional)",
-                    leadingIcon = Icons.AutoMirrored.Filled.Notes,
+                    leadingIcon = Icons.AutoMirrored.Outlined.Notes,
                     imeAction = ImeAction.Done,
                 )
             }

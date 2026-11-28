@@ -18,9 +18,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Note
+import androidx.compose.material.icons.automirrored.outlined.Note
 import androidx.compose.material.icons.automirrored.filled.PhoneMissed
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -155,8 +156,8 @@ fun TodayDashboard(
                 Text("Add ${labels[kind]}")
             }
         } } }, confirmButton = { TextButton(onClick = { moreActions = false }) { Text("Close") } })
-    val sections = listOf("task" to Icons.Default.TaskAlt, "event" to Icons.Default.Event, "reminder" to Icons.Default.NotificationsActive, "money" to Icons.Default.AccountBalanceWallet, "shopping" to Icons.Default.ShoppingCart, "debts" to Icons.Default.People, "goal" to Icons.Default.Savings, "budget" to Icons.Default.PieChart, "account" to Icons.Default.AccountBalance, "note" to Icons.AutoMirrored.Filled.Note)
-    GagaScaffold(title = "GaGa Today", brandMark = true, actions = { IconButton(onClick = onRefresh, enabled = !ui.loading && !ui.busy) { Icon(Icons.Default.Refresh, "Refresh") } }) { padding ->
+    val sections = listOf("task" to Icons.Default.TaskAlt, "event" to Icons.Outlined.Event, "reminder" to Icons.Outlined.NotificationsActive, "money" to Icons.Outlined.AccountBalanceWallet, "shopping" to Icons.Outlined.ShoppingCart, "debts" to Icons.Outlined.People, "goal" to Icons.Outlined.Savings, "budget" to Icons.Outlined.PieChart, "account" to Icons.Outlined.AccountBalance, "note" to Icons.AutoMirrored.Outlined.Note)
+    GagaScaffold(title = "GaGa Today", brandMark = true, actions = { IconButton(onClick = onRefresh, enabled = !ui.loading && !ui.busy) { Icon(Icons.Outlined.Refresh, "Refresh") } }) { padding ->
         BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
             val largeText = fontScale > 1.2f || MaterialTheme.typography.bodyLarge.fontSize.value > 19f
             val columns = if (maxWidth < 340.dp || largeText) 1 else 2
@@ -247,7 +248,7 @@ fun TodayDashboard(
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.MarkUnreadChatAlt, null, tint = MaterialTheme.colorScheme.primary)
+                                Icon(Icons.Outlined.MarkUnreadChatAlt, null, tint = MaterialTheme.colorScheme.primary)
                                 Spacer(Modifier.width(10.dp))
                                 Text("Needs reply", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                                 Text("${needsReply.sumOf { it.unreadCount }} unread", style = MaterialTheme.typography.labelMedium)
@@ -279,9 +280,9 @@ fun TodayDashboard(
                         // Responsive wrap keeps every action (including Shared lists) fully visible and
                         // tappable at 320dp and at large text scales, instead of clipping the last item.
                         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            listOf("task" to Icons.Default.TaskAlt, "reminder" to Icons.Default.NotificationsActive,
-                                "event" to Icons.Default.Event, "note" to Icons.AutoMirrored.Filled.Note,
-                                "shopping" to Icons.Default.ShoppingCart).forEach { (kind, icon) ->
+                            listOf("task" to Icons.Default.TaskAlt, "reminder" to Icons.Outlined.NotificationsActive,
+                                "event" to Icons.Outlined.Event, "note" to Icons.AutoMirrored.Outlined.Note,
+                                "shopping" to Icons.Outlined.ShoppingCart).forEach { (kind, icon) ->
                                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.widthIn(min = 64.dp)) {
                                     FilledTonalIconButton(onClick = { onNavigate(if (kind == "shopping") DailyRoutes.records(kind) else DailyRoutes.edit(kind)) }, modifier = Modifier.size(52.dp)) {
                                         Icon(icon, contentDescription = "Open ${labels[kind] ?: "Shared lists"}")
@@ -314,13 +315,13 @@ fun TodayDashboard(
                         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             if (record.kind != "event") Checkbox(checked = false, onCheckedChange = { onComplete(record) }, enabled = !ui.busy && !ui.loading,
                                 modifier = Modifier.semantics { contentDescription = "Complete ${record.title}" })
-                            else Icon(Icons.Default.Event, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(12.dp))
+                            else Icon(Icons.Outlined.Event, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(12.dp))
                             Column(Modifier.weight(1f).padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(record.title, fontWeight = FontWeight.SemiBold)
                                 Text("${labels[record.kind]} · ${if (overdue(record.dueAt)) "Overdue · " else ""}${date(record.dueAt)}", style = MaterialTheme.typography.bodySmall,
                                     color = if (overdue(record.dueAt)) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Icon(Icons.Default.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Icon(Icons.Outlined.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -336,7 +337,7 @@ fun TodayDashboard(
                     Card(Modifier.fillMaxWidth().clickable { onNavigate(DailyRoutes.records("event")) }) {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.Event, null, tint = MaterialTheme.colorScheme.primary)
+                                Icon(Icons.Outlined.Event, null, tint = MaterialTheme.colorScheme.primary)
                                 Spacer(Modifier.width(10.dp))
                                 Text("Upcoming", fontWeight = FontWeight.Bold)
                             }
@@ -384,13 +385,13 @@ fun TodayDashboard(
                 if (ui.splitError != null && ui.splitBills.isEmpty()) item {
                     Card(Modifier.fillMaxWidth().clickable { onNavigate(DailyRoutes.SPLITS) }) {
                         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Groups, null, tint = MaterialTheme.colorScheme.error)
+                            Icon(Icons.Outlined.Groups, null, tint = MaterialTheme.colorScheme.error)
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text("Split bills", fontWeight = FontWeight.SemiBold)
                                 Text("Couldn't load. Tap to retry.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                             }
-                            Icon(Icons.Default.ChevronRight, null)
+                            Icon(Icons.Outlined.ChevronRight, null)
                         }
                     }
                 }
@@ -406,13 +407,13 @@ fun TodayDashboard(
                     }
                     Card(Modifier.fillMaxWidth().clickable { onNavigate(DailyRoutes.SPLITS) }) {
                         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Groups, null, tint = MaterialTheme.colorScheme.primary)
+                            Icon(Icons.Outlined.Groups, null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text("Split bills", fontWeight = FontWeight.SemiBold)
                                 Text(splitSummary, style = MaterialTheme.typography.bodySmall)
                             }
-                            Icon(Icons.Default.ChevronRight, null)
+                            Icon(Icons.Outlined.ChevronRight, null)
                         }
                     }
                 }
@@ -420,13 +421,13 @@ fun TodayDashboard(
                 item {
                     Card(Modifier.fillMaxWidth().clickable { onNavigate(DailyRoutes.SAFE) }) {
                         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.HealthAndSafety, null, tint = MaterialTheme.colorScheme.primary)
+                            Icon(Icons.Outlined.HealthAndSafety, null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text("GaGa Safe", fontWeight = FontWeight.SemiBold)
                                 Text("Check-ins, safe arrival & SOS to your trusted contacts", style = MaterialTheme.typography.bodySmall)
                             }
-                            Icon(Icons.Default.ChevronRight, null)
+                            Icon(Icons.Outlined.ChevronRight, null)
                         }
                     }
                 }
@@ -486,7 +487,7 @@ fun TodayDashboard(
                                             Icon(icon, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.padding(10.dp))
                                         }
                                         Spacer(Modifier.weight(1f))
-                                        Icon(Icons.Default.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Icon(Icons.Outlined.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                     Text(when (section) { "note" -> "Private notes"; "shopping" -> "Shared lists"; "debts" -> "Borrowed & lent"; else -> title(section) }, fontWeight = FontWeight.SemiBold)
                                     val count = if (section == "shopping") ui.lists.size else ui.records.count { it.kind in kinds(section) }
@@ -544,8 +545,8 @@ private fun RecordList(section: String, nav: NavController, onChat: (String) -> 
         }
     }
     GagaScaffold(title=title(section),onBack={nav.popBackStack()},actions={
-        IconButton(onClick={vm.refresh()}) { Icon(Icons.Default.Refresh,"Refresh") }
-        if(section!="shopping") IconButton(onClick={export.launch("GaGa-$section.csv")}) { Icon(Icons.Default.FileDownload,"Export records") }
+        IconButton(onClick={vm.refresh()}) { Icon(Icons.Outlined.Refresh,"Refresh") }
+        if(section!="shopping") IconButton(onClick={export.launch("GaGa-$section.csv")}) { Icon(Icons.Outlined.FileDownload,"Export records") }
     }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding),contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
             item { Status(ui,vm) }
@@ -814,7 +815,7 @@ private fun ShoppingScreen(id: String, nav: NavController, vm: DailyLifeViewMode
     }
     val list = ui.selectedList
     GagaScaffold(title = list?.title ?: "Shopping list", onBack = { nav.popBackStack() }, actions = {
-        IconButton(onClick = { vm.selectList(id) }, enabled = !ui.busy) { Icon(Icons.Default.Refresh, "Refresh list") }
+        IconButton(onClick = { vm.selectList(id) }, enabled = !ui.busy) { Icon(Icons.Outlined.Refresh, "Refresh list") }
         if (list?.ownerId == vm.userId) Box {
             IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "List options") }
             DropdownMenu(menu, { menu = false }) {

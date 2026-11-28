@@ -29,17 +29,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.Bluetooth
+import androidx.compose.material.icons.outlined.Bluetooth
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CallEnd
-import androidx.compose.material.icons.filled.Cameraswitch
+import androidx.compose.material.icons.outlined.Cameraswitch
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Headset
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.outlined.Headset
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
 import androidx.compose.material.icons.filled.PhoneInTalk
-import androidx.compose.material.icons.filled.PictureInPictureAlt
+import androidx.compose.material.icons.outlined.PictureInPictureAlt
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.VideocamOff
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -432,9 +432,9 @@ private fun CallQuickActions(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(GagaDimens.space8),
     ) {
-        QuickActionButton(icon = Icons.Filled.Headset, label = "Audio", onClick = onAudioRoute)
-        QuickActionButton(icon = Icons.Filled.Info, label = "Stats", onClick = onDiagnostics)
-        QuickActionButton(icon = Icons.Filled.PictureInPictureAlt, label = "Minimise", onClick = onMinimise)
+        QuickActionButton(icon = Icons.Outlined.Headset, label = "Audio", onClick = onAudioRoute)
+        QuickActionButton(icon = Icons.Outlined.Info, label = "Stats", onClick = onDiagnostics)
+        QuickActionButton(icon = Icons.Outlined.PictureInPictureAlt, label = "Minimise", onClick = onMinimise)
     }
 }
 
@@ -588,8 +588,8 @@ private fun DiagnosticRow(label: String, value: String) {
 private fun deviceKindIcon(kind: AudioDeviceKind): ImageVector = when (kind) {
     AudioDeviceKind.SPEAKER -> Icons.AutoMirrored.Filled.VolumeUp
     AudioDeviceKind.EARPIECE -> Icons.Filled.PhoneInTalk
-    AudioDeviceKind.BLUETOOTH -> Icons.Filled.Bluetooth
-    AudioDeviceKind.WIRED -> Icons.Filled.Headset
+    AudioDeviceKind.BLUETOOTH -> Icons.Outlined.Bluetooth
+    AudioDeviceKind.WIRED -> Icons.Outlined.Headset
     AudioDeviceKind.OTHER -> Icons.AutoMirrored.Filled.VolumeUp
 }
 
@@ -786,7 +786,7 @@ private fun CallControls(
                 onClick = viewModel::toggleVideo,
             )
             CallControlButton(
-                icon = Icons.Filled.Cameraswitch,
+                icon = Icons.Outlined.Cameraswitch,
                 label = "Flip",
                 onClick = viewModel::switchCamera,
             )

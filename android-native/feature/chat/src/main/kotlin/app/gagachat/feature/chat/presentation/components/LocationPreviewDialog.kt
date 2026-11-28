@@ -9,11 +9,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.BookmarkAdd
+import androidx.compose.material.icons.outlined.BookmarkAdd
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.MyLocation
-import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.MyLocation
+import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
@@ -159,7 +159,7 @@ fun LocationPreviewDialog(
                             Icon(Icons.Default.Add, contentDescription = "Zoom in")
                         }
                         FilledTonalIconButton(onClick = { zoom = (zoom - 1).coerceAtLeast(3) }) {
-                            Icon(Icons.Default.Remove, contentDescription = "Zoom out")
+                            Icon(Icons.Outlined.Remove, contentDescription = "Zoom out")
                         }
                         FilledTonalIconButton(onClick = {
                             latitude = preview.latitude
@@ -168,7 +168,7 @@ fun LocationPreviewDialog(
                             pinLabel = "Current location"
                             pinDetail = ""
                         }) {
-                            Icon(Icons.Default.MyLocation, contentDescription = "My location")
+                            Icon(Icons.Outlined.MyLocation, contentDescription = "My location")
                         }
                     }
                 }
@@ -185,7 +185,7 @@ fun LocationPreviewDialog(
                         onClick = { onSaveFavourite(pinLabel, pinDetail, latitude, longitude) },
                         enabled = !searchBusy && latitude.isFinite() && longitude.isFinite(),
                     ) {
-                        Icon(Icons.Default.BookmarkAdd, contentDescription = "Save this place")
+                        Icon(Icons.Outlined.BookmarkAdd, contentDescription = "Save this place")
                     }
                         }
                         app.gagachat.core.ui.component.GagaSearchBar(
@@ -275,7 +275,7 @@ fun LocationPreviewDialog(
                                     }.padding(vertical = 10.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    Icon(Icons.Default.LocationOn, contentDescription = null,
+                                    Icon(Icons.Outlined.LocationOn, contentDescription = null,
                                         tint = MaterialTheme.colorScheme.primary)
                                     Spacer(Modifier.width(12.dp))
                                     Column(Modifier.weight(1f)) {

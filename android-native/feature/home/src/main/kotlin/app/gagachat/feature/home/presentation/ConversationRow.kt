@@ -17,10 +17,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Archive
-import androidx.compose.material.icons.filled.Unarchive
+import androidx.compose.material.icons.outlined.Archive
+import androidx.compose.material.icons.outlined.Unarchive
 import androidx.compose.material.icons.filled.DoneAll
-import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material3.DropdownMenu
@@ -133,7 +133,7 @@ fun ConversationRow(
                         if (conversation.isPinned) {
                             Spacer(Modifier.width(GagaDimens.space4))
                             Icon(
-                                Icons.Filled.PushPin,
+                                Icons.Outlined.PushPin,
                                 contentDescription = "Pinned",
                                 modifier = Modifier.width(GagaDimens.iconSmall),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -220,7 +220,7 @@ private fun ConversationContextMenu(
     DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
         ContextMenuItem(
             label = if (isPinned) "Unpin" else "Pin",
-            icon = Icons.Filled.PushPin,
+            icon = Icons.Outlined.PushPin,
             onClick = onTogglePin,
         )
         ContextMenuItem(
@@ -237,7 +237,7 @@ private fun ConversationContextMenu(
         }
         ContextMenuItem(
             label = if (isArchived) "Unarchive" else "Archive",
-            icon = if (isArchived) Icons.Filled.Unarchive else Icons.Filled.Archive,
+            icon = if (isArchived) Icons.Outlined.Unarchive else Icons.Outlined.Archive,
             onClick = onToggleArchive,
         )
         ContextMenuItem(
@@ -271,7 +271,7 @@ private fun ArchiveBackground(isArchived: Boolean) {
         contentAlignment = Alignment.CenterEnd,
     ) {
         Icon(
-            if (isArchived) Icons.Filled.Unarchive else Icons.Filled.Archive,
+            if (isArchived) Icons.Outlined.Unarchive else Icons.Outlined.Archive,
             contentDescription = if (isArchived) "Unarchive chat" else "Archive chat",
             tint = MaterialTheme.colorScheme.onPrimaryContainer,
         )

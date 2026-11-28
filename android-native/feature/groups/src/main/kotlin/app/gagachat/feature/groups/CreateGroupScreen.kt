@@ -7,7 +7,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -42,7 +42,7 @@ fun CreateGroupScreen(onCreated: (String) -> Unit, onBack: () -> Unit,
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer) {
                             Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.Groups, null, Modifier.size(32.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                                Icon(Icons.Outlined.Groups, null, Modifier.size(32.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
                             }
                         }
                         Column(Modifier.weight(1f)) {

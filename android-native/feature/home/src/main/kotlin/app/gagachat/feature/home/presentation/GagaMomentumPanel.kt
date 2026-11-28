@@ -15,10 +15,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.filled.ArrowForward
-import androidx.compose.material.icons.filled.CheckCircleOutline
-import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.outlined.CheckCircleOutline
+import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.filled.TaskAlt
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -75,7 +75,7 @@ internal fun GagaMomentumPanel(
                 contentColor = palette.onPrimary,
             ) {
                 Icon(
-                    Icons.Filled.AutoAwesome,
+                    Icons.Outlined.AutoAwesome,
                     contentDescription = null,
                     modifier = Modifier.padding(10.dp).size(21.dp),
                 )
@@ -116,7 +116,7 @@ internal fun GagaMomentumPanel(
                 shape = RoundedCornerShape(14.dp),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 9.dp, vertical = 10.dp),
             ) {
-                Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(17.dp))
+                Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.size(17.dp))
                 Spacer(Modifier.width(6.dp))
                 Text("Open Today", maxLines = 1)
             }
@@ -130,7 +130,7 @@ internal fun GagaMomentumPanel(
                     containerColor = palette.surface,
                 ),
             ) {
-                Icon(Icons.Filled.CheckCircleOutline, contentDescription = null, modifier = Modifier.size(17.dp))
+                Icon(Icons.Outlined.CheckCircleOutline, contentDescription = null, modifier = Modifier.size(17.dp))
                 Spacer(Modifier.width(5.dp))
                 Text(
                     if (unreadConversations > 0) "$unreadConversations to reply" else "All caught up",
@@ -171,7 +171,7 @@ internal fun GagaMomentumPanel(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Filled.Groups, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Outlined.Groups, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text("Circles ($circleConversations)", style = MaterialTheme.typography.labelLarge)
                     Spacer(Modifier.width(5.dp))

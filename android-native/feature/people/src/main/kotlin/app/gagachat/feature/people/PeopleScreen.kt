@@ -12,13 +12,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.PersonAdd
+import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.filled.PersonRemove
-import androidx.compose.material.icons.filled.QrCode2
-import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.outlined.QrCode2
+import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.MoreVert
@@ -104,10 +104,10 @@ fun PeopleScreen(
         actions = {
             if (!compactActions) {
             IconButton(onClick = onOpenAddByCode) {
-                Icon(Icons.Filled.QrCodeScanner, contentDescription = "Scan friend QR code")
+                Icon(Icons.Outlined.QrCodeScanner, contentDescription = "Scan friend QR code")
             }
             IconButton(onClick = onOpenDiscover) {
-                Icon(Icons.Filled.PersonAdd, contentDescription = "Find and add friends")
+                Icon(Icons.Outlined.PersonAdd, contentDescription = "Find and add friends")
             }
             }
             Box {
@@ -131,13 +131,13 @@ fun PeopleScreen(
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AssistChip(onClick = onOpenDiscover, label = { Text("Add people") },
-                    leadingIcon = { Icon(Icons.Filled.PersonAdd, null, Modifier.size(18.dp)) })
+                    leadingIcon = { Icon(Icons.Outlined.PersonAdd, null, Modifier.size(18.dp)) })
                 AssistChip(onClick = onOpenMyQr, label = { Text("My QR") },
-                    leadingIcon = { Icon(Icons.Filled.QrCode2, null, Modifier.size(18.dp)) })
+                    leadingIcon = { Icon(Icons.Outlined.QrCode2, null, Modifier.size(18.dp)) })
                 AssistChip(onClick = onOpenAddByCode, label = { Text("Scan QR") },
-                    leadingIcon = { Icon(Icons.Filled.QrCodeScanner, null, Modifier.size(18.dp)) })
+                    leadingIcon = { Icon(Icons.Outlined.QrCodeScanner, null, Modifier.size(18.dp)) })
                 AssistChip(onClick = onOpenGroups, label = { Text("Groups") },
-                    leadingIcon = { Icon(Icons.Filled.Groups, null, Modifier.size(18.dp)) })
+                    leadingIcon = { Icon(Icons.Outlined.Groups, null, Modifier.size(18.dp)) })
             }
             GagaSearchBar(query = query, onQueryChange = viewModel::onQueryChange, placeholder = "Search people")
             ScrollableTabRow(selectedTabIndex = selectedTab, edgePadding = GagaDimens.space8) {
@@ -153,7 +153,7 @@ fun PeopleScreen(
             GagaStateHost(
                 state = state,
                 onRetry = viewModel::refresh,
-                emptyIcon = Icons.Filled.PersonAdd,
+                emptyIcon = Icons.Outlined.PersonAdd,
                 emptyTitle = "No friends yet",
                 emptyDescription = "Find people you know and start chatting.",
                 emptyAction = {
@@ -234,7 +234,7 @@ private fun FriendsTab(
     Column(modifier = Modifier.fillMaxSize()) {
         if (filtered.isEmpty()) {
             GagaEmptyState(
-                icon = Icons.Filled.PersonAdd,
+                icon = Icons.Outlined.PersonAdd,
                 title = if (query.isBlank()) "No friends yet" else "No matches",
                 description = if (query.isBlank()) {
                     "Add people or scan their GaGa QR code to get started."
@@ -265,7 +265,7 @@ private fun FriendsTab(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 IconButton(onClick = { onOpenChat(friend.user.id) }) {
                                     Icon(
-                                        Icons.AutoMirrored.Filled.Chat,
+                                        Icons.AutoMirrored.Outlined.Chat,
                                         contentDescription = "Chat",
                                         tint = MaterialTheme.colorScheme.primary,
                                     )
@@ -318,7 +318,7 @@ private fun FavoritesTab(
                     IconButton(onClick = { onUnfavorite(friend.user.id) }) { Icon(Icons.Filled.Star, "Remove favorite", tint = MaterialTheme.colorScheme.primary) }
                     IconButton(onClick = { onOpenChat(friend.user.id) }) {
                         Icon(
-                            Icons.AutoMirrored.Filled.Chat,
+                            Icons.AutoMirrored.Outlined.Chat,
                             contentDescription = "Chat",
                             tint = MaterialTheme.colorScheme.primary,
                         )
@@ -341,7 +341,7 @@ private fun IncomingTab(
 ) {
     if (incoming.isEmpty()) {
         GagaEmptyState(
-            icon = Icons.Filled.PersonAdd,
+            icon = Icons.Outlined.PersonAdd,
             title = "No friend requests",
             description = "Requests people send you appear here.",
         )
@@ -375,7 +375,7 @@ private fun SentTab(
 ) {
     if (outgoing.isEmpty()) {
         GagaEmptyState(
-            icon = Icons.Filled.PersonAdd,
+            icon = Icons.Outlined.PersonAdd,
             title = "No sent requests",
             description = "Friend requests you send appear here.",
         )

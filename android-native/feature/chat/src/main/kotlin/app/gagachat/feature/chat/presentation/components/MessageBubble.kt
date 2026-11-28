@@ -30,7 +30,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CallEnd
@@ -38,23 +38,23 @@ import androidx.compose.material.icons.automirrored.filled.CallMade
 import androidx.compose.material.icons.automirrored.filled.CallMissed
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.filled.DoneAll
-import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.NearMe
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.NearMe
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Poll
+import androidx.compose.material.icons.outlined.Poll
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -304,7 +304,7 @@ private fun SelectionCheck(selected: Boolean) {
 private fun ForwardedLabel(contentColor: Color) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(
-            Icons.Filled.Share,
+            Icons.Outlined.Share,
             contentDescription = null,
             tint = contentColor.copy(alpha = 0.85f),
             modifier = Modifier.size(12.dp),
@@ -539,7 +539,7 @@ private fun LinkPreviewCard(preview: LinkPreview, contentColor: Color) {
         Column(modifier = Modifier.padding(GagaDimens.space8)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    Icons.Filled.Language,
+                    Icons.Outlined.Language,
                     contentDescription = null,
                     tint = contentColor.copy(alpha = 0.85f),
                     modifier = Modifier.size(12.dp),
@@ -627,7 +627,7 @@ private fun MediaDownloadPrompt(onClick: () -> Unit) {
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(
-                Icons.Filled.Download,
+                Icons.Outlined.Download,
                 contentDescription = null,
                 tint = Color.White,
                 modifier = Modifier.size(28.dp),
@@ -644,9 +644,9 @@ private fun MediaDownloadPrompt(onClick: () -> Unit) {
 
 /** The kind of attachment an unloaded media card stands in for. */
 private enum class MediaKind(val icon: ImageVector, val label: String) {
-    PHOTO(Icons.Filled.Image, "Photo"),
+    PHOTO(Icons.Outlined.Image, "Photo"),
     VIDEO(Icons.Filled.Videocam, "Video"),
-    FILE(Icons.Filled.Description, "Attachment"),
+    FILE(Icons.Outlined.Description, "Attachment"),
 }
 
 /**
@@ -851,7 +851,7 @@ private fun MediaImage(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    Icon(Icons.Filled.Refresh, contentDescription = "Retry loading photo", tint = Color.White)
+                    Icon(Icons.Outlined.Refresh, contentDescription = "Retry loading photo", tint = Color.White)
                     Text("Couldn't load photo · Tap to retry", color = Color.White,
                         style = MaterialTheme.typography.labelMedium)
                 }
@@ -1115,7 +1115,7 @@ private fun MediaVideo(message: Message, contentColor: Color, onRetry: () -> Uni
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                Icon(Icons.Filled.Refresh, contentDescription = "Retry loading video", tint = Color.White)
+                Icon(Icons.Outlined.Refresh, contentDescription = "Retry loading video", tint = Color.White)
                 Text("Couldn't load video · Tap to retry", color = Color.White,
                     style = MaterialTheme.typography.labelMedium)
             }
@@ -1156,7 +1156,7 @@ private fun AudioContent(message: Message, contentColor: Color) {
                     modifier = Modifier.size(40.dp),
                 ) {
                     Icon(
-                        Icons.Filled.Download,
+                        Icons.Outlined.Download,
                         contentDescription = "Tap to load voice message",
                         tint = contentColor,
                     )
@@ -1176,7 +1176,7 @@ private fun AudioContent(message: Message, contentColor: Color) {
                     modifier = Modifier.size(40.dp),
                 ) {
                     Icon(
-                        Icons.Filled.Refresh,
+                        Icons.Outlined.Refresh,
                         contentDescription = "Retry audio",
                         tint = MaterialTheme.colorScheme.error,
                     )
@@ -1284,7 +1284,7 @@ private fun FileContent(message: Message, contentColor: Color, onRetry: () -> Un
                     .background(contentColor.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Filled.Share, contentDescription = null, tint = contentColor)
+                Icon(Icons.Outlined.Share, contentDescription = null, tint = contentColor)
             }
             Spacer(Modifier.width(GagaDimens.space8))
             Column {
@@ -1456,7 +1456,7 @@ private fun LocationContent(message: Message) {
         .background(MaterialTheme.colorScheme.surface).testTag("chat-location-card")) {
         Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.primaryContainer).padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(Icons.Filled.LocationOn, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(18.dp))
+            Icon(Icons.Outlined.LocationOn, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(18.dp))
             Text("Shared place", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
         }
         Box(Modifier.fillMaxWidth().height(120.dp).clickable(enabled = hasCoords, onClick = openMap)) {
@@ -1472,7 +1472,7 @@ private fun LocationContent(message: Message) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             IconButton(onClick = { clipboard.setText(AnnotatedString(coordsText)) }, enabled = hasCoords) {
-                Icon(Icons.Filled.ContentCopy, "Copy coordinates", modifier = Modifier.size(18.dp))
+                Icon(Icons.Outlined.ContentCopy, "Copy coordinates", modifier = Modifier.size(18.dp))
             }
         }
         if (largeText) {
@@ -1504,7 +1504,7 @@ private fun ContactContent(message: Message, onOpen: () -> Unit) {
                     Text(if (message.sharedContactAccountId != null) "GaGa contact" else "Phone contact",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Icon(Icons.Default.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(Icons.Outlined.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Text("View contact", modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
@@ -1561,13 +1561,13 @@ private fun MessageMeta(
 private fun StatusTick(status: MessageStatus, onRetry: () -> Unit) {
     when (status) {
         MessageStatus.SCHEDULED -> Icon(
-            Icons.Filled.Schedule,
+            Icons.Outlined.Schedule,
             contentDescription = "Scheduled",
             modifier = Modifier.size(14.dp),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         MessageStatus.PENDING -> Icon(
-            Icons.Filled.Schedule,
+            Icons.Outlined.Schedule,
             contentDescription = "Sending",
             modifier = Modifier.size(14.dp),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1648,7 +1648,7 @@ private fun PollContent(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
-                Icons.Filled.Poll,
+                Icons.Outlined.Poll,
                 contentDescription = null,
                 tint = contentColor,
                 modifier = Modifier.size(18.dp),
@@ -1802,7 +1802,7 @@ private fun LiveLocationContent(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                Icons.Filled.NearMe,
+                Icons.Outlined.NearMe,
                 contentDescription = null,
                 tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(GagaDimens.iconSmall),

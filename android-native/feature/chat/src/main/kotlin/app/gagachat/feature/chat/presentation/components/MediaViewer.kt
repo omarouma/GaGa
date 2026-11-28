@@ -9,8 +9,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.material3.*
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.ChevronLeft
-import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.outlined.ChevronLeft
+import androidx.compose.material.icons.outlined.ChevronRight
 import kotlinx.coroutines.launch
 import app.gagachat.feature.chat.presentation.mediaActionMessage
 import dagger.hilt.android.EntryPointAccessors
@@ -146,9 +146,9 @@ fun MediaViewerOverlay(
                 }
             }
             if (urls.size > 1) Row(Modifier.align(Alignment.BottomCenter).systemBarsPadding().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(enabled = page > 0, onClick = { page-- }) { Icon(Icons.Default.ChevronLeft, "Previous image", tint = Color.White) }
+                IconButton(enabled = page > 0, onClick = { page-- }) { Icon(Icons.Outlined.ChevronLeft, "Previous image", tint = Color.White) }
                 Text("${page + 1}/${urls.size}", color = Color.White)
-                IconButton(enabled = page < urls.lastIndex, onClick = { page++ }) { Icon(Icons.Default.ChevronRight, "Next image", tint = Color.White) }
+                IconButton(enabled = page < urls.lastIndex, onClick = { page++ }) { Icon(Icons.Outlined.ChevronRight, "Next image", tint = Color.White) }
             }
         }
     }

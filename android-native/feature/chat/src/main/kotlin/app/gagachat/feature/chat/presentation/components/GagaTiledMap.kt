@@ -6,8 +6,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.outlined.Remove
+import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -114,7 +114,7 @@ fun GagaTiledMap(
             } else Modifier
         ))
         Icon(
-            Icons.Filled.LocationOn,
+            Icons.Outlined.LocationOn,
             contentDescription = "Selected location pin",
             tint = androidx.compose.ui.graphics.Color(0xFFE53935),
             modifier = Modifier.align(Alignment.Center).offset(y = (-17).dp).size(34.dp),
@@ -159,7 +159,7 @@ fun LocationMapViewerDialog(
                         modifier = Modifier.weight(1f),
                     )
                     IconButton(onClick = { zoom = (zoom - 1).coerceAtLeast(3) }) {
-                        Icon(Icons.Default.Remove, contentDescription = "Zoom out")
+                        Icon(Icons.Outlined.Remove, contentDescription = "Zoom out")
                     }
                     IconButton(onClick = { zoom = (zoom + 1).coerceAtMost(18) }) {
                         Icon(Icons.Default.Add, contentDescription = "Zoom in")

@@ -81,6 +81,42 @@ class ColorContrastTest {
         }
     }
 
+    /**
+     * The ten-hue accent ramp is the app's shared colour language. Every hue
+     * must stay readable once rendered as a leading icon on its own 12% tinted
+     * container (the pattern used by GagaSettingsRow / MoreScreen / Profile).
+     */
+    @Test fun accentRampStaysReadableOnItsTintedContainer() {
+        for ((accents, scheme) in listOf(LightAccents to LightColors, DarkAccents to DarkColors)) {
+            val ramp = listOf(
+                accents.brand, accents.ocean, accents.sky, accents.violet, accents.plum,
+                accents.amber, accents.tangerine, accents.rose, accents.slate, accents.gold,
+            )
+            for (accent in ramp) {
+                val container = accent.copy(alpha = .12f).compositeOver(scheme.surface)
+                readable(readableAccent(accent, container), container)
+            }
+        }
+    }
+
+    /**
+     * Guards the elevation ramp: every surface tier must be a distinct tone, so
+     * nested cards never collapse into one flat colour (the previous dark
+     * palette had `surfaceContainerLow == surface`).
+     */
+    @Test fun surfaceElevationTiersAreDistinct() {
+        for (scheme in listOf(LightColors, DarkColors)) {
+            val tiers = listOf(
+                scheme.surfaceContainerLowest,
+                scheme.surfaceContainerLow,
+                scheme.surfaceContainer,
+                scheme.surfaceContainerHigh,
+                scheme.surfaceContainerHighest,
+            )
+            assertEquals("Elevation ramp must have five distinct tiers", tiers.size, tiers.toSet().size)
+        }
+    }
+
     @Test fun avatarInitialsStayReadableOnBrightAndDarkColors() {
         listOf(GagaGreen, GagaTeal, Color(0xFF43A047), Color(0xFF005C4B)).forEach {
             readable(readableAccent(Color.White, it), it)

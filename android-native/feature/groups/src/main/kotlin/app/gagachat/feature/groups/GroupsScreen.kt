@@ -6,7 +6,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
@@ -44,7 +44,7 @@ fun GroupsScreen(
             state = state,
             modifier = Modifier.fillMaxSize().padding(padding),
             onRetry = viewModel::refresh,
-            emptyIcon = Icons.Filled.Groups,
+            emptyIcon = Icons.Outlined.Groups,
             emptyTitle = "No groups yet",
             emptyDescription = "Create a group to chat with several people at once.",
             emptyAction = {

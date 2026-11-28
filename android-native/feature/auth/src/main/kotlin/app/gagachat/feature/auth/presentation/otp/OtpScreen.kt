@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MarkEmailRead
+import androidx.compose.material.icons.outlined.MarkEmailRead
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -96,7 +96,7 @@ fun OtpRoute(
         ) {
             Spacer(Modifier.height(GagaDimens.space24))
             Icon(
-                imageVector = Icons.Filled.MarkEmailRead,
+                imageVector = Icons.Outlined.MarkEmailRead,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.height(56.dp),
@@ -164,7 +164,7 @@ private fun PhoneUnavailableContent(
         verticalArrangement = Arrangement.Center,
     ) {
         Icon(
-            imageVector = Icons.Filled.MarkEmailRead,
+            imageVector = Icons.Outlined.MarkEmailRead,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.height(56.dp),

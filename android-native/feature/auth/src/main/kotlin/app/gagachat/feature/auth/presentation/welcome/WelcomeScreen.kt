@@ -17,8 +17,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.ChatBubble
-import androidx.compose.material.icons.automirrored.filled.EventNote
+import androidx.compose.material.icons.outlined.ChatBubble
+import androidx.compose.material.icons.automirrored.outlined.EventNote
 import androidx.compose.material.icons.filled.TaskAlt
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import app.gagachat.core.ui.component.GagaAnimatedLogo
 import app.gagachat.core.ui.component.GagaPrimaryButton
 import app.gagachat.core.ui.component.GagaTextButton
+import app.gagachat.core.ui.theme.GagaTheme
 import app.gagachat.core.ui.theme.GagaDimens
 import app.gagachat.core.ui.theme.GagaGreen
 import app.gagachat.core.ui.theme.GagaTeal
@@ -68,20 +69,20 @@ fun WelcomeRoute(
 ) {
     val advantages = listOf(
         Advantage(
-            icon = Icons.Filled.ChatBubble,
+            icon = Icons.Outlined.ChatBubble,
             tint = GagaGreen,
             title = "Connect with People",
             description = "Message, call and share — one-to-one or in groups, all end-to-end in real time.",
         ),
         Advantage(
-            icon = Icons.AutoMirrored.Filled.EventNote,
+            icon = Icons.AutoMirrored.Outlined.EventNote,
             tint = GagaTeal,
             title = "Organize Daily Life",
             description = "Turn chats into tasks, events, reminders, budgets and lists — your day, sorted.",
         ),
         Advantage(
             icon = Icons.Filled.TaskAlt,
-            tint = Color(0xFF7E57C2),
+            tint = GagaTheme.accents.violet,
             title = "Get Things Done",
             description = "Split bills, check in safe, and track everything without leaving the conversation.",
         ),

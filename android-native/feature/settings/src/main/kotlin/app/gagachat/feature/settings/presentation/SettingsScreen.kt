@@ -11,40 +11,40 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.filled.Accessibility
-import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material.icons.outlined.Accessibility
+import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.Business
+import androidx.compose.material.icons.outlined.Build
+import androidx.compose.material.icons.outlined.Business
 import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.automirrored.filled.Chat
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.Dashboard
+import androidx.compose.material.icons.automirrored.outlined.Chat
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.filled.DeleteForever
-import androidx.compose.material.icons.filled.Devices
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.automirrored.filled.HelpOutline
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.LocalShipping
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.NetworkCheck
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.People
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.SmartToy
-import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.outlined.Devices
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.LocalShipping
+import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.NetworkCheck
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.People
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Security
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.SmartToy
+import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.filled.SystemUpdate
-import androidx.compose.material.icons.filled.Today
-import androidx.compose.material.icons.filled.Widgets
-import androidx.compose.material.icons.filled.WorkspacePremium
+import androidx.compose.material.icons.outlined.Today
+import androidx.compose.material.icons.outlined.Widgets
+import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -72,6 +72,7 @@ import app.gagachat.core.ui.component.GagaSettingsRow
 import app.gagachat.core.ui.i18n.GagaStrings
 import app.gagachat.core.ui.i18n.LocalGagaStrings
 import app.gagachat.core.ui.theme.GagaDimens
+import app.gagachat.core.ui.theme.GagaTheme
 import app.gagachat.feature.settings.navigation.SettingsRoutes
 
 /**
@@ -90,41 +91,41 @@ private data class SettingsEntry(
 )
 
 private fun settingsEntries(s: GagaStrings): List<SettingsEntry> = listOf(
-    SettingsEntry(s.sectionPrivacySecurity, s.privacyTitle, s.privacySubtitle, Icons.Filled.Lock, SettingsRoutes.PRIVACY),
-    SettingsEntry(s.sectionPrivacySecurity, s.securityTitle, s.securitySubtitle, Icons.Filled.Security, SettingsRoutes.SECURITY),
+    SettingsEntry(s.sectionPrivacySecurity, s.privacyTitle, s.privacySubtitle, Icons.Outlined.Lock, SettingsRoutes.PRIVACY),
+    SettingsEntry(s.sectionPrivacySecurity, s.securityTitle, s.securitySubtitle, Icons.Outlined.Security, SettingsRoutes.SECURITY),
     SettingsEntry(s.sectionPrivacySecurity, s.blockedUsersTitle, s.blockedUsersSubtitle, Icons.Filled.Block, SettingsRoutes.BLOCKED),
-    SettingsEntry(s.sectionPrivacySecurity, s.antiSpamTitle, s.antiSpamSubtitle, Icons.Filled.Shield, SettingsRoutes.TRUST),
-    SettingsEntry(s.sectionPrivacySecurity, s.safeTitle, s.safeSubtitle, Icons.Filled.LocationOn, SettingsRoutes.SAFE),
+    SettingsEntry(s.sectionPrivacySecurity, s.antiSpamTitle, s.antiSpamSubtitle, Icons.Outlined.Shield, SettingsRoutes.TRUST),
+    SettingsEntry(s.sectionPrivacySecurity, s.safeTitle, s.safeSubtitle, Icons.Outlined.LocationOn, SettingsRoutes.SAFE),
 
-    SettingsEntry(s.sectionChatsNotifications, s.notificationsTitle, s.notificationsSubtitle, Icons.Filled.Notifications, SettingsRoutes.NOTIFICATIONS),
-    SettingsEntry(s.sectionChatsNotifications, s.chatsTitle, s.chatsSubtitle, Icons.AutoMirrored.Filled.Chat, SettingsRoutes.CHATS),
+    SettingsEntry(s.sectionChatsNotifications, s.notificationsTitle, s.notificationsSubtitle, Icons.Outlined.Notifications, SettingsRoutes.NOTIFICATIONS),
+    SettingsEntry(s.sectionChatsNotifications, s.chatsTitle, s.chatsSubtitle, Icons.AutoMirrored.Outlined.Chat, SettingsRoutes.CHATS),
     SettingsEntry(s.sectionChatsNotifications, s.callsTitle, s.callsSubtitle, Icons.Filled.Call, SettingsRoutes.CALLS),
-    SettingsEntry(s.sectionChatsNotifications, s.searchDiscoveryTitle, s.searchDiscoverySubtitle, Icons.Filled.Search, SettingsRoutes.SEARCH),
+    SettingsEntry(s.sectionChatsNotifications, s.searchDiscoveryTitle, s.searchDiscoverySubtitle, Icons.Outlined.Search, SettingsRoutes.SEARCH),
 
-    SettingsEntry(s.sectionTodayDailyLife, s.routinesTitle, s.routinesSubtitle, Icons.Filled.Today, SettingsRoutes.ROUTINES),
-    SettingsEntry(s.sectionTodayDailyLife, s.aiAssistantTitle, s.aiAssistantSubtitle, Icons.Filled.SmartToy, SettingsRoutes.AI),
-    SettingsEntry(s.sectionTodayDailyLife, s.dashboardTitle, s.dashboardSubtitle, Icons.Filled.Dashboard, SettingsRoutes.DASHBOARD),
+    SettingsEntry(s.sectionTodayDailyLife, s.routinesTitle, s.routinesSubtitle, Icons.Outlined.Today, SettingsRoutes.ROUTINES),
+    SettingsEntry(s.sectionTodayDailyLife, s.aiAssistantTitle, s.aiAssistantSubtitle, Icons.Outlined.SmartToy, SettingsRoutes.AI),
+    SettingsEntry(s.sectionTodayDailyLife, s.dashboardTitle, s.dashboardSubtitle, Icons.Outlined.Dashboard, SettingsRoutes.DASHBOARD),
 
-    SettingsEntry(s.sectionPeople, s.peopleContactsTitle, s.peopleContactsSubtitle, Icons.Filled.People, SettingsRoutes.PEOPLE_CONTACTS),
+    SettingsEntry(s.sectionPeople, s.peopleContactsTitle, s.peopleContactsSubtitle, Icons.Outlined.People, SettingsRoutes.PEOPLE_CONTACTS),
 
-    SettingsEntry(s.sectionDeviceData, s.appearanceTitle, s.appearanceSubtitle, Icons.Filled.DarkMode, SettingsRoutes.APPEARANCE),
-    SettingsEntry(s.sectionDeviceData, s.dataStorageTitle, s.dataStorageSubtitle, Icons.Filled.Storage, SettingsRoutes.STORAGE),
-    SettingsEntry(s.sectionDeviceData, s.networkTitle, s.networkSubtitle, Icons.Filled.NetworkCheck, SettingsRoutes.NETWORK),
-    SettingsEntry(s.sectionDeviceData, s.multiDeviceTitle, s.multiDeviceSubtitle, Icons.Filled.Devices, SettingsRoutes.DEVICES),
-    SettingsEntry(s.sectionDeviceData, s.backupTitle, s.backupSubtitle, Icons.Filled.Backup, SettingsRoutes.BACKUP),
-    SettingsEntry(s.sectionDeviceData, s.widgetsTitle, s.widgetsSubtitle, Icons.Filled.Widgets, SettingsRoutes.WIDGETS),
-    SettingsEntry(s.sectionDeviceData, s.languageTitle, s.languageSubtitle, Icons.Filled.Language, SettingsRoutes.LANGUAGE),
-    SettingsEntry(s.sectionDeviceData, s.accessibilityTitle, s.accessibilitySubtitle, Icons.Filled.Accessibility, SettingsRoutes.ACCESSIBILITY),
-    SettingsEntry(s.sectionDeviceData, s.appPermissionsTitle, s.appPermissionsSubtitle, Icons.Filled.Apps, SettingsRoutes.PERMISSIONS),
+    SettingsEntry(s.sectionDeviceData, s.appearanceTitle, s.appearanceSubtitle, Icons.Outlined.DarkMode, SettingsRoutes.APPEARANCE),
+    SettingsEntry(s.sectionDeviceData, s.dataStorageTitle, s.dataStorageSubtitle, Icons.Outlined.Storage, SettingsRoutes.STORAGE),
+    SettingsEntry(s.sectionDeviceData, s.networkTitle, s.networkSubtitle, Icons.Outlined.NetworkCheck, SettingsRoutes.NETWORK),
+    SettingsEntry(s.sectionDeviceData, s.multiDeviceTitle, s.multiDeviceSubtitle, Icons.Outlined.Devices, SettingsRoutes.DEVICES),
+    SettingsEntry(s.sectionDeviceData, s.backupTitle, s.backupSubtitle, Icons.Outlined.Backup, SettingsRoutes.BACKUP),
+    SettingsEntry(s.sectionDeviceData, s.widgetsTitle, s.widgetsSubtitle, Icons.Outlined.Widgets, SettingsRoutes.WIDGETS),
+    SettingsEntry(s.sectionDeviceData, s.languageTitle, s.languageSubtitle, Icons.Outlined.Language, SettingsRoutes.LANGUAGE),
+    SettingsEntry(s.sectionDeviceData, s.accessibilityTitle, s.accessibilitySubtitle, Icons.Outlined.Accessibility, SettingsRoutes.ACCESSIBILITY),
+    SettingsEntry(s.sectionDeviceData, s.appPermissionsTitle, s.appPermissionsSubtitle, Icons.Outlined.Apps, SettingsRoutes.PERMISSIONS),
 
-    SettingsEntry(s.sectionHelpAbout, s.gettingStartedTitle, s.gettingStartedSubtitle, Icons.Filled.AutoAwesome, SettingsRoutes.GETTING_STARTED),
-    SettingsEntry(s.sectionHelpAbout, s.helpSupportTitle, s.helpSupportSubtitle, Icons.AutoMirrored.Filled.HelpOutline, SettingsRoutes.HELP),
-    SettingsEntry(s.sectionHelpAbout, s.troubleshootingTitle, s.troubleshootingSubtitle, Icons.Filled.Build, SettingsRoutes.TROUBLESHOOT),
-    SettingsEntry(s.sectionHelpAbout, s.aboutTitle, s.aboutSubtitle, Icons.Filled.Info, SettingsRoutes.ABOUT),
+    SettingsEntry(s.sectionHelpAbout, s.gettingStartedTitle, s.gettingStartedSubtitle, Icons.Outlined.AutoAwesome, SettingsRoutes.GETTING_STARTED),
+    SettingsEntry(s.sectionHelpAbout, s.helpSupportTitle, s.helpSupportSubtitle, Icons.AutoMirrored.Outlined.HelpOutline, SettingsRoutes.HELP),
+    SettingsEntry(s.sectionHelpAbout, s.troubleshootingTitle, s.troubleshootingSubtitle, Icons.Outlined.Build, SettingsRoutes.TROUBLESHOOT),
+    SettingsEntry(s.sectionHelpAbout, s.aboutTitle, s.aboutSubtitle, Icons.Outlined.Info, SettingsRoutes.ABOUT),
 
-    SettingsEntry(s.sectionComingSoon, s.businessTitle, s.businessSubtitle, Icons.Filled.Business, SettingsRoutes.BUSINESS, soon = true),
-    SettingsEntry(s.sectionComingSoon, s.premiumTitle, s.premiumSubtitle, Icons.Filled.WorkspacePremium, SettingsRoutes.PREMIUM, soon = true),
-    SettingsEntry(s.sectionComingSoon, s.deliveryTitle, s.deliverySubtitle, Icons.Filled.LocalShipping, SettingsRoutes.DELIVERY, soon = true),
+    SettingsEntry(s.sectionComingSoon, s.businessTitle, s.businessSubtitle, Icons.Outlined.Business, SettingsRoutes.BUSINESS, soon = true),
+    SettingsEntry(s.sectionComingSoon, s.premiumTitle, s.premiumSubtitle, Icons.Outlined.WorkspacePremium, SettingsRoutes.PREMIUM, soon = true),
+    SettingsEntry(s.sectionComingSoon, s.deliveryTitle, s.deliverySubtitle, Icons.Outlined.LocalShipping, SettingsRoutes.DELIVERY, soon = true),
 )
 
 /**
@@ -183,7 +184,7 @@ fun SettingsRoute(
                 GagaSettingsRow(
                     title = state.displayName ?: strings.accountMyProfile,
                     subtitle = state.email ?: state.phone,
-                    leadingIcon = Icons.Filled.AccountCircle,
+                    leadingIcon = Icons.Outlined.AccountCircle,
                     leadingIconTint = MaterialTheme.colorScheme.primary,
                     leadingIconContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
                     leadingContent = {
@@ -195,7 +196,7 @@ fun SettingsRoute(
                 GagaSettingsRow(
                     title = strings.accountEditProfile,
                     subtitle = strings.accountEditProfileSubtitle,
-                    leadingIcon = Icons.Filled.Edit,
+                    leadingIcon = Icons.Outlined.Edit,
                     leadingIconTint = MaterialTheme.colorScheme.primary,
                     leadingIconContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
                     onClick = { onNavigate(SettingsRoutes.EDIT_PROFILE) },
@@ -233,8 +234,8 @@ fun SettingsRoute(
             Spacer(Modifier.height(GagaDimens.space16))
             GagaSettingsRow(
                 title = strings.signOut,
-                leadingIcon = Icons.AutoMirrored.Filled.Logout,
-                leadingIconTint = IconRed,
+                leadingIcon = Icons.AutoMirrored.Outlined.Logout,
+                leadingIconTint = MaterialTheme.colorScheme.error,
                 onClick = viewModel::signOut,
             )
             GagaDivider()
@@ -242,7 +243,7 @@ fun SettingsRoute(
                 title = strings.deleteAccount,
                 subtitle = strings.deleteAccountSubtitle,
                 leadingIcon = Icons.Filled.DeleteForever,
-                leadingIconTint = IconRed,
+                leadingIconTint = MaterialTheme.colorScheme.error,
                 onClick = { onNavigate(SettingsRoutes.DELETE_ACCOUNT) },
             )
             Spacer(Modifier.height(GagaDimens.space48))
@@ -258,11 +259,12 @@ fun SettingsRoute(
 
 @Composable
 private fun SettingsEntryRow(entry: SettingsEntry, strings: GagaStrings, onNavigate: (String) -> Unit) {
+    val accents = GagaTheme.accents
     val tint = when (entry.route) {
-        SettingsRoutes.PRIVACY, SettingsRoutes.SECURITY -> Color(0xFF5268B5)
-        SettingsRoutes.NOTIFICATIONS_INBOX -> Color(0xFF9A6700)
-        SettingsRoutes.ACCESSIBILITY -> Color(0xFF8762AF)
-        else -> MaterialTheme.colorScheme.primary
+        SettingsRoutes.PRIVACY, SettingsRoutes.SECURITY -> accents.ocean
+        SettingsRoutes.NOTIFICATIONS_INBOX -> accents.amber
+        SettingsRoutes.ACCESSIBILITY -> accents.violet
+        else -> accents.brand
     }
     GagaSettingsRow(
         title = entry.title,
@@ -292,7 +294,5 @@ private fun SettingsEntryRow(entry: SettingsEntry, strings: GagaStrings, onNavig
     )
 }
 
-// Single brand green for every non-destructive leading icon (spec §1: one GaGa
-// primary green). Red (IconRed) is reserved for destructive actions only.
-private val IconGreen = Color(0xFF087F4B)
-private val IconRed = Color(0xFFEB5757)
+// Every leading icon is tinted from the shared accent ramp (GagaTheme.accents)
+// so settings matches the rest of the app; destructive rows use colorScheme.error.

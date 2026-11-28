@@ -26,14 +26,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.PersonAdd
+import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.filled.Place
-import androidx.compose.material.icons.filled.QrCode2
-import androidx.compose.material.icons.filled.QrCodeScanner
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.outlined.QrCode2
+import androidx.compose.material.icons.outlined.QrCodeScanner
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -223,9 +223,9 @@ private fun SearchTab(
                 .padding(horizontal = GagaDimens.space16, vertical = GagaDimens.space12),
             horizontalArrangement = Arrangement.spacedBy(GagaDimens.space12),
         ) {
-            QrAction(Icons.Filled.QrCode2, "My QR", Modifier.weight(1f), onOpenMyQr)
-            QrAction(Icons.Filled.QrCodeScanner, "Scan QR", Modifier.weight(1f), onOpenAddByCode)
-            QrAction(Icons.Filled.Share, "Share", Modifier.weight(1f), onShare)
+            QrAction(Icons.Outlined.QrCode2, "My QR", Modifier.weight(1f), onOpenMyQr)
+            QrAction(Icons.Outlined.QrCodeScanner, "Scan QR", Modifier.weight(1f), onOpenAddByCode)
+            QrAction(Icons.Outlined.Share, "Share", Modifier.weight(1f), onShare)
         }
 
         // Your Profile Link ------------------------------------------------
@@ -254,7 +254,7 @@ private fun SearchTab(
                 )
                 IconButton(onClick = onCopyLink) {
                     Icon(
-                        Icons.Filled.ContentCopy,
+                        Icons.Outlined.ContentCopy,
                         contentDescription = "Copy profile link",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -273,13 +273,13 @@ private fun SearchTab(
         GagaSecondaryButton(
             text = "Invite a Phone Contact",
             onClick = onInviteContact,
-            leadingIcon = Icons.Filled.PersonAdd,
+            leadingIcon = Icons.Outlined.PersonAdd,
             modifier = Modifier.fillMaxWidth().padding(horizontal = GagaDimens.space16, vertical = GagaDimens.space8),
         )
         GagaSecondaryButton(
             text = "Find someone by QR or profile link",
             onClick = onOpenAddByCode,
-            leadingIcon = Icons.Filled.QrCodeScanner,
+            leadingIcon = Icons.Outlined.QrCodeScanner,
             modifier = Modifier.fillMaxWidth().padding(horizontal = GagaDimens.space16, vertical = GagaDimens.space8),
         )
         Spacer(Modifier.height(GagaDimens.space8))
@@ -288,7 +288,7 @@ private fun SearchTab(
         when {
             state.query.trim().length < 2 -> GagaStateHost(
                 state = ScreenState.Empty,
-                emptyIcon = Icons.Filled.Search,
+                emptyIcon = Icons.Outlined.Search,
                 emptyTitle = "Search GaGa",
                 emptyDescription = "Type at least 2 characters to find people.",
             ) { }
@@ -302,7 +302,7 @@ private fun SearchTab(
 
             state.results.isEmpty() && state.searched -> GagaStateHost(
                 state = ScreenState.Empty,
-                emptyIcon = Icons.Filled.Search,
+                emptyIcon = Icons.Outlined.Search,
                 emptyTitle = "No results",
                 emptyDescription = "No one matched \"${state.query}\".",
             ) { }
@@ -333,7 +333,7 @@ private fun RequestsTab(
 ) {
     if (incoming.isEmpty()) {
         GagaEmptyState(
-            icon = Icons.Filled.PersonAdd,
+            icon = Icons.Outlined.PersonAdd,
             title = "No friend requests",
             description = "Requests people send you appear here.",
         )
@@ -405,7 +405,7 @@ private fun DiscoverRow(
                     modifier = Modifier.padding(end = GagaDimens.space8),
                 )
                 else -> TextButton(onClick = onAdd, enabled = !processing) {
-                    Icon(Icons.Filled.PersonAdd, contentDescription = null)
+                    Icon(Icons.Outlined.PersonAdd, contentDescription = null)
                     Text(if (processing) "Sending..." else "Add", modifier = Modifier.padding(start = GagaDimens.space4))
                 }
             }

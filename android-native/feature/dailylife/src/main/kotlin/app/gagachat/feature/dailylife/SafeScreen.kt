@@ -20,9 +20,9 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.filled.Phone
-import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
@@ -212,7 +212,7 @@ private fun ActiveCheckInCard(checkIn: SafetyCheckIn, busy: Boolean, onSafe: () 
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.Shield, contentDescription = null)
+                Icon(Icons.Outlined.Shield, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text(checkIn.label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
@@ -259,7 +259,7 @@ private fun CheckInHistoryRow(checkIn: SafetyCheckIn) {
 private fun ContactRow(contact: SafetyContact, busy: Boolean, onRemove: () -> Unit) {
     Card {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.Person, contentDescription = null)
+            Icon(Icons.Outlined.Person, contentDescription = null)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(contact.name, fontWeight = FontWeight.SemiBold)
@@ -316,7 +316,7 @@ private fun NewCheckInDialog(onDismiss: () -> Unit, onSave: (String, Int) -> Uni
     val options = listOf(15, 30, 60, 120)
     AlertDialog(
         onDismissRequest = onDismiss,
-        icon = { Icon(Icons.Filled.Shield, contentDescription = null) },
+        icon = { Icon(Icons.Outlined.Shield, contentDescription = null) },
         title = { Text("Check on me") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

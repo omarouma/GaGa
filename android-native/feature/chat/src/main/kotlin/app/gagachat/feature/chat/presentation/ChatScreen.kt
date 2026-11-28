@@ -33,34 +33,34 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Chat
-import androidx.compose.material.icons.automirrored.filled.Forward
-import androidx.compose.material.icons.automirrored.filled.Reply
+import androidx.compose.material.icons.automirrored.outlined.Chat
+import androidx.compose.material.icons.automirrored.outlined.Forward
+import androidx.compose.material.icons.automirrored.outlined.Reply
 import androidx.compose.material.icons.filled.AddReaction
-import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Poll
+import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Poll
 import androidx.compose.material.icons.filled.TaskAlt
-import androidx.compose.material.icons.automirrored.filled.NoteAdd
-import androidx.compose.material.icons.automirrored.filled.ReceiptLong
-import androidx.compose.material.icons.filled.Checklist
+import androidx.compose.material.icons.automirrored.outlined.NoteAdd
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.ShareLocation
-import androidx.compose.material.icons.filled.Group
-import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.ShareLocation
+import androidx.compose.material.icons.outlined.Group
+import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.filled.MoreHoriz
-import androidx.compose.material.icons.filled.OpenInNew
+import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.ui.geometry.Rect
 import app.gagachat.feature.chat.presentation.components.MessageActionsPopup
@@ -210,7 +210,7 @@ private fun ChatPlanSuggestion(
     ) {
         Column(Modifier.padding(start = 12.dp, top = 8.dp, end = 4.dp, bottom = 4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.CalendarMonth, contentDescription = null,
+                Icon(Icons.Outlined.CalendarMonth, contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
                 Text("Turn this message into a plan?",
@@ -608,7 +608,7 @@ fun ChatRoute(
                     val isFiltering = state.isSearching && state.searchQuery.isNotBlank()
                     if (visible.isEmpty() && !state.isLoadingOlder) {
                         GagaEmptyState(
-                            icon = Icons.AutoMirrored.Filled.Chat,
+                            icon = Icons.AutoMirrored.Outlined.Chat,
                             title = if (isFiltering) "No matches" else "No messages yet",
                             description = if (isFiltering) {
                                 "Try a different search term."
@@ -1247,7 +1247,7 @@ private fun ScrollToBottomButton(
                 onClick = onClick,
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
             ) {
-                Icon(Icons.Filled.ArrowDownward, contentDescription = "Jump to latest")
+                Icon(Icons.Outlined.ArrowDownward, contentDescription = "Jump to latest")
             }
             if (count > 0) {
                 Box(
@@ -1325,15 +1325,15 @@ private fun MessageActionSheet(
             val actions = buildList {
                 if (!message.isDeleted) {
                     if (message.type == MessageType.VIDEO && !message.isViewOnce) add(MessageMenuAction("Silent play", Icons.AutoMirrored.Filled.VolumeOff, onSilentPlay))
-                    if (!message.isViewOnce) add(MessageMenuAction("Forward", Icons.AutoMirrored.Filled.Forward, onForward))
+                    if (!message.isViewOnce) add(MessageMenuAction("Forward", Icons.AutoMirrored.Outlined.Forward, onForward))
                     if (!message.isViewOnce) add(MessageMenuAction("Favourite", Icons.Filled.Bookmark, onSave))
                     add(MessageMenuAction("Delete", Icons.Filled.Delete) { deleteOptions = true })
-                    add(MessageMenuAction("Select", Icons.Filled.Checklist, onSelectMultiple))
-                    add(MessageMenuAction("Quote", Icons.AutoMirrored.Filled.Reply, onReply))
-                    if (!message.isViewOnce) add(MessageMenuAction("Reminder", Icons.Filled.NotificationsActive, onRemind))
-                    if (canCopy) add(MessageMenuAction("Copy", Icons.Filled.ContentCopy, onCopy))
+                    add(MessageMenuAction("Select", Icons.Outlined.Checklist, onSelectMultiple))
+                    add(MessageMenuAction("Quote", Icons.AutoMirrored.Outlined.Reply, onReply))
+                    if (!message.isViewOnce) add(MessageMenuAction("Reminder", Icons.Outlined.NotificationsActive, onRemind))
+                    if (canCopy) add(MessageMenuAction("Copy", Icons.Outlined.ContentCopy, onCopy))
                     if (!message.isViewOnce && message.type in setOf(MessageType.IMAGE, MessageType.VIDEO, MessageType.FILE, MessageType.LOCATION))
-                        add(MessageMenuAction("Open", Icons.Filled.OpenInNew, onOpen))
+                        add(MessageMenuAction("Open", Icons.Outlined.OpenInNew, onOpen))
                     add(MessageMenuAction(if (showAdvancedActions) "Less" else "More", Icons.Filled.MoreHoriz) { showAdvancedActions = !showAdvancedActions })
                 } else add(MessageMenuAction("Delete for me", Icons.Filled.Delete, onDeleteForMe))
             }
@@ -1346,43 +1346,43 @@ private fun MessageActionSheet(
                         TextButton(onClick = { onReact(emoji) }, modifier = Modifier.size(48.dp), contentPadding = PaddingValues(0.dp)) { Text(emoji, style = MaterialTheme.typography.titleLarge) }
                     }
                 }
-                if (canEdit) ActionRow(Icons.Filled.Edit, "Edit", onEdit)
-                if (message.type == MessageType.FILE && !message.isViewOnce) ActionRow(Icons.Filled.Download, "Save to device", onSaveToDevice)
+                if (canEdit) ActionRow(Icons.Outlined.Edit, "Edit", onEdit)
+                if (message.type == MessageType.FILE && !message.isViewOnce) ActionRow(Icons.Outlined.Download, "Save to device", onSaveToDevice)
                 HorizontalDivider(modifier = Modifier.padding(vertical = GagaDimens.space4))
                 if (capabilities.canExport) {
                 if (smartSuggestions.isNotEmpty()) {
                     Text("Suggested", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = GagaDimens.space24, vertical = GagaDimens.space8))
                     smartSuggestions.forEach { suggestion ->
                         when (suggestion.kind) {
-                            SmartActionKind.EVENT -> ActionRow(Icons.Filled.CalendarMonth, suggestion.label, onEvent)
-                            SmartActionKind.REMINDER -> ActionRow(Icons.Filled.NotificationsActive, suggestion.label, onRemind)
-                            SmartActionKind.EXPENSE -> ActionRow(Icons.AutoMirrored.Filled.ReceiptLong, suggestion.label, onExpense)
-                            SmartActionKind.SPLIT_BILL -> ActionRow(Icons.Filled.Group, suggestion.label, onSplitBill)
-                            SmartActionKind.LOCATION -> ActionRow(Icons.Filled.LocationOn, suggestion.label, onOpenLocation)
+                            SmartActionKind.EVENT -> ActionRow(Icons.Outlined.CalendarMonth, suggestion.label, onEvent)
+                            SmartActionKind.REMINDER -> ActionRow(Icons.Outlined.NotificationsActive, suggestion.label, onRemind)
+                            SmartActionKind.EXPENSE -> ActionRow(Icons.AutoMirrored.Outlined.ReceiptLong, suggestion.label, onExpense)
+                            SmartActionKind.SPLIT_BILL -> ActionRow(Icons.Outlined.Group, suggestion.label, onSplitBill)
+                            SmartActionKind.LOCATION -> ActionRow(Icons.Outlined.LocationOn, suggestion.label, onOpenLocation)
                             SmartActionKind.TASK -> ActionRow(Icons.Filled.TaskAlt, suggestion.label, onTask)
-                            SmartActionKind.POLL -> ActionRow(Icons.Filled.Poll, suggestion.label, onPoll)
+                            SmartActionKind.POLL -> ActionRow(Icons.Outlined.Poll, suggestion.label, onPoll)
                         }
                     }
                     HorizontalDivider(modifier = Modifier.padding(vertical = GagaDimens.space4))
                 }
                 Text("GaGa Actions", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = GagaDimens.space24, vertical = GagaDimens.space8))
-                ActionRow(Icons.Filled.CalendarMonth, "Create event", onEvent)
+                ActionRow(Icons.Outlined.CalendarMonth, "Create event", onEvent)
                 ActionRow(Icons.Filled.TaskAlt, "Create task", onTask)
-                ActionRow(Icons.Filled.NotificationsActive, "Remind me", onRemind)
-                ActionRow(Icons.AutoMirrored.Filled.ReceiptLong, "Create expense", onExpense)
-                ActionRow(Icons.Filled.Group, "Split bill", onSplitBill)
-                if (canCopy) ActionRow(Icons.Filled.Language, "Translate", onTranslate)
+                ActionRow(Icons.Outlined.NotificationsActive, "Remind me", onRemind)
+                ActionRow(Icons.AutoMirrored.Outlined.ReceiptLong, "Create expense", onExpense)
+                ActionRow(Icons.Outlined.Group, "Split bill", onSplitBill)
+                if (canCopy) ActionRow(Icons.Outlined.Language, "Translate", onTranslate)
                 if (hasLocationAction) {
                     HorizontalDivider(modifier = Modifier.padding(vertical = GagaDimens.space4))
                     Text("Location actions", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = GagaDimens.space24, vertical = GagaDimens.space8))
-                    ActionRow(Icons.Filled.LocationOn, "Open map", onOpenLocation)
-                    ActionRow(Icons.Filled.ShareLocation, "Share this location", onShareLocation)
-                    ActionRow(Icons.Filled.LocationOn, "Start live location", onStartLiveLocation)
+                    ActionRow(Icons.Outlined.LocationOn, "Open map", onOpenLocation)
+                    ActionRow(Icons.Outlined.ShareLocation, "Share this location", onShareLocation)
+                    ActionRow(Icons.Outlined.LocationOn, "Start live location", onStartLiveLocation)
                     ActionRow(Icons.Filled.Bookmark, "Save location plan", onSaveLocationPlan)
                 }
-                if (!message.isViewOnce) ActionRow(Icons.AutoMirrored.Filled.NoteAdd, "Save as private note", onNote)
+                if (!message.isViewOnce) ActionRow(Icons.AutoMirrored.Outlined.NoteAdd, "Save as private note", onNote)
                 }
-                ActionRow(Icons.Filled.Info, "Message info", onMessageInfo)
+                ActionRow(Icons.Outlined.Info, "Message info", onMessageInfo)
             }
         }
     }

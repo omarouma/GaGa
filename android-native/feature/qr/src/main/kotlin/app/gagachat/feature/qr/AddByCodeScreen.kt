@@ -14,12 +14,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.PersonAdd
-import androidx.compose.material.icons.filled.QrCodeScanner
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.PersonAdd
+import androidx.compose.material.icons.outlined.QrCodeScanner
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -99,7 +99,7 @@ fun AddByCodeScreen(
                 text = if (showScanner) "Hide camera" else "Scan with camera",
                 onClick = { showScanner = !showScanner },
                 modifier = Modifier.fillMaxWidth(),
-                leadingIcon = Icons.Filled.QrCodeScanner,
+                leadingIcon = Icons.Outlined.QrCodeScanner,
             )
             Spacer(Modifier.height(GagaDimens.space8))
             GagaSecondaryButton(
@@ -107,7 +107,7 @@ fun AddByCodeScreen(
                 onClick = { imagePicker.launch("image/*") },
                 enabled = !isReadingImage,
                 modifier = Modifier.fillMaxWidth(),
-                leadingIcon = Icons.Filled.Image,
+                leadingIcon = Icons.Outlined.Image,
             )
             imageError?.let {
                 Spacer(Modifier.height(GagaDimens.space8))
@@ -129,7 +129,7 @@ fun AddByCodeScreen(
                 value = state.input,
                 onValueChange = viewModel::onInputChange,
                 label = "GaGa profile link, user ID or @username",
-                leadingIcon = Icons.Filled.QrCodeScanner,
+                leadingIcon = Icons.Outlined.QrCodeScanner,
                 imeAction = ImeAction.Search,
             )
             Spacer(Modifier.height(GagaDimens.space12))
@@ -139,7 +139,7 @@ fun AddByCodeScreen(
                 modifier = Modifier.fillMaxWidth(),
                 enabled = state.input.isNotBlank() && state.status != AddByCodeStatus.SEARCHING,
                 loading = state.status == AddByCodeStatus.SEARCHING,
-                leadingIcon = Icons.Filled.Search,
+                leadingIcon = Icons.Outlined.Search,
             )
 
             Spacer(Modifier.height(GagaDimens.space24))
@@ -168,7 +168,7 @@ fun AddByCodeScreen(
                                 enabled = !state.isSending,
                                 onClick = { viewModel.openChat(onOpenChat) },
                                 modifier = Modifier.fillMaxWidth(),
-                                leadingIcon = Icons.AutoMirrored.Filled.Chat,
+                                leadingIcon = Icons.AutoMirrored.Outlined.Chat,
                             )
                         } else if (state.incomingRequest != null) {
                             GagaPrimaryButton(
@@ -177,7 +177,7 @@ fun AddByCodeScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 enabled = !state.isSending,
                                 loading = state.isSending,
-                                leadingIcon = Icons.Filled.PersonAdd,
+                                leadingIcon = Icons.Outlined.PersonAdd,
                             )
                             Spacer(Modifier.height(8.dp))
                             GagaSecondaryButton(text = "Decline request", onClick = viewModel::declineIncoming,
@@ -206,7 +206,7 @@ fun AddByCodeScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 enabled = !state.isSending,
                                 loading = state.isSending,
-                                leadingIcon = Icons.Filled.PersonAdd,
+                                leadingIcon = Icons.Outlined.PersonAdd,
                             )
                         }
                         Spacer(Modifier.height(GagaDimens.space12))

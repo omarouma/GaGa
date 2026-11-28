@@ -12,8 +12,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -69,7 +69,7 @@ fun PrivacyPreferencesScreen(
                 .padding(horizontal = GagaDimens.space24, vertical = GagaDimens.space16),
         ) {
             PrivacyChoiceRow(
-                icon = Icons.Filled.Visibility,
+                icon = Icons.Outlined.Visibility,
                 title = "Who can see my last seen",
                 description = "Shows when you were last online.",
                 options = audienceOptions,
@@ -79,7 +79,7 @@ fun PrivacyPreferencesScreen(
             Spacer(Modifier.height(GagaDimens.space16))
 
             PrivacyChoiceRow(
-                icon = Icons.Filled.Visibility,
+                icon = Icons.Outlined.Visibility,
                 title = "Who can see my profile photo",
                 description = "Controls who sees your picture and name.",
                 options = audienceOptions,
@@ -89,7 +89,7 @@ fun PrivacyPreferencesScreen(
             Spacer(Modifier.height(GagaDimens.space16))
 
             PrivacyChoiceRow(
-                icon = Icons.Filled.Visibility,
+                icon = Icons.Outlined.Visibility,
                 title = "Who can message me",
                 description = "People outside your selection can't start a chat.",
                 options = audienceOptions,
@@ -182,7 +182,7 @@ private fun ReadReceiptsRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            imageVector = Icons.Filled.Lock,
+            imageVector = Icons.Outlined.Lock,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(GagaDimens.iconSmall),

@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -92,7 +92,7 @@ fun ContactPhotoOverrideDialog(
                     )
                 },
             ) {
-                Icon(Icons.Filled.PhotoCamera, contentDescription = null)
+                Icon(Icons.Outlined.PhotoCamera, contentDescription = null)
                 Text(
                     text = if (currentOverrideUrl != null) "Change photo" else "Choose photo",
                     modifier = Modifier.padding(start = 6.dp),

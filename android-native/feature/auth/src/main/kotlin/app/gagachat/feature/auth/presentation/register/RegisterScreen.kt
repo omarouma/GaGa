@@ -12,9 +12,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -110,7 +110,7 @@ fun RegisterRoute(
                 value = state.displayName,
                 onValueChange = viewModel::onDisplayNameChange,
                 label = "Display name",
-                leadingIcon = Icons.Filled.Person,
+                leadingIcon = Icons.Outlined.Person,
                 isError = state.displayNameError != null,
                 errorText = state.displayNameError,
                 imeAction = ImeAction.Next,
@@ -121,7 +121,7 @@ fun RegisterRoute(
                 value = state.identifier,
                 onValueChange = viewModel::onIdentifierChange,
                 label = "Email address",
-                leadingIcon = Icons.Filled.Email,
+                leadingIcon = Icons.Outlined.Email,
                 isError = state.identifierError != null,
                 errorText = state.identifierError,
                 keyboardType = KeyboardType.Email,
@@ -133,7 +133,7 @@ fun RegisterRoute(
                 value = state.password,
                 onValueChange = viewModel::onPasswordChange,
                 label = "Password (at least 8 characters)",
-                leadingIcon = Icons.Filled.Lock,
+                leadingIcon = Icons.Outlined.Lock,
                 isError = state.passwordError != null,
                 errorText = state.passwordError,
                 imeAction = ImeAction.Next,
@@ -144,7 +144,7 @@ fun RegisterRoute(
                 value = state.confirmPassword,
                 onValueChange = viewModel::onConfirmPasswordChange,
                 label = "Confirm password",
-                leadingIcon = Icons.Filled.Lock,
+                leadingIcon = Icons.Outlined.Lock,
                 isError = state.confirmPasswordError != null,
                 errorText = state.confirmPasswordError,
                 imeAction = ImeAction.Done,

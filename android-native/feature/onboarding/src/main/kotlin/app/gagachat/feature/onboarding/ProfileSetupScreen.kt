@@ -10,9 +10,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AlternateEmail
-import androidx.compose.material.icons.filled.Badge
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.outlined.AlternateEmail
+import androidx.compose.material.icons.outlined.Badge
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -68,7 +68,7 @@ fun ProfileSetupScreen(
                 value = state.displayName,
                 onValueChange = viewModel::onDisplayNameChange,
                 label = "Display name",
-                leadingIcon = Icons.Filled.Person,
+                leadingIcon = Icons.Outlined.Person,
                 imeAction = ImeAction.Next,
             )
             Spacer(Modifier.height(GagaDimens.space16))
@@ -77,7 +77,7 @@ fun ProfileSetupScreen(
                 value = state.username,
                 onValueChange = viewModel::onUsernameChange,
                 label = "Username",
-                leadingIcon = Icons.Filled.AlternateEmail,
+                leadingIcon = Icons.Outlined.AlternateEmail,
                 imeAction = ImeAction.Next,
                 isError = state.usernameAvailable == false,
                 errorText = when {
@@ -101,7 +101,7 @@ fun ProfileSetupScreen(
                 value = state.bio,
                 onValueChange = viewModel::onBioChange,
                 label = "Bio (optional)",
-                leadingIcon = Icons.Filled.Badge,
+                leadingIcon = Icons.Outlined.Badge,
                 singleLine = false,
                 imeAction = ImeAction.Next,
             )

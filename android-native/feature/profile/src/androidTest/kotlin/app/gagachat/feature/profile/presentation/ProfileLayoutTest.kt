@@ -5,9 +5,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.*
@@ -40,9 +40,9 @@ class ProfileLayoutTest {
                         onOpenAvatar = {}, onEditPhoto = { edits++ },
                     )
                     ProfileActionGroup {
-                        ProfileActionButton(Icons.Default.Edit, "Edit Profile", { edits++ }, Modifier.weight(1f), primary = true)
-                        ProfileActionButton(Icons.Default.Lock, "Privacy", { privacyOpens++ }, Modifier.weight(1f))
-                        ProfileActionButton(Icons.Default.Share, "Share", {}, Modifier.weight(1f))
+                        ProfileActionButton(Icons.Outlined.Edit, "Edit Profile", { edits++ }, Modifier.weight(1f), primary = true)
+                        ProfileActionButton(Icons.Outlined.Lock, "Privacy", { privacyOpens++ }, Modifier.weight(1f))
+                        ProfileActionButton(Icons.Outlined.Share, "Share", {}, Modifier.weight(1f))
                     }
                     CompletenessCard(60, AccountPrivacy(), onPrivacy = { privacyOpens++ })
                 }

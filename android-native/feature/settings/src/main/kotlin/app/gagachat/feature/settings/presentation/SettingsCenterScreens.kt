@@ -9,13 +9,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Backup
-import androidx.compose.material.icons.filled.Devices
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.NetworkCheck
-import androidx.compose.material.icons.filled.People
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.SmartToy
+import androidx.compose.material.icons.outlined.Backup
+import androidx.compose.material.icons.outlined.Devices
+import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.NetworkCheck
+import androidx.compose.material.icons.outlined.People
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.filled.Today
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -67,7 +67,7 @@ fun PeopleContactsSettingsScreen(
                 ToggleRow("Ask before inviting contacts", s.toggle("people.inviteWithApproval", true), { vm.setToggle("people.inviteWithApproval", it) })
             }
             SettingsGroup("SAFETY") {
-                ActionRow("Blocked, restricted & reported", "Manage blocked accounts and reports", icon = Icons.Filled.People, onClick = onOpenBlocked)
+                ActionRow("Blocked, restricted & reported", "Manage blocked accounts and reports", icon = Icons.Outlined.People, onClick = onOpenBlocked)
                 InfoRow("Contact groups", "Family, Friends, Class, Work")
             }
         }
@@ -100,7 +100,7 @@ fun SearchDiscoverySettingsScreen(
             }
             SettingsGroup("HISTORY") {
                 ToggleRow("Keep recent search history", s.toggle("search.keepHistory", true), { vm.setToggle("search.keepHistory", it) })
-                ActionRow("Clear search history", "Remove recent searches on this device", icon = Icons.Filled.Search) { vm.clearValue("search.history") }
+                ActionRow("Clear search history", "Remove recent searches on this device", icon = Icons.Outlined.Search) { vm.clearValue("search.history") }
                 InfoRow("Local search index", "Rebuilt on this device as needed")
             }
         }
@@ -159,7 +159,7 @@ fun AiAssistantSettingsScreen(
         ) {
             SettingsBanner("The assistant never sends messages, creates events, changes shared records or starts payments on its own. Your confirmation is always required.")
             SettingsGroup("ASSISTANT") {
-                ToggleRow("Enable GaGa AI Assistant", s.toggle("ai.enabled", false), { vm.setToggle("ai.enabled", it) }, subtitle = "Off until you turn it on", icon = Icons.Filled.SmartToy)
+                ToggleRow("Enable GaGa AI Assistant", s.toggle("ai.enabled", false), { vm.setToggle("ai.enabled", it) }, subtitle = "Off until you turn it on", icon = Icons.Outlined.SmartToy)
                 ToggleRow("AI daily summary", s.toggle("ai.dailySummary", false), { vm.setToggle("ai.dailySummary", it) })
                 ToggleRow("Smart priority recommendations", s.toggle("ai.priorityRecommendations", false), { vm.setToggle("ai.priorityRecommendations", it) })
                 ToggleRow("Suggested replies", s.toggle("ai.suggestedReplies", false), { vm.setToggle("ai.suggestedReplies", it) })
@@ -206,7 +206,7 @@ fun SafeLocationSettingsScreen(
             SettingsGroup("LOCATION SHARING") {
                 ChoiceRow("Temporary sharing duration", listOf("15 minutes", "1 hour", "8 hours"), s.choice("safe.locationDuration", "1 hour"), { vm.setChoice("safe.locationDuration", it) })
                 ChoiceRow("Who receives updates", listOf("Trusted contacts", "Selected Circle"), s.choice("safe.locationAudience", "Trusted contacts"), { vm.setChoice("safe.locationAudience", it) })
-                ActionRow("Stop location sharing now", "End any active sharing immediately", icon = Icons.Filled.LocationOn) { vm.setToggle("safe.sharingActive", false) }
+                ActionRow("Stop location sharing now", "End any active sharing immediately", icon = Icons.Outlined.LocationOn) { vm.setToggle("safe.sharingActive", false) }
                 ToggleRow("Background location", s.toggle("safe.backgroundLocation", false), { vm.setToggle("safe.backgroundLocation", it) }, subtitle = "Requires location permission")
                 ActionRow("Location permission status", "Review in App permissions", onClick = onOpenPermissions)
                 InfoRow("Sharing history & expiry", "See past shares and when they ended")
@@ -234,7 +234,7 @@ fun MultiDeviceSettingsScreen(
         ) {
             SettingsNote("Manage the devices signed in to your account and how your preferences stay in sync.")
             SettingsGroup("DEVICES") {
-                ActionRow("Signed-in devices", "Names, platform and last active time", icon = Icons.Filled.Devices, onClick = onOpenSecurity)
+                ActionRow("Signed-in devices", "Names, platform and last active time", icon = Icons.Outlined.Devices, onClick = onOpenSecurity)
                 ActionRow("Revoke a device session", "Sign out a device remotely", onClick = onOpenSecurity)
                 InfoRow("Device trust status", "Review which devices are trusted")
                 ToggleRow("Wipe local cache on sign-out", s.toggle("devices.wipeOnSignOut", true), { vm.setToggle("devices.wipeOnSignOut", it) })
@@ -265,7 +265,7 @@ fun BackupRestoreSettingsScreen(
         ) {
             SettingsBanner("Backups are not end-to-end encrypted unless explicitly stated. We never claim protection that is not implemented.")
             SettingsGroup("BACKUP STATUS") {
-                InfoRow("Backup support", "Account backup is available", icon = Icons.Filled.Backup)
+                InfoRow("Backup support", "Account backup is available", icon = Icons.Outlined.Backup)
                 InfoRow("Last successful backup", "Not yet backed up")
                 InfoRow("Destinations", "Your GaGa account")
                 InfoRow("Encryption", "Not end-to-end encrypted")
@@ -302,7 +302,7 @@ fun NetworkPerformanceSettingsScreen(
                 .padding(bottom = GagaDimens.space32),
         ) {
             SettingsGroup("DATA USAGE") {
-                ToggleRow("Data saver mode", s.toggle("network.dataSaver", false), { vm.setToggle("network.dataSaver", it) }, icon = Icons.Filled.NetworkCheck)
+                ToggleRow("Data saver mode", s.toggle("network.dataSaver", false), { vm.setToggle("network.dataSaver", it) }, icon = Icons.Outlined.NetworkCheck)
                 ToggleRow("Upload media on Wi-Fi only", s.toggle("network.wifiOnlyUploads", false), { vm.setToggle("network.wifiOnlyUploads", it) })
                 ChoiceRow("Background synchronization", listOf("Always", "Wi-Fi only", "Never"), s.choice("network.backgroundSync", "Wi-Fi only"), { vm.setChoice("network.backgroundSync", it) })
                 ToggleRow("Retry failed uploads on reconnect", s.toggle("network.retryUploads", true), { vm.setToggle("network.retryUploads", it) })

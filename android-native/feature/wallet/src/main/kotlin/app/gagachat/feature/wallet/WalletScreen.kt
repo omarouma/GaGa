@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
@@ -37,6 +38,7 @@ import app.gagachat.core.ui.state.GagaStateHost
 import app.gagachat.core.ui.state.ScreenState
 import app.gagachat.core.ui.theme.GagaDimens
 import app.gagachat.core.ui.theme.GagaGreen
+import app.gagachat.core.ui.theme.GagaGreenDeep
 import app.gagachat.core.ui.theme.GagaGreenContainer
 import java.text.DateFormat
 import java.util.Calendar
@@ -92,7 +94,7 @@ fun WalletScreen(
         onBack = onBack,
         actions = {
             IconButton(onClick = viewModel::refresh) {
-                Icon(Icons.Default.Refresh, "Refresh wallet")
+                Icon(Icons.Outlined.Refresh, "Refresh wallet")
             }
         },
     ) { padding ->
@@ -100,7 +102,7 @@ fun WalletScreen(
             state = state,
             modifier = Modifier.fillMaxSize().padding(padding),
             onRetry = viewModel::refresh,
-            emptyIcon = Icons.Default.AccountBalanceWallet,
+            emptyIcon = Icons.Outlined.AccountBalanceWallet,
             emptyTitle = "Your wallet",
             emptyDescription = "Refresh to load your account.",
         ) { ui ->
@@ -166,7 +168,7 @@ fun WalletScreen(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
                                     Icon(
-                                        Icons.Default.Info,
+                                        Icons.Outlined.Info,
                                         null,
                                         Modifier.size(18.dp),
                                         tint = MaterialTheme.colorScheme.onErrorContainer,
@@ -222,7 +224,7 @@ fun WalletScreen(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
                                     Icon(
-                                        Icons.Default.Public,
+                                        Icons.Outlined.Public,
                                         null,
                                         Modifier.size(18.dp),
                                         tint = MaterialTheme.colorScheme.primary,
@@ -246,7 +248,7 @@ fun WalletScreen(
                                 onValueChange = { query = it },
                                 modifier = Modifier.fillMaxWidth(),
                                 singleLine = true,
-                                leadingIcon = { Icon(Icons.Default.Search, null) },
+                                leadingIcon = { Icon(Icons.Outlined.Search, null) },
                                 trailingIcon = {
                                     if (query.isNotEmpty()) {
                                         IconButton(onClick = { query = "" }) {
@@ -276,7 +278,7 @@ fun WalletScreen(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
                                 Icon(
-                                    Icons.Default.History,
+                                    Icons.Outlined.History,
                                     null,
                                     Modifier.size(32.dp),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -412,9 +414,9 @@ private fun QuickActions(
         horizontalArrangement = Arrangement.spacedBy(GagaDimens.space8),
     ) {
         QuickAction(Icons.AutoMirrored.Filled.Send, "Send", onSend, Modifier.weight(1f))
-        QuickAction(Icons.Default.ArrowDownward, "Receive", onReceive, Modifier.weight(1f))
+        QuickAction(Icons.Outlined.ArrowDownward, "Receive", onReceive, Modifier.weight(1f))
         QuickAction(Icons.Default.Add, "Add", onAdd, Modifier.weight(1f))
-        QuickAction(Icons.Default.AccountBalanceWallet, "Wallets", onWallets, Modifier.weight(1f))
+        QuickAction(Icons.Outlined.AccountBalanceWallet, "Wallets", onWallets, Modifier.weight(1f))
     }
 }
 
@@ -464,7 +466,7 @@ private fun InsightsCard(insights: WalletInsights) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Icon(Icons.Default.Insights, null, tint = MaterialTheme.colorScheme.primary)
+                Icon(Icons.Outlined.Insights, null, tint = MaterialTheme.colorScheme.primary)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(GagaDimens.space8)) {
                 InsightStat("Received", "+${insights.receivedThisMonth}", Modifier.weight(1f))
@@ -549,12 +551,12 @@ private fun ReceiveSheet(
             )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(GagaDimens.space8)) {
                 OutlinedButton(onClick = onCopy, modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Default.ContentCopy, null, Modifier.size(18.dp))
+                    Icon(Icons.Outlined.ContentCopy, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text("Copy")
                 }
                 Button(onClick = onShare, modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Default.Share, null, Modifier.size(18.dp))
+                    Icon(Icons.Outlined.Share, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text("Share")
                 }
@@ -656,7 +658,7 @@ internal fun BalanceCard(
 ) {
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
-            .background(Brush.linearGradient(listOf(GagaGreen, Color(0xFF07594B))))
+            .background(Brush.linearGradient(listOf(GagaGreen, GagaGreenDeep)))
             .padding(GagaDimens.space24),
         verticalArrangement = Arrangement.spacedBy(GagaDimens.space8),
     ) {
@@ -669,13 +671,13 @@ internal fun BalanceCard(
             if (onToggleVisibility != null) {
                 IconButton(onClick = onToggleVisibility, modifier = Modifier.size(32.dp)) {
                     Icon(
-                        if (hidden) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                        if (hidden) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
                         if (hidden) "Show balance" else "Hide balance",
                         tint = Color.White,
                     )
                 }
             } else {
-                Icon(Icons.Default.AccountBalanceWallet, null, tint = Color.White)
+                Icon(Icons.Outlined.AccountBalanceWallet, null, tint = Color.White)
             }
         }
         Text(
@@ -765,7 +767,7 @@ internal fun TransactionRow(entry: CoinActivity, onClick: () -> Unit) {
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                if (outgoing) Icons.Default.ArrowUpward else if (incoming) Icons.Default.ArrowDownward else Icons.Default.SwapHoriz,
+                if (outgoing) Icons.Outlined.ArrowUpward else if (incoming) Icons.Outlined.ArrowDownward else Icons.Outlined.SwapHoriz,
                 null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(20.dp),

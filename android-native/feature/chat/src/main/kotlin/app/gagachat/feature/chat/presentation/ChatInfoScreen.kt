@@ -22,19 +22,19 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Chat
-import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.automirrored.outlined.Chat
+import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Flag
-import androidx.compose.material.icons.filled.Link
-import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.filled.Payments
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PersonRemove
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.PersonRemove
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Videocam
@@ -169,13 +169,13 @@ fun ChatInfoRoute(
                 horizontalArrangement = Arrangement.SpaceEvenly,
             ) {
                 if (state.isGroup) {
-                    InfoAction(Icons.Filled.Groups, "Group members") { onOpenGroupInfo(state.conversationId) }
+                    InfoAction(Icons.Outlined.Groups, "Group members") { onOpenGroupInfo(state.conversationId) }
                 } else if (state.otherUserId.isNotBlank()) {
                     InfoAction(Icons.Filled.Call, "Voice") { onStartCall(state.conversationId, false) }
                     InfoAction(Icons.Filled.Videocam, "Video") { onStartCall(state.conversationId, true) }
-                    InfoAction(Icons.Filled.Person, "Profile") { onOpenProfile(state.otherUserId) }
+                    InfoAction(Icons.Outlined.Person, "Profile") { onOpenProfile(state.otherUserId) }
                 }
-                InfoAction(Icons.AutoMirrored.Filled.Chat, "Open chat") { onNavigateBack() }
+                InfoAction(Icons.AutoMirrored.Outlined.Chat, "Open chat") { onNavigateBack() }
             }
 
             Spacer(Modifier.height(GagaDimens.space16))
@@ -229,7 +229,7 @@ fun ChatInfoRoute(
                             .padding(horizontal = GagaDimens.space16, vertical = GagaDimens.space8),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(Icons.Filled.Description, contentDescription = null)
+                        Icon(Icons.Outlined.Description, contentDescription = null)
                         Spacer(Modifier.width(GagaDimens.space12))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
@@ -272,7 +272,7 @@ fun ChatInfoRoute(
                             .padding(horizontal = GagaDimens.space16, vertical = GagaDimens.space8),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(Icons.Filled.Link, contentDescription = null)
+                        Icon(Icons.Outlined.Link, contentDescription = null)
                         Spacer(Modifier.width(GagaDimens.space12))
                         Text(
                             text = link.url,
@@ -293,8 +293,8 @@ fun ChatInfoRoute(
                     .padding(horizontal = GagaDimens.space16, vertical = GagaDimens.space8),
                 horizontalArrangement = Arrangement.spacedBy(GagaDimens.space24),
             ) {
-                StatChip(Icons.Filled.Person, "${state.contactCount} contacts")
-                StatChip(Icons.Filled.LocationOn, "${state.locationCount} locations")
+                StatChip(Icons.Outlined.Person, "${state.contactCount} contacts")
+                StatChip(Icons.Outlined.LocationOn, "${state.locationCount} locations")
             }
             Text(
                 text = "${state.messageCount} messages in this conversation",
@@ -315,7 +315,7 @@ fun ChatInfoRoute(
             )
             if (state.otherUserId.isNotBlank()) {
             ManagementRow(
-                icon = Icons.Filled.PersonRemove,
+                icon = Icons.Outlined.PersonRemove,
                 label = "Remove Friend",
                 description = "Remove this contact from your friends list.",
                 onClick = { pendingManagement = "remove" },
@@ -328,7 +328,7 @@ fun ChatInfoRoute(
                 destructive = true,
             )
             ManagementRow(
-                icon = Icons.Filled.Flag,
+                icon = Icons.Outlined.Flag,
                 label = "Report User",
                 description = "Report this contact for review by our team.",
                 onClick = { showReport = true },
@@ -408,7 +408,7 @@ private fun SharedMediaThumbnail(
                 // display an endless loading spinner. The user can tap to try
                 // the authenticated in-app viewer.
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Filled.Image, contentDescription = null,
+                    Icon(Icons.Outlined.Image, contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(28.dp))
                     Text("Tap to view", style = MaterialTheme.typography.labelSmall,

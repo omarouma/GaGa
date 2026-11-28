@@ -7,7 +7,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -38,7 +38,7 @@ fun ChatsMessagingSettingsScreen(
         ) {
             SettingsNote("These are account-wide messaging defaults. Individual chats can override some of them.")
             SettingsGroup("SENDING") {
-                ToggleRow("Enter key sends message", s.toggle("chats.enterToSend", true), { vm.setToggle("chats.enterToSend", it) }, icon = Icons.AutoMirrored.Filled.Chat)
+                ToggleRow("Enter key sends message", s.toggle("chats.enterToSend", true), { vm.setToggle("chats.enterToSend", it) }, icon = Icons.AutoMirrored.Outlined.Chat)
                 ToggleRow("Typing indicator", s.toggle("chats.typingIndicator", true), { vm.setToggle("chats.typingIndicator", it) })
                 ToggleRow("Link previews", s.toggle("chats.linkPreviews", true), { vm.setToggle("chats.linkPreviews", it) })
                 ToggleRow("Auto-translate incoming messages", s.toggle("chats.autoTranslate", false), { vm.setToggle("chats.autoTranslate", it) })

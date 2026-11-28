@@ -16,9 +16,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -74,7 +74,7 @@ fun AppUpdateScreen(
                     .padding(horizontal = GagaDimens.space16, vertical = GagaDimens.space8),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Filled.SystemUpdate, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Icon(Icons.Outlined.SystemUpdate, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(GagaDimens.space12))
                 Column {
                     Text("GaGa Chat", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
@@ -89,7 +89,7 @@ fun AppUpdateScreen(
 
             when (state.phase) {
                 UpdatePhase.CHECKING -> InfoBlock(
-                    icon = Icons.Filled.Refresh,
+                    icon = Icons.Outlined.Refresh,
                     title = "Checking for updates\u2026",
                     body = "Looking for the latest version of GaGa Chat.",
                 )
@@ -101,14 +101,14 @@ fun AppUpdateScreen(
                         body = "GaGa Chat ${state.installedVersionName} is the latest version.",
                         tint = MaterialTheme.colorScheme.primary,
                     )
-                    ActionButton(text = "Check again", icon = Icons.Filled.Refresh) { viewModel.refresh(true) }
+                    ActionButton(text = "Check again", icon = Icons.Outlined.Refresh) { viewModel.refresh(true) }
                 }
 
                 UpdatePhase.AVAILABLE -> {
                     val update = state.available
                     if (update != null) {
                         InfoBlock(
-                            icon = Icons.Filled.SystemUpdate,
+                            icon = Icons.Outlined.SystemUpdate,
                             title = if (update.required) "Update required" else "Update available",
                             body = "GaGa Chat ${update.versionName} is ready to download.",
                             tint = MaterialTheme.colorScheme.primary,
@@ -134,7 +134,7 @@ fun AppUpdateScreen(
                         GagaPrimaryButton(
                             text = if (update.channel == GaGaUpdate.CHANNEL_PLAY)
                                 "Open Google Play" else "Open official download",
-                            leadingIcon = Icons.Filled.Download,
+                            leadingIcon = Icons.Outlined.Download,
                             modifier = Modifier.padding(horizontal = GagaDimens.space16),
                             onClick = {
                                 // Destination is selected by AppUpdateRepository, never by notification input.
@@ -156,7 +156,7 @@ fun AppUpdateScreen(
                         body = state.message ?: "Something went wrong. Please try again.",
                         tint = MaterialTheme.colorScheme.error,
                     )
-                    ActionButton(text = "Try again", icon = Icons.Filled.Refresh) { viewModel.refresh(true) }
+                    ActionButton(text = "Try again", icon = Icons.Outlined.Refresh) { viewModel.refresh(true) }
                 }
             }
 
@@ -172,7 +172,7 @@ fun AppUpdateScreen(
             GagaDivider()
             GagaSettingsRow(
                 title = "Check for updates now",
-                leadingIcon = Icons.Filled.Refresh,
+                leadingIcon = Icons.Outlined.Refresh,
                 onClick = { viewModel.refresh(true) },
             )
             GagaDivider()

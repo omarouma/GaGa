@@ -16,9 +16,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChatBubble
-import androidx.compose.material.icons.automirrored.filled.EventNote
-import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.outlined.ChatBubble
+import androidx.compose.material.icons.automirrored.outlined.EventNote
+import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.filled.TaskAlt
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.compositeOver
+import app.gagachat.core.ui.theme.GagaTheme
 import app.gagachat.core.ui.theme.readableAccent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -59,20 +60,20 @@ private data class Advantage(
 fun GettingStartedScreen(onBack: () -> Unit) {
     val advantages = listOf(
         Advantage(
-            icon = Icons.Filled.ChatBubble,
+            icon = Icons.Outlined.ChatBubble,
             tint = MaterialTheme.colorScheme.primary,
             title = "Connect with People",
             description = "Message, call and share — one-to-one or in groups, all end-to-end in real time.",
         ),
         Advantage(
-            icon = Icons.AutoMirrored.Filled.EventNote,
+            icon = Icons.AutoMirrored.Outlined.EventNote,
             tint = MaterialTheme.colorScheme.secondary,
             title = "Organize Daily Life",
             description = "Turn chats into tasks, events, reminders, budgets and lists — your day, sorted.",
         ),
         Advantage(
             icon = Icons.Filled.TaskAlt,
-            tint = Color(0xFF7E57C2),
+            tint = GagaTheme.accents.violet,
             title = "Get Things Done",
             description = "Split bills, check in safe, and track everything without leaving the conversation.",
         ),
@@ -117,7 +118,7 @@ fun GettingStartedScreen(onBack: () -> Unit) {
             Spacer(Modifier.height(GagaDimens.space8))
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.Lightbulb, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Icon(Icons.Outlined.Lightbulb, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(GagaDimens.space8))
                 Text(
                     text = "Quick tips",

@@ -3,7 +3,7 @@ package app.gagachat.core.ui
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Inbox
+import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -32,7 +32,7 @@ class StatePanelLayoutTest {
         compose.setContent {
             GagaTheme {
                 LazyColumn(Modifier.width(320.dp).height(240.dp)) {
-                    item { GagaEmptyState(Icons.Default.Inbox, "No results", description = "Try another search") }
+                    item { GagaEmptyState(Icons.Outlined.Inbox, "No results", description = "Try another search") }
                 }
             }
         }

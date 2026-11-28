@@ -11,7 +11,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.SnackbarHostState
@@ -65,7 +65,7 @@ fun SavedMessagesScreen(
     LaunchedEffect(notice) { notice?.let { snackbar.showSnackbar(it); viewModel.consumeNotice() } }
 
     GagaScaffold(title = "Saved Messages", onBack = onBack, snackbarHostState = snackbar,
-        actions = { IconButton(onClick = { viewModel.refresh() }, enabled = !busy) { Icon(Icons.Filled.Refresh, "Refresh saved messages") } }) { padding ->
+        actions = { IconButton(onClick = { viewModel.refresh() }, enabled = !busy) { Icon(Icons.Outlined.Refresh, "Refresh saved messages") } }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
         if (busy) LinearProgressIndicator()
         GagaSearchBar(query, { query = it }, placeholder = "Search saved messages")

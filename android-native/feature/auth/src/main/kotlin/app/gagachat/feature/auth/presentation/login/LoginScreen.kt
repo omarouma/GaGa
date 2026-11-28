@@ -11,8 +11,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -125,7 +125,7 @@ fun LoginRoute(
                 value = state.identifier,
                 onValueChange = viewModel::onIdentifierChange,
                 label = "Email address",
-                leadingIcon = Icons.Filled.Email,
+                leadingIcon = Icons.Outlined.Email,
                 isError = state.identifierError != null,
                 errorText = state.identifierError,
                 keyboardType = KeyboardType.Email,
@@ -137,7 +137,7 @@ fun LoginRoute(
                 value = state.password,
                 onValueChange = viewModel::onPasswordChange,
                 label = "Password",
-                leadingIcon = Icons.Filled.Lock,
+                leadingIcon = Icons.Outlined.Lock,
                 isError = state.passwordError != null,
                 errorText = state.passwordError,
                 imeAction = ImeAction.Done,

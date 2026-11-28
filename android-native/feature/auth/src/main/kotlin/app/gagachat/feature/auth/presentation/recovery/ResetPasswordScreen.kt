@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -147,7 +147,7 @@ fun ResetPasswordRoute(
                 value = state.password,
                 onValueChange = viewModel::onPasswordChange,
                 label = "New password",
-                leadingIcon = Icons.Filled.Lock,
+                leadingIcon = Icons.Outlined.Lock,
                 imeAction = ImeAction.Next,
                 enabled = !state.isSubmitting,
             )
@@ -156,7 +156,7 @@ fun ResetPasswordRoute(
                 value = state.confirmation,
                 onValueChange = viewModel::onConfirmationChange,
                 label = "Confirm password",
-                leadingIcon = Icons.Filled.Lock,
+                leadingIcon = Icons.Outlined.Lock,
                 imeAction = ImeAction.Done,
                 enabled = !state.isSubmitting,
             )

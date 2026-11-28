@@ -33,27 +33,27 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Audiotrack
-import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.outlined.Audiotrack
+import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.EmojiEmotions
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.EmojiEmotions
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.NearMe
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Poll
+import androidx.compose.material.icons.outlined.NearMe
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Poll
 import androidx.compose.material.icons.filled.RequestQuote
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
@@ -244,7 +244,7 @@ fun MessageComposer(
                                         focusManager.clearFocus()
                                     }
                                 }) {
-                                    Icon(Icons.Filled.EmojiEmotions,
+                                    Icon(Icons.Outlined.EmojiEmotions,
                                         if (showEmojiPanel) "Close emoji picker" else "Open emoji picker",
                                         modifier = Modifier.size(22.dp),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -263,7 +263,7 @@ fun MessageComposer(
                                 onSend()
                             },
                             enabled = draft.isNotBlank(),
-                            icon = if (editingMessage != null) Icons.Filled.Edit else Icons.AutoMirrored.Filled.Send,
+                            icon = if (editingMessage != null) Icons.Outlined.Edit else Icons.AutoMirrored.Filled.Send,
                             label = if (editingMessage != null) "Save edit" else "Send message",
                         )
                     }
@@ -349,27 +349,27 @@ private fun AttachmentSheet(
 ) {
     var moneyExpanded by remember { mutableStateOf(false) }
     val mediaOptions = listOf(
-        AttachItem(Icons.Filled.Image, "Photos", onPickImage),
-        AttachItem(Icons.Filled.CameraAlt, "Camera", onTakePhoto),
+        AttachItem(Icons.Outlined.Image, "Photos", onPickImage),
+        AttachItem(Icons.Outlined.CameraAlt, "Camera", onTakePhoto),
         AttachItem(Icons.Filled.Videocam, "Video", onPickVideo),
-        AttachItem(Icons.Filled.Description, "Files", onPickFile),
-        AttachItem(Icons.Filled.LocationOn, "Location", onShareLocation),
-        AttachItem(Icons.Filled.NearMe, "Live location", onShareLiveLocation),
-        AttachItem(Icons.Filled.Person, "Contact card", onPickContact),
-        AttachItem(Icons.Filled.Audiotrack, "Music / audio", onPickAudio),
+        AttachItem(Icons.Outlined.Description, "Files", onPickFile),
+        AttachItem(Icons.Outlined.LocationOn, "Location", onShareLocation),
+        AttachItem(Icons.Outlined.NearMe, "Live location", onShareLiveLocation),
+        AttachItem(Icons.Outlined.Person, "Contact card", onPickContact),
+        AttachItem(Icons.Outlined.Audiotrack, "Music / audio", onPickAudio),
     )
     val actionOptions = listOf(
-        AttachItem(Icons.Filled.Poll, "Poll", onSendPoll),
-        AttachItem(Icons.Filled.Schedule, "Schedule", onScheduleClick),
-        AttachItem(Icons.Filled.Language, "Translate draft", onTranslateDraft),
+        AttachItem(Icons.Outlined.Poll, "Poll", onSendPoll),
+        AttachItem(Icons.Outlined.Schedule, "Schedule", onScheduleClick),
+        AttachItem(Icons.Outlined.Language, "Translate draft", onTranslateDraft),
     )
     // Money actions. Transfer / Split bill / History are wired to real server RPCs
     // and the authoritative ledger. Request / Gift coins are shown but disabled
     // ("Soon") because no backend exists yet — a disabled tile cannot fake success.
     val moneyOptions = listOf(
-        AttachItem(Icons.Filled.SwapHoriz, "Transfer", onTransferCoins),
-        AttachItem(Icons.AutoMirrored.Filled.ReceiptLong, "Split bill", onSplitBill),
-        AttachItem(Icons.Filled.History, "History", onOpenPaymentHistory),
+        AttachItem(Icons.Outlined.SwapHoriz, "Transfer", onTransferCoins),
+        AttachItem(Icons.AutoMirrored.Outlined.ReceiptLong, "Split bill", onSplitBill),
+        AttachItem(Icons.Outlined.History, "History", onOpenPaymentHistory),
     )
     BoxWithConstraints {
         val columns = when { LocalDensity.current.fontScale > 1.3f -> 2; maxWidth < 360.dp -> 3; else -> 4 }

@@ -6,8 +6,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -28,14 +29,14 @@ fun MediaActionsSheet(isImage: Boolean, onDismiss: () -> Unit, onSave: () -> Uni
     isMuted: Boolean = false, onToggleSound: (() -> Unit)? = null) {
     val actions = buildList {
         onForward?.let { add(MediaAction("Send to chat", Icons.AutoMirrored.Filled.Send, it)) }
-        onFavorite?.let { add(MediaAction("Favorite", Icons.Default.BookmarkAdd, it)) }
-        add(MediaAction("Open in app", Icons.AutoMirrored.Filled.OpenInNew, onOpen))
-        add(MediaAction(if (isImage) "Save photo" else "Save video", Icons.Default.Download, onSave))
-        add(MediaAction("Share", Icons.Default.Share, onShare))
-        if (isImage) onEdit?.let { add(MediaAction("Edit copy", Icons.Default.Edit, it)) }
-        onLocate?.let { add(MediaAction("Locate in chat", Icons.Default.LocationSearching, it)) }
-        onAllMedia?.let { add(MediaAction("All media", Icons.Default.PhotoLibrary, it)) }
-        if (isImage) add(MediaAction("Extract text", Icons.Default.TextFields, onExtract))
+        onFavorite?.let { add(MediaAction("Favorite", Icons.Outlined.BookmarkAdd, it)) }
+        add(MediaAction("Open in app", Icons.AutoMirrored.Outlined.OpenInNew, onOpen))
+        add(MediaAction(if (isImage) "Save photo" else "Save video", Icons.Outlined.Download, onSave))
+        add(MediaAction("Share", Icons.Outlined.Share, onShare))
+        if (isImage) onEdit?.let { add(MediaAction("Edit copy", Icons.Outlined.Edit, it)) }
+        onLocate?.let { add(MediaAction("Locate in chat", Icons.Outlined.LocationSearching, it)) }
+        onAllMedia?.let { add(MediaAction("All media", Icons.Outlined.PhotoLibrary, it)) }
+        if (isImage) add(MediaAction("Extract text", Icons.Outlined.TextFields, onExtract))
     }
     ModalBottomSheet(onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface,

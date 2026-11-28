@@ -35,8 +35,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Restore
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Switch
@@ -368,7 +368,7 @@ private fun ReviewTile(
                 color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.65f),
             ) {
                 Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.Edit, contentDescription = "Edit photo $position",
+                    Icon(Icons.Outlined.Edit, contentDescription = "Edit photo $position",
                         tint = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.size(20.dp))
                 }
@@ -382,7 +382,7 @@ private fun ReviewTile(
                 Surface(shape = CircleShape,
                     color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.65f)) {
                     Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Filled.Restore,
+                        Icon(Icons.Outlined.Restore,
                             contentDescription = "Restore original photo $position",
                             tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(20.dp))

@@ -16,28 +16,28 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.filled.AccountBalanceWallet
-import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.Campaign
-import androidx.compose.material.icons.filled.CardGiftcard
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.People
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PersonAdd
-import androidx.compose.material.icons.filled.QrCode2
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.outlined.Campaign
+import androidx.compose.material.icons.outlined.CardGiftcard
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.People
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.PersonAdd
+import androidx.compose.material.icons.outlined.QrCode2
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.automirrored.filled.TrendingUp
-import androidx.compose.material.icons.filled.WorkspacePremium
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.automirrored.outlined.TrendingUp
+import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -61,19 +61,9 @@ import app.gagachat.core.ui.component.GagaScaffold
 import app.gagachat.core.ui.component.GagaSectionHeader
 import app.gagachat.core.ui.component.GagaSettingsRow
 import app.gagachat.core.ui.theme.GagaDimens
+import app.gagachat.core.ui.theme.GagaTheme
 
-/** Per-row icon accents so the menu reads like the reference (screenshot 174121). */
-private val IconGreen = Color(0xFF25D366)
-private val IconBlue = Color(0xFF2196F3)
-private val IconPink = Color(0xFFE91E63)
-private val IconCyan = Color(0xFF00BCD4)
-private val IconPurple = Color(0xFF9C27B0)
-private val IconOrange = Color(0xFFFF9800)
-private val IconTeal = Color(0xFF009688)
-private val IconAmber = Color(0xFFFFC107)
-private val IconRed = Color(0xFFF44336)
-private val IconIndigo = Color(0xFF3F51B5)
-
+/** Per-row icon accents, read from the shared accent ramp (see GagaTheme.accents). */
 /**
  * Resolves the installed app's version name from the package manager so the
  * footer always reflects the real build (the home feature module does not own
@@ -111,6 +101,7 @@ fun MoreRoute(
     viewModel: MoreViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val accents = GagaTheme.accents
     val context = LocalContext.current
     val appVersion = remember(context) { appVersionLabel(context) }
 
@@ -130,46 +121,46 @@ fun MoreRoute(
             GagaDivider()
 
             GagaSectionHeader("COMMUNICATION")
-            MenuRow("Chats", "Your conversations", Icons.AutoMirrored.Filled.Chat, IconGreen, onOpenConversations)
-            MenuRow("Calls", "Voice & video call history", Icons.Filled.Call, IconBlue, onOpenCalls)
-            MenuRow("Contacts", "People you can message", Icons.Filled.People, IconPink, onOpenContacts)
-            MenuRow("Add Friends", "Find and invite people", Icons.Filled.PersonAdd, IconCyan, onOpenAddFriends)
-            MenuRow("Broadcast Lists", "Send messages to multiple contacts", Icons.Filled.Campaign, IconPink, onOpenContacts)
-            MenuRow("GaGa AI", "Your AI assistant for chats & ideas", Icons.Filled.AutoAwesome, IconPurple, onOpenConversations)
+            MenuRow("Chats", "Your conversations", Icons.AutoMirrored.Outlined.Chat, accents.brand, onOpenConversations)
+            MenuRow("Calls", "Voice & video call history", Icons.Filled.Call, accents.ocean, onOpenCalls)
+            MenuRow("Contacts", "People you can message", Icons.Outlined.People, accents.plum, onOpenContacts)
+            MenuRow("Add Friends", "Find and invite people", Icons.Outlined.PersonAdd, accents.sky, onOpenAddFriends)
+            MenuRow("Broadcast Lists", "Send messages to multiple contacts", Icons.Outlined.Campaign, accents.plum, onOpenContacts)
+            MenuRow("GaGa AI", "Your AI assistant for chats & ideas", Icons.Outlined.AutoAwesome, accents.violet, onOpenConversations)
 
             GagaSectionHeader("DISCOVER")
-            MenuRow("Search", "Find people, groups, and messages", Icons.Filled.Search, IconBlue, onOpenSearch)
-            MenuRow("Sent Requests", "Pending friend requests", Icons.AutoMirrored.Filled.Send, IconCyan, onOpenPeople)
-            MenuRow("Blocked Users", "Manage blocked accounts", Icons.Filled.Block, IconRed, onOpenBlocked)
+            MenuRow("Search", "Find people, groups, and messages", Icons.Outlined.Search, accents.ocean, onOpenSearch)
+            MenuRow("Sent Requests", "Pending friend requests", Icons.AutoMirrored.Filled.Send, accents.sky, onOpenPeople)
+            MenuRow("Blocked Users", "Manage blocked accounts", Icons.Filled.Block, accents.rose, onOpenBlocked)
 
             GagaSectionHeader("WALLET & REWARDS")
-            MenuRow("My Wallet", "Coins, top-up and activity", Icons.Filled.AccountBalanceWallet, IconGreen, onOpenWallet)
-            MenuRow("Gaga Rewards", "Earn free Gaga Coins", Icons.Filled.CardGiftcard, IconOrange, onOpenWallet)
-            MenuRow("Staking", "Earn interest in your wallet", Icons.AutoMirrored.Filled.TrendingUp, IconTeal, onOpenWallet)
-            MenuRow("Premium", "Manage your subscription", Icons.Filled.WorkspacePremium, IconAmber, onOpenWallet)
+            MenuRow("My Wallet", "Coins, top-up and activity", Icons.Outlined.AccountBalanceWallet, accents.brand, onOpenWallet)
+            MenuRow("Gaga Rewards", "Earn free Gaga Coins", Icons.Outlined.CardGiftcard, accents.tangerine, onOpenWallet)
+            MenuRow("Staking", "Earn interest in your wallet", Icons.AutoMirrored.Outlined.TrendingUp, accents.gold, onOpenWallet)
+            MenuRow("Premium", "Manage your subscription", Icons.Outlined.WorkspacePremium, accents.amber, onOpenWallet)
 
             GagaSectionHeader("ACCOUNT")
-            MenuRow("Profile", "Edit your profile", Icons.Filled.Person, IconBlue, onOpenProfile)
-            MenuRow("My QR Code", "Share and scan", Icons.Filled.QrCode2, IconPurple, onOpenMyQr)
-            MenuRow("Notifications", "Notification preferences", Icons.Filled.Notifications, IconOrange, onOpenNotifications)
-            MenuRow("Security", "Privacy, login, and app lock", Icons.Filled.Security, IconGreen, onOpenPrivacy)
-            MenuRow("Saved Messages", "Your bookmarked chats", Icons.Filled.Bookmark, IconBlue, onOpenConversations)
+            MenuRow("Profile", "Edit your profile", Icons.Outlined.Person, accents.ocean, onOpenProfile)
+            MenuRow("My QR Code", "Share and scan", Icons.Outlined.QrCode2, accents.violet, onOpenMyQr)
+            MenuRow("Notifications", "Notification preferences", Icons.Outlined.Notifications, accents.tangerine, onOpenNotifications)
+            MenuRow("Security", "Privacy, login, and app lock", Icons.Outlined.Security, accents.brand, onOpenPrivacy)
+            MenuRow("Saved Messages", "Your bookmarked chats", Icons.Filled.Bookmark, accents.ocean, onOpenConversations)
 
             GagaSectionHeader("SETTINGS")
-            MenuRow("All Settings", "Theme, language, privacy, data & more", Icons.Filled.Settings, IconIndigo, onOpenSettings)
+            MenuRow("All Settings", "Theme, language, privacy, data & more", Icons.Outlined.Settings, accents.slate, onOpenSettings)
 
             GagaSectionHeader("ABOUT")
-            MenuRow("About GaGa", "Version $appVersion", Icons.Filled.Info, IconBlue, onOpenHelp)
-            MenuRow("Help Center", "FAQs and support", Icons.Filled.Info, IconGreen, onOpenHelp)
-            MenuRow("Privacy Policy", "How we protect your data", Icons.Filled.Info, IconTeal, onOpenHelp)
-            MenuRow("Terms of Service", "User agreement", Icons.Filled.Info, IconOrange, onOpenHelp)
+            MenuRow("About GaGa", "Version $appVersion", Icons.Outlined.Info, accents.ocean, onOpenHelp)
+            MenuRow("Help Center", "FAQs and support", Icons.Outlined.Info, accents.brand, onOpenHelp)
+            MenuRow("Privacy Policy", "How we protect your data", Icons.Outlined.Info, accents.gold, onOpenHelp)
+            MenuRow("Terms of Service", "User agreement", Icons.Outlined.Info, accents.tangerine, onOpenHelp)
 
             Spacer(Modifier.height(GagaDimens.space16))
             Button(
                 onClick = viewModel::signOut,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFFFDE7E7),
-                    contentColor = Color(0xFFD32F2F),
+                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
                 ),
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
@@ -178,7 +169,7 @@ fun MoreRoute(
                     .heightIn(min = 52.dp),
             ) {
                 Icon(
-                    Icons.AutoMirrored.Filled.Logout,
+                    Icons.AutoMirrored.Outlined.Logout,
                     contentDescription = null,
                     modifier = Modifier.size(GagaDimens.iconMedium),
                 )
