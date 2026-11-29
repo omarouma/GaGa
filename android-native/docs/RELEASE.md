@@ -5,7 +5,7 @@ This guide describes the current native Android release process. The repository 
 ## Current candidate configuration
 
 - Android application ID: `gagachat.app`
-- Candidate version: `2.8.25`
+- Candidate version: `2.8.26`
 - Candidate versionCode: `80`
 - Release build: R8 minification and resource shrinking are enabled in `app/build.gradle.kts`.
 - Supported production ABIs: `arm64-v8a` and `armeabi-v7a`.
@@ -59,4 +59,4 @@ A local build is not a release until it is signed with the approved key and inde
 
 ## Versioning
 
-`versionCode` must increase for every Play upload. The 2.8.25 candidate is versionCode 80, following the 2.8.20 baseline at versionCode 75. Do not advertise the candidate as the latest public version until all release gates have passed.
+`versionCode` must increase for every Play upload. The 2.8.26 candidate is versionCode 81, following the 2.8.20 baseline at versionCode 75. Do not advertise the candidate as the latest public version until all release gates have passed.

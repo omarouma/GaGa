@@ -47,12 +47,13 @@ Website: https://gagachat.app/
 
 **Accuracy notes for Play review:** Do not claim end-to-end encryption, guaranteed HD quality, background location collection, money transfers, or worldwide reliability unless separately implemented, tested and disclosed. Wallet and China Direct previews are not advertised as available financial or e-commerce services.
 
-## What's new (version 2.8.19, versionCode 74)
-• A refreshed GaGa Momentum inbox with shortcuts to Today, Tasks and Circles.
-• More readable chats and improved light/dark colors.
-• Refined notification controls, message sound and call ringtone settings.
-• Improved handling of background update alerts and automatic update checks.
-• Messaging, media and reliability fixes.
+## What's new (version 2.8.26, versionCode 81)
+• Group calls with a participant grid, raised hands and emoji reactions.
+• Share your screen during a call, with per-person volume control.
+• Encrypted calls, plus the option to lock a room or remove a participant.
+• Schedule a call and add it to your calendar in one tap.
+• A new GTA San Andreas ringtone, with GaGa Classic and device ringtone options.
+• A fresh GaGa look, with a cleaner chat list and a new app icon.
 
 ## Play Console initial app setup
 - App or game: **App**

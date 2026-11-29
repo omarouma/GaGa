@@ -1535,7 +1535,7 @@ private fun ModerationBanner(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            imageVector = Icons.Filled.Info,
+            imageVector = Icons.Outlined.Info,
             contentDescription = null,
             tint = Color.Black,
             modifier = Modifier.size(18.dp),
