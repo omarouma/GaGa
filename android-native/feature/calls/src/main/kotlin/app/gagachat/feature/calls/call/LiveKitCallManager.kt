@@ -25,10 +25,13 @@ import io.livekit.android.room.participant.Participant
 import io.livekit.android.room.participant.RemoteParticipant
 import io.livekit.android.room.participant.VideoTrackPublishDefaults
 import io.livekit.android.room.track.CameraPosition
+import io.livekit.android.room.track.DataPublishReliability
+import io.livekit.android.room.track.RemoteAudioTrack
 import io.livekit.android.room.track.LocalAudioTrackOptions
 import io.livekit.android.room.track.LocalVideoTrack
 import io.livekit.android.room.track.LocalVideoTrackOptions
 import io.livekit.android.room.track.Track
+import io.livekit.android.room.track.screencapture.ScreenCaptureParams
 import io.livekit.android.room.track.VideoPreset169
 import io.livekit.android.room.track.VideoTrack
 import io.livekit.android.util.LoggingLevel
@@ -77,6 +80,10 @@ data class CallPeer(
     val isMicrophoneEnabled: Boolean,
     val connectionQuality: ConnectionQuality,
     val videoTrackReady: Boolean = false,
+    /** True when this participant is currently sharing their screen. */
+    val isScreenSharing: Boolean = false,
+    /** True when this participant has raised their hand. */
+    val isHandRaised: Boolean = false,
 )
 
 /** Emitted once when a call finishes, so the UI can persist the final status. */
@@ -85,6 +92,9 @@ data class CallEndedInfo(
     val error: String?,
     val initiatedLocally: Boolean,
 )
+
+/** A transient emoji reaction sent by a participant during a call. */
+data class CallReaction(val identity: String, val name: String, val emoji: String)
 
 /** The physical route call audio is currently playing through. */
 enum class AudioDeviceKind { SPEAKER, EARPIECE, BLUETOOTH, WIRED, OTHER }
@@ -198,6 +208,41 @@ class LiveKitCallManager @Inject constructor(
     private val _isSpeakerOn = MutableStateFlow(false)
     val isSpeakerOn: StateFlow<Boolean> = _isSpeakerOn.asStateFlow()
 
+    /** True while this device is publishing a screen-share track. */
+    private val _isScreenSharing = MutableStateFlow(false)
+    val isScreenSharing: StateFlow<Boolean> = _isScreenSharing.asStateFlow()
+
+    /**
+     * True when the active room negotiated E2EE. Surfaced as the in-call
+     * shield badge so the user can see the call is actually encrypted rather
+     * than trusting a label.
+     */
+    private val _isEncrypted = MutableStateFlow(false)
+    val isEncrypted: StateFlow<Boolean> = _isEncrypted.asStateFlow()
+
+    /** True when the local participant has raised their hand. */
+    private val _isHandRaised = MutableStateFlow(false)
+    val isHandRaised: StateFlow<Boolean> = _isHandRaised.asStateFlow()
+
+    /** Identities of every participant (including us) with a raised hand. */
+    private val _raisedHands = MutableStateFlow<Set<String>>(emptySet())
+    val raisedHands: StateFlow<Set<String>> = _raisedHands.asStateFlow()
+
+    /** Transient emoji reactions, consumed by the call UI. */
+    private val _reactions = MutableSharedFlow<CallReaction>(extraBufferCapacity = 16)
+    val reactions: SharedFlow<CallReaction> = _reactions.asSharedFlow()
+
+    /** Moderation messages pushed to this device by the call host. */
+    private val _moderationNotice = MutableStateFlow<String?>(null)
+    val moderationNotice: StateFlow<String?> = _moderationNotice.asStateFlow()
+
+    /** True when the host has locked the room against new participants. */
+    private val _isRoomLocked = MutableStateFlow(false)
+    val isRoomLocked: StateFlow<Boolean> = _isRoomLocked.asStateFlow()
+
+    /** Per-participant playback volume chosen on this device (1.0 = normal). */
+    private val remoteVolumes = mutableMapOf<String, Float>()
+
     private val _callEnded = MutableSharedFlow<CallEndedInfo>(extraBufferCapacity = 8)
     val callEnded: SharedFlow<CallEndedInfo> = _callEnded.asSharedFlow()
 
@@ -262,9 +307,13 @@ class LiveKitCallManager @Inject constructor(
      *  * **videoTrackCapture/PublishDefaults** \u2014 a 720p 16:9 capture with
      *    simulcast so the receiver can pick the layer its network can sustain.
      */
-    internal fun buildRoomOptions(isVideo: Boolean): RoomOptions = RoomOptions(
+    internal fun buildRoomOptions(
+        isVideo: Boolean,
+        e2eeOptions: io.livekit.android.e2ee.E2EEOptions? = null,
+    ): RoomOptions = RoomOptions(
         adaptiveStream = true,
         dynacast = true,
+        e2eeOptions = e2eeOptions,
         reconnectPolicy = DefaultReconnectPolicy(),
         audioTrackCaptureDefaults = LocalAudioTrackOptions(
             noiseSuppression = true,
@@ -374,8 +423,12 @@ class LiveKitCallManager @Inject constructor(
             return@withLock false
         }
 
+        // E2EE is derived from the call id both parties already share, so the
+        // key never crosses the wire. If the SDK rejects it we fall back to an
+        // unencrypted room rather than dropping the call.
+        val e2eeOptions = CallE2ee.optionsFor(callId)
         val newRoom = try {
-            LiveKit.create(context, buildRoomOptions(isVideo), LiveKitOverrides())
+            LiveKit.create(context, buildRoomOptions(isVideo, e2eeOptions), LiveKitOverrides())
         } catch (t: Throwable) {
             logger.e(TAG, "LiveKit.create failed", t)
             lastError = "Calling is unavailable on this device."
@@ -414,6 +467,7 @@ class LiveKitCallManager @Inject constructor(
         // only starts once a remote participant actually shows up (see
         // [refreshPeers]). Otherwise ring time would be billed as talk time.
         _connection.value = CallConnection.CONNECTED
+        _isEncrypted.value = e2eeOptions != null && newRoom.e2eeManager != null
 
         if (!publishInitialTracks(newRoom, isVideo)) {
             _connection.value = CallConnection.FAILED
@@ -703,6 +757,11 @@ class LiveKitCallManager @Inject constructor(
         } catch (t: Throwable) {
             logger.w(TAG, "detachRenderer(remote) failed", t)
         }
+        try {
+            remoteScreenShareTrack()?.removeRenderer(renderer)
+        } catch (t: Throwable) {
+            logger.w(TAG, "detachRenderer(screen) failed", t)
+        }
     }
 
     /** The local camera track, if the camera is currently published. */
@@ -716,6 +775,219 @@ class LiveKitCallManager @Inject constructor(
         if (identity.isNullOrEmpty()) return null
         val participant = remoteParticipant(identity) ?: return null
         return participant.getTrackPublication(Track.Source.CAMERA)?.track as? VideoTrack
+    }
+
+    /** The screen-share track published by any remote participant, if any. */
+    fun remoteScreenShareTrack(): VideoTrack? =
+        room?.remoteParticipants?.values
+            ?.firstNotNullOfOrNull { it.getTrackPublication(Track.Source.SCREEN_SHARE)?.track as? VideoTrack }
+
+    /** Binds a remote screen-share track to [renderer]. */
+    fun attachRemoteScreenShare(renderer: SurfaceViewRenderer) {
+        val track = remoteScreenShareTrack() ?: return
+        try {
+            track.addRenderer(renderer)
+        } catch (t: Throwable) {
+            logger.w(TAG, "attachRemoteScreenShare failed", t)
+        }
+    }
+
+    /**
+     * Starts or stops publishing this device's screen.
+     *
+     * [params] must carry the `MediaProjection` consent result plus the
+     * foreground-service notification the SDK's ScreenCaptureService shows while
+     * sharing; it is ignored when [enabled] is false.
+     */
+    suspend fun setScreenShareEnabled(
+        enabled: Boolean,
+        params: ScreenCaptureParams? = null,
+    ): Boolean {
+        val current = room ?: return false
+        if (enabled && params == null) return false
+        return try {
+            val ok = withTimeout(15_000L) {
+                current.localParticipant.setScreenShareEnabled(enabled, params)
+            }
+            _isScreenSharing.value = ok
+            ok
+        } catch (c: CancellationException) {
+            if (c !is TimeoutCancellationException) throw c
+            lastError = "Screen sharing did not start in time."
+            _isScreenSharing.value = false
+        _isHandRaised.value = false
+        _raisedHands.value = emptySet()
+        _isRoomLocked.value = false
+        _moderationNotice.value = null
+        remoteVolumes.clear()
+            false
+        } catch (t: Throwable) {
+            logger.e(TAG, "setScreenShareEnabled($enabled) failed", t)
+            lastError = "Screen sharing is unavailable on this device."
+            _isScreenSharing.value = false
+            false
+        }
+    }
+
+    // ---- Group call signals ------------------------------------------------
+
+    /**
+     * Lightweight in-call signalling over LiveKit's data channel.
+     *
+     * Raise-hand, reactions and moderation requests are ephemeral, so they ride
+     * the room's data channel instead of the database: they reach every
+     * participant with no extra round trip and vanish when the call ends. The
+     * payload is a short UTF-8 string of the form `kind:value`, which keeps the
+     * wire format trivially forward compatible.
+     */
+    private fun publishSignal(payload: String) {
+        val current = room ?: return
+        scope.launch {
+            try {
+                current.localParticipant.publishData(
+                    payload.toByteArray(Charsets.UTF_8),
+                    DataPublishReliability.RELIABLE,
+                    CALL_SIGNAL_TOPIC,
+                    null,
+                )
+            } catch (t: Throwable) {
+                logger.w(TAG, "publishSignal($payload) failed", t)
+            }
+        }
+    }
+
+    private fun handleCallSignal(event: RoomEvent.DataReceived) {
+        if (event.topic != null && event.topic != CALL_SIGNAL_TOPIC) return
+        val sender = event.participant ?: return
+        val senderId = sender.identity?.value ?: return
+        val payload = runCatching { String(event.data, Charsets.UTF_8) }.getOrNull() ?: return
+        val kind = payload.substringBefore(':')
+        val value = payload.substringAfter(':', "")
+        when (kind) {
+            "hand" -> {
+                val raised = value == "1"
+                _raisedHands.update { hands ->
+                    if (raised) hands + senderId else hands - senderId
+                }
+                refreshPeers()
+            }
+
+            "reaction" -> {
+                if (value.isNotBlank()) {
+                    _reactions.tryEmit(
+                        CallReaction(
+                            identity = senderId,
+                            name = sender.name?.takeIf { it.isNotBlank() } ?: senderId,
+                            emoji = value.take(8),
+                        ),
+                    )
+                }
+            }
+
+            "mute-request" -> {
+                _moderationNotice.value = "The host asked everyone to mute."
+                scope.launch { setMicrophoneEnabled(false) }
+            }
+
+            "mute-one" -> {
+                if (value == localIdentity()) {
+                    _moderationNotice.value = "The host muted you."
+                    scope.launch { setMicrophoneEnabled(false) }
+                }
+            }
+
+            "remove" -> {
+                if (value == localIdentity()) {
+                    _moderationNotice.value = "You were removed from the call by the host."
+                    scope.launch { disconnect() }
+                }
+            }
+
+            "lock" -> {
+                _isRoomLocked.value = value == "1"
+            }
+        }
+    }
+
+    /** The signed-in participant's LiveKit identity, when connected. */
+    fun localIdentity(): String? = room?.localParticipant?.identity?.value
+
+    /** Raises or lowers the local participant's hand. */
+    fun setHandRaised(raised: Boolean) {
+        _isHandRaised.value = raised
+        _raisedHands.update { hands ->
+            val me = localIdentity()
+            if (me == null) hands else if (raised) hands + me else hands - me
+        }
+        publishSignal(if (raised) "hand:1" else "hand:0")
+        refreshPeers()
+    }
+
+    /** Sends a transient emoji reaction to every participant. */
+    fun sendReaction(emoji: String) {
+        if (emoji.isBlank()) return
+        publishSignal("reaction:" + emoji.take(8))
+        val me = localIdentity() ?: return
+        _reactions.tryEmit(CallReaction(me, "You", emoji.take(8)))
+    }
+
+    /** Asks every participant to mute (host action). */
+    fun requestMuteAll() {
+        publishSignal("mute-request")
+        _moderationNotice.value = "Asked everyone to mute."
+    }
+
+    /** Asks a single participant to mute (host action). */
+    fun requestMuteParticipant(identity: String) {
+        if (identity.isBlank()) return
+        publishSignal("mute-one:$identity")
+    }
+
+    /** Asks a participant to leave the call (host action). */
+    fun removeParticipant(identity: String) {
+        if (identity.isBlank()) return
+        publishSignal("remove:$identity")
+    }
+
+    /**
+     * Locks or unlocks the room for new joiners.
+     *
+     * The lock is enforced by GaGa clients: a locked room tells late joiners to
+     * stay muted with their camera off. It is advisory rather than a server-side
+     * ACL, so a modified client could ignore it — a hard lock needs the
+     * `livekit-token` Edge Function to refuse tokens once the host locks.
+     */
+    fun setRoomLocked(locked: Boolean) {
+        _isRoomLocked.value = locked
+        publishSignal(if (locked) "lock:1" else "lock:0")
+    }
+
+    /**
+     * Sets the playback volume of one remote participant on this device only.
+     * [volume] is clamped to 0..2 (0 = muted locally, 1 = normal, 2 = boosted).
+     */
+    fun setRemoteAudioVolume(identity: String, volume: Float): Boolean {
+        val clamped = volume.coerceIn(0f, 2f)
+        remoteVolumes[identity] = clamped
+        val participant = remoteParticipant(identity) ?: return false
+        val track = participant
+            .getTrackPublication(Track.Source.MICROPHONE)
+            ?.track as? RemoteAudioTrack ?: return false
+        return try {
+            track.setVolume(clamped.toDouble())
+            true
+        } catch (t: Throwable) {
+            logger.w(TAG, "setRemoteAudioVolume failed", t)
+            false
+        }
+    }
+
+    /** The locally chosen volume for [identity] (1.0 when untouched). */
+    fun remoteAudioVolume(identity: String): Float = remoteVolumes[identity] ?: 1f
+
+    /** Clears the moderation banner once the UI has shown it. */
+    fun clearModerationNotice() {
+        _moderationNotice.value = null
     }
 
     /** Identity of the first remote participant, used for 1:1 rendering. */
@@ -803,6 +1075,8 @@ class LiveKitCallManager @Inject constructor(
                         is RoomEvent.ConnectionQualityChanged,
                         -> refreshPeers()
 
+                        is RoomEvent.DataReceived -> handleCallSignal(event)
+
                         else -> Unit
                     }
                 }
@@ -880,6 +1154,8 @@ class LiveKitCallManager @Inject constructor(
             isMicrophoneEnabled = isMicrophoneEnabled,
             connectionQuality = connectionQuality,
             videoTrackReady = getTrackPublication(Track.Source.CAMERA)?.track != null,
+            isScreenSharing = getTrackPublication(Track.Source.SCREEN_SHARE)?.track != null,
+            isHandRaised = identityValue in _raisedHands.value,
         )
     }
 
@@ -931,6 +1207,8 @@ class LiveKitCallManager @Inject constructor(
         reconnectCount = 0
         _peers.value = emptyList()
         _isSpeakerOn.value = false
+        _isScreenSharing.value = false
+        _isEncrypted.value = false
         _audioDevices.value = emptyList()
         _currentAudioDevice.value = null
         _diagnostics.value = CallDiagnostics()
@@ -957,6 +1235,8 @@ class LiveKitCallManager @Inject constructor(
     }
 
     companion object {
+        private const val CALL_SIGNAL_TOPIC = "gaga.call"
+
         private const val TAG = "LiveKitCallManager"
         const val ROOM_PREFIX = "call_"
 

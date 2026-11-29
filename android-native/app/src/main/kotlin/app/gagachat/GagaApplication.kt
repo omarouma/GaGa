@@ -83,6 +83,15 @@ class GagaApplication : Application(), Configuration.Provider, ImageLoaderFactor
         // failure here must never take the whole app down.
         runCatching { NotificationChannels.createAll(this) }
             .onFailure { Log.w(TAG, "Notification channel setup failed", it) }
+        // Keep the background-call channel in sync with the ringtone chosen in
+        // Settings (GTA theme by default). Android freezes a channel's sound at
+        // creation, so this re-creates the call channels only when it changes.
+        applicationScope.launch {
+            settingsPreferences.callToneStyle.collect { style ->
+                runCatching { NotificationChannels.applyCallToneStyle(this@GagaApplication, style) }
+                    .onFailure { Log.w(TAG, "Call ringtone channel sync failed", it) }
+            }
+        }
         // Connect the realtime fast path for the app lifetime. Safe to call
         // before a session exists: subscriptions are re-joined on reconnect.
         runCatching { realtimeCoordinator.start(applicationScope) }

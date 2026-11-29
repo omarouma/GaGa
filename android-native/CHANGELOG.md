@@ -4,6 +4,56 @@ All notable changes to the GaGa Chat native Android app are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.8.26] — versionCode 81
+
+**The complete calling upgrade, the new GaGa identity, and the merged 2.8.25
+security/design work. This is the consolidated production release.**
+
+### Added
+- **Group calls.** Adaptive participant grid with per-tile speaking, muted and
+  raised-hand indicators. Group calls are detected from the room roster rather
+  than a flag, so a 1:1 call that gains a third participant promotes itself.
+- **Screen sharing.** Local capture via `MediaProjection` and remote rendering
+  through `SurfaceViewRenderer`. The manifest now declares
+  `FOREGROUND_SERVICE_MEDIA_PROJECTION` and LiveKit's `ScreenCaptureService`
+  with `foregroundServiceType="mediaProjection"`; both had previously been
+  stripped on the assumption that screen sharing did not exist.
+- **End-to-end encryption.** `CallE2ee` derives a deterministic 256-bit key from
+  `SHA-256("gaga-call-e2ee-v1:" + callId)` and passes `E2EEOptions` (GCM) into
+  `RoomOptions`. Calls display a lock indicator when encryption is active.
+- **In-call signalling** over the LiveKit data channel (topic `gaga.call`,
+  reliable delivery): raise hand, emoji reactions, mute-all, mute-one, remove
+  participant and room lock. A participant sheet exposes per-peer volume
+  (`RemoteAudioTrack.setVolume`, clamped 0–2).
+- **Call scheduling.** Persisted `ScheduledCallStore`, a date/time picker with
+  video/voice and 15/30/60-minute options, an UPCOMING section in call history,
+  and calendar-insert plus share intents.
+- **GTA San Andreas calling theme.** `gaga_ringtone_gta.ogg` (30.8 s) and
+  `gaga_ringback_gta.ogg` (9.2 s), mastered to −1.5 dBFS with loop-safe fades.
+  GTA is the default ringtone and ringback for audio and video calls.
+- **Selectable call tones.** Settings → Notifications → *Call ringtone* offers
+  GTA San Andreas, GaGa Classic and Device ringtone, with previews.
+
+### Changed
+- **New GaGa logo** across the launcher icon (adaptive foreground and monochrome
+  at every density) and all in-app brand surfaces.
+- **GaGa Momentum panel removed** from the chat screen. The inbox is now a
+  straight conversation list with no promotional card above it.
+- Incoming-call notification channels use the bundled ringtone rather than the
+  device default; existing channels migrate in place preserving importance and
+  vibration.
+- Original ringtone/ringback WAVs renamed to `*_classic` and retained as the
+  Classic option.
+
+### Fixed
+- Screen sharing would have failed at `getMediaProjection()` because the
+  required foreground-service type and capture service were removed from the
+  merged manifest.
+- Call state flows are reset on teardown so a second call cannot inherit the
+  previous call's raised hands, lock state or per-peer volumes.
+
+See `docs/CALLING_AUDIO_GTA.md` for the ringtone mastering pipeline.
+
 ## [2.8.25] — versionCode 80
 
 **Security hardening, a redesigned wallet, and a fail-closed release identity gate.**

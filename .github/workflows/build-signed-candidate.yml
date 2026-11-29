@@ -10,6 +10,11 @@ on:
       - codex/group-chat-controls
       - codex/chatroom-completion-2.8.25
       - codex/gaga-remediation-2.8.26
+      - release/2.8.25-production-gates
+      - design/2.8.25-visual-refresh
+      - integration/2.8.26-final
+      - feature/calls-complete-upgrade
+      - feature/gta-call-ringtone
     paths:
       - "android-native/**"
       - ".github/workflows/build-signed-candidate.yml"

@@ -183,9 +183,6 @@ fun MainNavHost(pendingDeepLink: String?) {
                 onOpenQrScan = { navController.navigate(QrRoutes.SCAN) },
                 onOpenMyQr = { navController.navigate(QrRoutes.MY_QR) },
                 onOpenNotifications = { navController.navigate(SettingsRoutes.NOTIFICATIONS_INBOX) },
-                onOpenToday = { navController.navigate(DailyRoutes.HOME) },
-                onCreateTask = { navController.navigate(DailyRoutes.edit("task")) },
-                onOpenCircles = { navController.navigate(GroupsRoutes.GROUPS) },
             )
             chatScreen(
                 navController = navController,

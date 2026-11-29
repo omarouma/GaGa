@@ -145,6 +145,51 @@ fun NotificationsSettingsScreen(
         onDispose { callPermissionsOwner.lifecycle.removeObserver(observer) }
     }
     var selectingPreview by remember { mutableStateOf(false) }
+    var selectingRingtone by remember { mutableStateOf(false) }
+    if (selectingRingtone) {
+        AlertDialog(
+            onDismissRequest = { selectingRingtone = false },
+            title = { Text("Call ringtone") },
+            text = {
+                Column {
+                    app.gagachat.core.data.preferences.CallToneStyle.entries.forEach { style ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .selectable(
+                                    selected = state.callToneStyle == style,
+                                    onClick = {
+                                        viewModel.setCallToneStyle(style)
+                                        selectingRingtone = false
+                                    },
+                                )
+                                .padding(vertical = GagaDimens.space8),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(
+                                selected = state.callToneStyle == style,
+                                onClick = {
+                                    viewModel.setCallToneStyle(style)
+                                    selectingRingtone = false
+                                },
+                            )
+                            Column(modifier = Modifier.padding(start = GagaDimens.space8)) {
+                                Text(style.label, style = MaterialTheme.typography.bodyLarge)
+                                Text(
+                                    style.description,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { selectingRingtone = false }) { Text("Done") }
+            },
+        )
+    }
     if (selectingPreview) AlertDialog(onDismissRequest = { selectingPreview = false }, title = { Text("Notification previews") }, text = { Column { app.gagachat.core.data.preferences.NotificationPreview.entries.forEach { value -> TextButton(onClick = { viewModel.setPreview(value); selectingPreview = false }) { Text(value.label) } } } }, confirmButton = {})
     GagaScaffold(title = "Notifications", onBack = onBack) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())) {

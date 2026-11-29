@@ -58,6 +58,12 @@ class CallConnectionTimeoutTest {
             every { manager.audioDevices } returns MutableStateFlow(emptyList<AudioDeviceInfo>())
             every { manager.currentAudioDevice } returns MutableStateFlow<AudioDeviceInfo?>(null)
             every { manager.diagnostics } returns MutableStateFlow(CallDiagnostics())
+            every { manager.isScreenSharing } returns MutableStateFlow(false)
+            every { manager.isEncrypted } returns MutableStateFlow(false)
+            every { manager.isHandRaised } returns MutableStateFlow(false)
+            every { manager.raisedHands } returns MutableStateFlow(emptySet<String>())
+            every { manager.isRoomLocked } returns MutableStateFlow(false)
+            every { manager.moderationNotice } returns MutableStateFlow<String?>(null)
             every { signaling.signals } returns MutableSharedFlow()
             coEvery { manager.connect(any(), any(), any(), any()) } returns true
             val vm = CallViewModel(calls, auth, conversations, manager, signaling, sound)
@@ -104,6 +110,12 @@ class CallConnectionTimeoutTest {
             every { manager.audioDevices } returns MutableStateFlow(emptyList<AudioDeviceInfo>())
             every { manager.currentAudioDevice } returns MutableStateFlow<AudioDeviceInfo?>(null)
             every { manager.diagnostics } returns MutableStateFlow(CallDiagnostics())
+            every { manager.isScreenSharing } returns MutableStateFlow(false)
+            every { manager.isEncrypted } returns MutableStateFlow(false)
+            every { manager.isHandRaised } returns MutableStateFlow(false)
+            every { manager.raisedHands } returns MutableStateFlow(emptySet<String>())
+            every { manager.isRoomLocked } returns MutableStateFlow(false)
+            every { manager.moderationNotice } returns MutableStateFlow<String?>(null)
             every { signaling.signals } returns MutableSharedFlow()
             coEvery { manager.setMicrophoneEnabled(false) } returns false
             coEvery { manager.setCameraEnabled(true) } returns false
