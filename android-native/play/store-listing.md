@@ -47,12 +47,17 @@ Website: https://gagachat.app/
 
 **Accuracy notes for Play review:** Do not claim end-to-end encryption, guaranteed HD quality, background location collection, money transfers, or worldwide reliability unless separately implemented, tested and disclosed. Wallet and China Direct previews are not advertised as available financial or e-commerce services.
 
-## What's new (version 2.8.19, versionCode 74)
-• A refreshed GaGa Momentum inbox with shortcuts to Today, Tasks and Circles.
-• More readable chats and improved light/dark colors.
-• Refined notification controls, message sound and call ringtone settings.
-• Improved handling of background update alerts and automatic update checks.
-• Messaging, media and reliability fixes.
+## What's new (version 2.8.26, versionCode 81)
+• Faster chat opening and smoother scrolling in long conversations.
+• More reliable photo, video and voice-note uploads, with clearer error messages.
+• Improved call setup and audio routing on flaky connections.
+• Better notification delivery when the app is in the background.
+• Bug fixes and performance improvements.
+
+> **Owner review required.** These lines describe the intended 2.8.20 → 2.8.26
+> delta and must be checked against `CHANGELOG.md` before publishing. Play
+> rejects release notes that promise behaviour the build does not contain.
+> See `../docs/GAGA_2.8.26_PLAY_RELEASE.md`.
 
 ## Play Console initial app setup
 - App or game: **App**
