@@ -423,10 +423,11 @@ class LiveKitCallManager @Inject constructor(
             return@withLock false
         }
 
-        // E2EE is derived from the call id both parties already share, so the
-        // key never crosses the wire. If the SDK rejects it we fall back to an
-        // unencrypted room rather than dropping the call.
-        val e2eeOptions = CallE2ee.optionsFor(callId)
+        // Prefer the random per-call key the backend issues alongside the room
+        // token; fall back to the call-id-derived key for older servers. If the
+        // SDK rejects both we still connect, just without E2EE.
+        val e2ee = CallE2ee.setupFor(callId, token.e2eeKey)
+        val e2eeOptions = e2ee.options
         val newRoom = try {
             LiveKit.create(context, buildRoomOptions(isVideo, e2eeOptions), LiveKitOverrides())
         } catch (t: Throwable) {
@@ -467,7 +468,7 @@ class LiveKitCallManager @Inject constructor(
         // only starts once a remote participant actually shows up (see
         // [refreshPeers]). Otherwise ring time would be billed as talk time.
         _connection.value = CallConnection.CONNECTED
-        _isEncrypted.value = e2eeOptions != null && newRoom.e2eeManager != null
+        _isEncrypted.value = e2ee.source != CallE2ee.KeySource.NONE && newRoom.e2eeManager != null
 
         if (!publishInitialTracks(newRoom, isVideo)) {
             _connection.value = CallConnection.FAILED

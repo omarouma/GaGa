@@ -154,7 +154,6 @@ dependencies {
     implementation(project(":feature:groups"))
     implementation(project(":feature:qr"))
     implementation(project(":feature:wallet"))
-    implementation(project(":feature:dailylife"))
     implementation(project(":feature:calls"))
     implementation(project(":feature:profile"))
     implementation(project(":feature:settings"))

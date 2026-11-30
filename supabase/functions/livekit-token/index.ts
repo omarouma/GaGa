@@ -37,6 +37,13 @@ const LIVEKIT_URL = Deno.env.get('LIVEKIT_URL') ?? '';
 const LIVEKIT_API_KEY = Deno.env.get('LIVEKIT_API_KEY') ?? '';
 const LIVEKIT_API_SECRET = Deno.env.get('LIVEKIT_API_SECRET') ?? '';
 
+// Server-held secret for per-call E2EE key derivation. Falls back to the
+// LiveKit API secret so existing deployments get E2EE without a new secret, but
+// a dedicated secret is preferred so rotating one does not affect the other.
+const E2EE_SECRET = Deno.env.get('GAGA_E2EE_SECRET') ?? LIVEKIT_API_SECRET;
+/** Domain separation for the E2EE derivation, distinct from token signing. */
+const E2EE_CONTEXT = 'gaga-call-e2ee-v2:';
+
 /** Access tokens are deliberately short-lived; the client re-mints per call. */
 const TOKEN_TTL_SECONDS = 3600;
 /** How long a ringing call is allowed to stay "live" before it is considered stale. */
@@ -224,6 +231,32 @@ async function mintLiveKitToken(
   return { token: `${signingInput}.${base64UrlEncode(new Uint8Array(signature))}`, expiresAt };
 }
 
+/**
+ * Derives the per-call E2EE key as 64 lowercase hex characters.
+ *
+ * The key is `HMAC-SHA256(E2EE_SECRET, E2EE_CONTEXT + callId)`. Because it is
+ * deterministic, every authorised participant of the same call derives the
+ * identical key — no key exchange round trip is needed — while the secret that
+ * makes it unguessable lives only on the server and never ships in the APK.
+ * A different call id yields a different key, so one call's key cannot decrypt
+ * another's media.
+ */
+async function deriveE2eeKey(callId: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(E2EE_SECRET),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  );
+  const signature = await crypto.subtle.sign(
+    'HMAC',
+    key,
+    new TextEncoder().encode(`${E2EE_CONTEXT}${callId}`),
+  );
+  return [...new Uint8Array(signature)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders(req) });
   if (req.method !== 'GET') return json(req, { error: 'METHOD_NOT_ALLOWED' }, 405);
@@ -274,12 +307,14 @@ Deno.serve(async (req: Request) => {
   try {
     const identity = user;
     const { token, expiresAt } = await mintLiveKitToken(canonicalRoom, identity, name, TOKEN_TTL_SECONDS);
+    const e2eeKey = await deriveE2eeKey(call.id ?? canonicalRoom);
     return json(req, {
       token,
       url: LIVEKIT_URL,
       room: canonicalRoom,
       identity,
       expires_at: expiresAt,
+      e2ee_key: e2eeKey,
     });
   } catch {
     return json(req, { error: 'TOKEN_MINT_FAILED' }, 500);

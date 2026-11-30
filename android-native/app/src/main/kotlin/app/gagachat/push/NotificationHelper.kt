@@ -13,6 +13,13 @@ import androidx.core.app.RemoteInput
 import androidx.core.content.ContextCompat
 import app.gagachat.MainActivity
 import app.gagachat.R
+import app.gagachat.core.model.ContentPreview
+import app.gagachat.core.model.ConversationAlertSettings
+import app.gagachat.core.model.NotificationDecision
+import app.gagachat.core.model.NotificationEvent
+import app.gagachat.core.model.NotificationGroup
+import app.gagachat.core.model.NotificationPriority
+import app.gagachat.core.model.NotificationVisibility
 import app.gagachat.feature.calls.navigation.CallRoutes
 
 /**
@@ -354,6 +361,277 @@ object NotificationHelper {
         if (!soundEnabled) builder.setSilent(true)
 
         post(context, id, builder.build())
+    }
+
+    /**
+     * Renders any [NotificationEvent] according to an already-resolved
+     * [NotificationDecision] (see `NotificationPolicy.decide`).
+     *
+     * This is the single renderer behind the Notification Centre: message
+     * variants, group activity, call states and system events all flow through
+     * here, so priority, privacy, sound, vibration, LED and actions are applied
+     * consistently instead of being re-implemented per event.
+     *
+     * @return true when the notification was actually posted.
+     */
+    fun showEvent(
+        context: Context,
+        spec: NotificationSpec,
+        decision: NotificationDecision,
+        settings: ConversationAlertSettings? = null,
+        contentExpiryMinutes: Int = 0,
+    ): Boolean {
+        val event = spec.event
+        val isCall = event.group == NotificationGroup.CALLS
+        val isRingingCall = isCall && event.priority == NotificationPriority.CRITICAL
+
+        // A per-contact / per-group ringtone can only be honoured through a
+        // dedicated channel: on Android 8+ the channel owns the sound.
+        val customSoundChannel = customSoundChannelFor(context, spec, settings, isCall)
+
+        val channel = customSoundChannel ?: channelFor(
+            event = event,
+            isGroup = spec.isGroup,
+            soundEnabled = !decision.silent,
+            vibrationEnabled = settings?.vibrationEnabled ?: true,
+        )
+
+        // Privacy: SECRET means nothing but the app name is visible on the lock
+        // screen; PRIVATE shows the public version; FULL shows the real content.
+        val visibility = when (decision.visibility) {
+            NotificationVisibility.SECRET -> NotificationCompat.VISIBILITY_SECRET
+            NotificationVisibility.PRIVATE -> NotificationCompat.VISIBILITY_PRIVATE
+            NotificationVisibility.PUBLIC -> NotificationCompat.VISIBILITY_PUBLIC
+        }
+        val publicTitle = when (decision.preview) {
+            ContentPreview.FULL -> spec.title
+            ContentPreview.SENDER_ONLY -> spec.senderName ?: spec.title
+            ContentPreview.NONE -> "GaGa Chat"
+        }
+        val publicBody = when (decision.preview) {
+            ContentPreview.FULL -> spec.body
+            ContentPreview.SENDER_ONLY -> "New message"
+            ContentPreview.NONE -> "Open GaGa to view"
+        }
+
+        val id = spec.notificationId
+        val pending = contentIntent(context, spec, id)
+
+        val builder = NotificationCompat.Builder(context, channel)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(spec.title)
+            .setContentText(spec.body)
+            .setVisibility(visibility)
+            .setAutoCancel(!isRingingCall)
+            .setContentIntent(pending)
+            .setPriority(
+                when (decision.priority) {
+                    NotificationPriority.CRITICAL -> NotificationCompat.PRIORITY_MAX
+                    NotificationPriority.HIGH -> NotificationCompat.PRIORITY_HIGH
+                    NotificationPriority.NORMAL -> NotificationCompat.PRIORITY_DEFAULT
+                    NotificationPriority.LOW -> NotificationCompat.PRIORITY_LOW
+                },
+            )
+            .setCategory(categoryFor(event))
+            .setNumber(spec.badgeCount)
+            .setShowWhen(true)
+            .setWhen(System.currentTimeMillis())
+
+        // The public version is what the lock screen shows before unlock.
+        if (decision.preview != ContentPreview.FULL) {
+            builder.setPublicVersion(
+                NotificationCompat.Builder(context, channel)
+                    .setSmallIcon(R.drawable.ic_notification)
+                    .setContentTitle(publicTitle)
+                    .setContentText(spec.publicText ?: publicBody)
+                    .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                    .build(),
+            )
+        }
+
+        if (decision.silent) {
+            builder.setSilent(true)
+        } else {
+            settings?.vibrationPattern?.let { builder.setVibrate(it.toLongArray()) }
+        }
+        spec.ledColor?.let { builder.setLights(it, 800, 1200) }
+
+        // Notification content expiration: the shade entry disappears on its
+        // own after the user's configured window. Calls are exempt because a
+        // ringing call already has its own 45 s timeout.
+        if (!isCall && contentExpiryMinutes > 0) {
+            builder.setTimeoutAfter(contentExpiryMinutes * 60_000L)
+        }
+
+        when {
+            // Ringing call: ongoing, full-screen and time-boxed.
+            isRingingCall -> {
+                builder.setOngoing(true)
+                builder.setTimeoutAfter(45_000L)
+                builder.setFullScreenIntent(pending, true)
+                if (!spec.callId.isNullOrBlank()) {
+                    builder.addAction(
+                        R.drawable.ic_notification,
+                        "Decline",
+                        callActionPending(
+                            context,
+                            spec,
+                            id + 300_000,
+                            app.gagachat.feature.calls.navigation.CallRoutes.ACTION_DECLINE,
+                        ),
+                    )
+                    builder.addAction(
+                        R.drawable.ic_notification,
+                        "Accept",
+                        callActionPending(
+                            context,
+                            spec,
+                            id + 200_000,
+                            app.gagachat.feature.calls.navigation.CallRoutes.ACTION_ACCEPT,
+                        ),
+                    )
+                }
+            }
+
+            // Message-like events keep conversation styling and inline actions.
+            event.group == NotificationGroup.MESSAGES || event.group == NotificationGroup.GROUPS -> {
+                val sender = Person.Builder()
+                    .setName(spec.senderName?.takeIf { it.isNotBlank() } ?: spec.title)
+                    .setKey(spec.conversationId ?: spec.title)
+                    .build()
+                val me = Person.Builder().setName("You").build()
+                val style = NotificationCompat.MessagingStyle(me)
+                    .setConversationTitle(if (spec.isGroup) spec.title else null)
+                    .addMessage(spec.body, System.currentTimeMillis(), sender)
+                builder.setStyle(style)
+                if (spec.conversationId != null) {
+                    builder.setGroup(GROUP_KEY_MESSAGES)
+                    builder.setShortcutId(spec.conversationId)
+                }
+                if (spec.canReply && spec.conversationId != null) {
+                    builder.addAction(replyAction(context, spec.conversationId, id))
+                }
+                if (spec.canMarkRead && spec.conversationId != null) {
+                    builder.addAction(markReadAction(context, spec.conversationId, id))
+                }
+            }
+
+            else -> builder.setStyle(NotificationCompat.BigTextStyle().bigText(spec.body))
+        }
+
+        val posted = post(context, id, builder.build())
+        if (posted && spec.conversationId != null &&
+            (event.group == NotificationGroup.MESSAGES || event.group == NotificationGroup.GROUPS)
+        ) {
+            postGroupSummary(context, channel)
+        }
+        return posted
+    }
+
+    /**
+     * Creates (or reuses) a channel that plays a conversation's custom
+     * ringtone. Returns null when the conversation has no custom sound or the
+     * platform is older than Android 8.
+     */
+    private fun customSoundChannelFor(
+        context: Context,
+        spec: NotificationSpec,
+        settings: ConversationAlertSettings?,
+        isCall: Boolean,
+    ): String? {
+        val uri = settings?.customSoundUri?.takeIf { it.isNotBlank() } ?: return null
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O) return null
+        val key = spec.conversationId ?: spec.senderName ?: return null
+        val id = "gaga_conv_" + key.hashCode().toUInt().toString(16)
+        val manager = context.getSystemService(android.app.NotificationManager::class.java) ?: return null
+        if (manager.getNotificationChannel(id) == null) {
+            val channel = android.app.NotificationChannel(
+                id,
+                "Chat alerts \u2013 ${spec.title.take(40)}",
+                if (isCall) android.app.NotificationManager.IMPORTANCE_HIGH
+                else android.app.NotificationManager.IMPORTANCE_HIGH,
+            ).apply {
+                description = "Custom tone for this conversation"
+                setSound(android.net.Uri.parse(uri), android.media.AudioAttributes.Builder()
+                    .setUsage(if (isCall) android.media.AudioAttributes.USAGE_NOTIFICATION_RINGTONE
+                    else android.media.AudioAttributes.USAGE_NOTIFICATION)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build())
+                enableVibration(true)
+                lockscreenVisibility = android.app.Notification.VISIBILITY_PRIVATE
+            }
+            runCatching { manager.createNotificationChannel(channel) }
+        }
+        return id
+    }
+
+    /** Channel selection for an arbitrary event. */
+    private fun channelFor(
+        event: NotificationEvent,
+        isGroup: Boolean,
+        soundEnabled: Boolean,
+        vibrationEnabled: Boolean,
+    ): String = when {
+        event == NotificationEvent.MISSED_CALL || event == NotificationEvent.MISSED_GROUP_CALL ->
+            NotificationChannels.MISSED_CALLS
+        event.group == NotificationGroup.CALLS -> when {
+            soundEnabled && vibrationEnabled -> NotificationChannels.CALLS
+            soundEnabled -> NotificationChannels.CALLS_NO_VIBRATION
+            vibrationEnabled -> NotificationChannels.CALLS_VIBRATION_ONLY
+            else -> NotificationChannels.CALLS_QUIET
+        }
+        event == NotificationEvent.SECURITY -> NotificationChannels.SECURITY
+        event == NotificationEvent.APP_UPDATE -> NotificationChannels.UPDATES
+        event == NotificationEvent.FRIEND_REQUEST || event == NotificationEvent.FRIEND_ACCEPTED ->
+            NotificationChannels.FRIEND_REQUESTS
+        isGroup || event.group == NotificationGroup.GROUPS -> NotificationChannels.GROUP_MESSAGES
+        event.group == NotificationGroup.SYSTEM -> NotificationChannels.GENERAL
+        else -> NotificationChannels.MESSAGES
+    }
+
+    private fun categoryFor(event: NotificationEvent): String = when {
+        event.group == NotificationGroup.CALLS -> NotificationCompat.CATEGORY_CALL
+        event == NotificationEvent.MISSED_CALL || event == NotificationEvent.MISSED_GROUP_CALL ->
+            NotificationCompat.CATEGORY_MISSED_CALL
+        event.group == NotificationGroup.SYSTEM -> NotificationCompat.CATEGORY_SYSTEM
+        event.group == NotificationGroup.GROUPS -> NotificationCompat.CATEGORY_SOCIAL
+        else -> NotificationCompat.CATEGORY_MESSAGE
+    }
+
+    private fun contentIntent(context: Context, spec: NotificationSpec, requestCode: Int): PendingIntent {
+        val link = when {
+            spec.route != null -> "gagachat://${spec.route}"
+            spec.conversationId != null && spec.event.group == NotificationGroup.CALLS ->
+                incomingCallUri(spec.conversationId, spec.callId, spec.isVideo)
+            spec.conversationId != null -> "gagachat://chat/${android.net.Uri.encode(spec.conversationId)}"
+            else -> "gagachat://home"
+        }
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            data = android.net.Uri.parse(link)
+        }
+        return PendingIntent.getActivity(
+            context,
+            requestCode,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+    }
+
+    private fun callActionPending(
+        context: Context,
+        spec: NotificationSpec,
+        requestCode: Int,
+        action: String,
+    ): PendingIntent {
+        val conversationId = spec.conversationId.orEmpty()
+        val callId = spec.callId.orEmpty()
+        return PendingIntent.getActivity(
+            context,
+            requestCode,
+            callActionIntent(context, conversationId, callId, spec.isVideo, action),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
     }
 
     private fun privatePreview(context: Context, channel: String) =

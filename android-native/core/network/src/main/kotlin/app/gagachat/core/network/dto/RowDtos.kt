@@ -192,6 +192,12 @@ data class LiveKitTokenResponse(
     /** Participant identity the token was minted for. */
     val identity: String,
     @SerialName("expires_at") val expiresAt: Long = 0L,
+    /**
+     * Random 256-bit E2EE key (64 lowercase hex chars) for this call, issued by
+     * the `livekit-token` Edge Function. `null` for servers that predate E2EE,
+     * in which case the client falls back to a call-id-derived key.
+     */
+    @SerialName("e2ee_key") val e2eeKey: String? = null,
 )
 
 /**

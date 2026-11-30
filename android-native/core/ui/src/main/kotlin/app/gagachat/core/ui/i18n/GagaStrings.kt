@@ -35,7 +35,6 @@ data class GagaStrings(
     val navChats: String,
     val navPeople: String,
     val navCalls: String,
-    val navToday: String,
     val navMe: String,
 
     // Settings hub
@@ -59,7 +58,6 @@ data class GagaStrings(
     // Settings sections
     val sectionPrivacySecurity: String,
     val sectionChatsNotifications: String,
-    val sectionTodayDailyLife: String,
     val sectionPeople: String,
     val sectionDeviceData: String,
     val sectionHelpAbout: String,
@@ -86,14 +84,6 @@ data class GagaStrings(
     val callsSubtitle: String,
     val searchDiscoveryTitle: String,
     val searchDiscoverySubtitle: String,
-
-    // GaGa Today & Daily Life entries
-    val routinesTitle: String,
-    val routinesSubtitle: String,
-    val aiAssistantTitle: String,
-    val aiAssistantSubtitle: String,
-    val dashboardTitle: String,
-    val dashboardSubtitle: String,
 
     // People entries
     val peopleContactsTitle: String,
@@ -153,7 +143,6 @@ val EnglishStrings = GagaStrings(
     navChats = "Chats",
     navPeople = "People",
     navCalls = "Calls",
-    navToday = "Today",
     navMe = "Me",
 
     settingsTitle = "Settings",
@@ -175,7 +164,6 @@ val EnglishStrings = GagaStrings(
 
     sectionPrivacySecurity = "Privacy & Security",
     sectionChatsNotifications = "Chats & Notifications",
-    sectionTodayDailyLife = "GaGa Today & Daily Life",
     sectionPeople = "People",
     sectionDeviceData = "Device & Data",
     sectionHelpAbout = "Help & About",
@@ -201,12 +189,6 @@ val EnglishStrings = GagaStrings(
     searchDiscoveryTitle = "Search & discovery",
     searchDiscoverySubtitle = "Search scope, filters and history",
 
-    routinesTitle = "Daily routines & habits",
-    routinesSubtitle = "Briefings, goals, focus and planning",
-    aiAssistantTitle = "GaGa AI Assistant",
-    aiAssistantSubtitle = "Assistant, suggestions and personalization",
-    dashboardTitle = "Dashboard & navigation",
-    dashboardSubtitle = "Default tab, layout and formats",
 
     peopleContactsTitle = "People & contacts",
     peopleContactsSubtitle = "Requests, findability and contact sync",
@@ -254,7 +236,6 @@ val BengaliStrings = GagaStrings(
     navChats = "চ্যাট",
     navPeople = "লোকজন",
     navCalls = "কল",
-    navToday = "আজ",
     navMe = "আমি",
 
     settingsTitle = "সেটিংস",
@@ -276,7 +257,6 @@ val BengaliStrings = GagaStrings(
 
     sectionPrivacySecurity = "গোপনীয়তা ও নিরাপত্তা",
     sectionChatsNotifications = "চ্যাট ও বিজ্ঞপ্তি",
-    sectionTodayDailyLife = "গাগা টুডে ও দৈনন্দিন জীবন",
     sectionPeople = "লোকজন",
     sectionDeviceData = "ডিভাইস ও ডেটা",
     sectionHelpAbout = "সহায়তা ও পরিচিতি",
@@ -302,12 +282,6 @@ val BengaliStrings = GagaStrings(
     searchDiscoveryTitle = "সার্চ ও আবিষ্কার",
     searchDiscoverySubtitle = "সার্চের পরিধি, ফিল্টার ও ইতিহাস",
 
-    routinesTitle = "দৈনিক রুটিন ও অভ্যাস",
-    routinesSubtitle = "ব্রিফিং, লক্ষ্য, ফোকাস ও পরিকল্পনা",
-    aiAssistantTitle = "গাগা এআই সহকারী",
-    aiAssistantSubtitle = "সহকারী, পরামর্শ ও ব্যক্তিগতকরণ",
-    dashboardTitle = "ড্যাশবোর্ড ও নেভিগেশন",
-    dashboardSubtitle = "ডিফল্ট ট্যাব, লেআউট ও ফরম্যাট",
 
     peopleContactsTitle = "লোকজন ও পরিচিতি",
     peopleContactsSubtitle = "অনুরোধ, খুঁজে পাওয়া এবং পরিচিতি সিঙ্ক",
@@ -355,7 +329,6 @@ val ChineseStrings = GagaStrings(
     navChats = "聊天",
     navPeople = "通讯录",
     navCalls = "通话",
-    navToday = "今天",
     navMe = "我",
 
     settingsTitle = "设置",
@@ -377,7 +350,6 @@ val ChineseStrings = GagaStrings(
 
     sectionPrivacySecurity = "隐私与安全",
     sectionChatsNotifications = "聊天与通知",
-    sectionTodayDailyLife = "GaGa 今天与日常生活",
     sectionPeople = "联系人",
     sectionDeviceData = "设备与数据",
     sectionHelpAbout = "帮助与关于",
@@ -403,12 +375,6 @@ val ChineseStrings = GagaStrings(
     searchDiscoveryTitle = "搜索与发现",
     searchDiscoverySubtitle = "搜索范围、筛选和历史",
 
-    routinesTitle = "日常习惯",
-    routinesSubtitle = "简报、目标、专注和计划",
-    aiAssistantTitle = "GaGa AI 助手",
-    aiAssistantSubtitle = "助手、建议和个性化",
-    dashboardTitle = "仪表板与导航",
-    dashboardSubtitle = "默认标签、布局和格式",
 
     peopleContactsTitle = "联系人与通讯录",
     peopleContactsSubtitle = "请求、可查找性和联系人同步",

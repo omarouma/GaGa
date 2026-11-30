@@ -113,11 +113,19 @@ class GagaApplication : Application(), Configuration.Provider, ImageLoaderFactor
         }
 
         applicationScope.launch {
+            var hadSession = authRepository.sessionFlow.value != null
             authRepository.sessionFlow.collect { session ->
                 if (session != null) {
+                    hadSession = true
                     userDao.redactOtherProfiles(session.userId)
                     userDao.clearMemberAvatars()
                     imageLoader.memoryCache?.clear()
+                } else if (hadSession) {
+                    // Logged out (or the session was revoked): drop the push
+                    // token, posted notifications, badge and queued retries so
+                    // the next account never inherits them.
+                    hadSession = false
+                    runCatching { app.gagachat.push.SessionNotificationCleanup.run(this@GagaApplication) }
                 }
                 runCatching { settingsPreferences.refreshAccountPrivacy() }
             }

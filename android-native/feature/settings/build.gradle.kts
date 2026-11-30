@@ -7,7 +7,8 @@ android {
 }
 
 dependencies {
-    implementation(project(":feature:calls")) // Preview real GaGa ringtone/ringback in Notifications settings.
+    implementation(project(":feature:calls"))
+    implementation(project(":core:database")) // Preview real GaGa ringtone/ringback in Notifications settings.
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

@@ -8,7 +8,6 @@ import app.gagachat.core.model.target
 import app.gagachat.feature.settings.presentation.AboutSettingsScreen
 import app.gagachat.feature.settings.presentation.AccessibilitySettingsScreen
 import app.gagachat.feature.settings.presentation.AdvancedTroubleshootingSettingsScreen
-import app.gagachat.feature.settings.presentation.AiAssistantSettingsScreen
 import app.gagachat.feature.settings.presentation.AntiSpamTrustSettingsScreen
 import app.gagachat.feature.settings.presentation.AppPermissionsScreen
 import app.gagachat.feature.settings.presentation.AppUpdateScreen
@@ -18,7 +17,6 @@ import app.gagachat.feature.settings.presentation.BlockedUsersScreen
 import app.gagachat.feature.settings.presentation.BusinessTeamSettingsScreen
 import app.gagachat.feature.settings.presentation.CallsSettingsScreen
 import app.gagachat.feature.settings.presentation.ChatsMessagingSettingsScreen
-import app.gagachat.feature.settings.presentation.DailyRoutinesSettingsScreen
 import app.gagachat.feature.settings.presentation.DeleteAccountSettingsScreen
 import app.gagachat.feature.settings.presentation.DeliveryServicesSettingsScreen
 import app.gagachat.feature.settings.presentation.EditProfileScreen
@@ -27,10 +25,10 @@ import app.gagachat.feature.settings.presentation.HelpSupportScreen
 import app.gagachat.feature.settings.presentation.LanguageSettingsScreen
 import app.gagachat.feature.settings.presentation.MultiDeviceSettingsScreen
 import app.gagachat.feature.settings.presentation.NetworkPerformanceSettingsScreen
+import app.gagachat.feature.settings.presentation.NotificationCentreScreen
 import app.gagachat.feature.settings.presentation.NotificationInboxScreen
 import app.gagachat.feature.settings.presentation.NotificationsSettingsScreen
 import app.gagachat.feature.settings.presentation.PeopleContactsSettingsScreen
-import app.gagachat.feature.settings.presentation.PersonalDashboardSettingsScreen
 import app.gagachat.feature.settings.presentation.PremiumSettingsScreen
 import app.gagachat.feature.settings.presentation.PrivacySettingsScreen
 import app.gagachat.feature.settings.presentation.SafeLocationSettingsScreen
@@ -46,6 +44,7 @@ object SettingsRoutes {
     const val SETTINGS = "settings"
     const val EDIT_PROFILE = "settings/edit-profile"
     const val NOTIFICATIONS = "settings/notifications"
+    const val NOTIFICATION_CENTRE = "settings/notification-centre"
     const val NOTIFICATIONS_INBOX = "settings/notifications-inbox"
     const val SAVED_MESSAGES = "settings/saved-messages"
     const val PRIVACY = "settings/privacy"
@@ -68,9 +67,6 @@ object SettingsRoutes {
     const val CHATS = "settings/chats"
     const val CALLS = "settings/calls"
     const val SEARCH = "settings/search"
-    const val ROUTINES = "settings/routines"
-    const val AI = "settings/ai"
-    const val DASHBOARD = "settings/dashboard"
     const val PEOPLE_CONTACTS = "settings/people-contacts"
     const val NETWORK = "settings/network"
     const val DEVICES = "settings/devices"
@@ -95,7 +91,6 @@ fun NavGraphBuilder.settingsScreen(
     onOpenPeople: () -> Unit,
     onOpenCalls: () -> Unit,
     onOpenRequests: () -> Unit,
-    onOpenToday: () -> Unit,
 ) {
     composable(SettingsRoutes.SETTINGS) {
         SettingsRoute(
@@ -112,7 +107,13 @@ fun NavGraphBuilder.settingsScreen(
         )
     }
     composable(SettingsRoutes.NOTIFICATIONS) {
-        NotificationsSettingsScreen(onBack = { navController.popBackStack() })
+        NotificationsSettingsScreen(
+            onBack = { navController.popBackStack() },
+            onOpenNotificationCentre = { navController.navigate(SettingsRoutes.NOTIFICATION_CENTRE) },
+        )
+    }
+    composable(SettingsRoutes.NOTIFICATION_CENTRE) {
+        NotificationCentreScreen(onBack = { navController.popBackStack() })
     }
     composable(SettingsRoutes.NOTIFICATIONS_INBOX) {
         NotificationInboxScreen(onBack = { navController.popBackStack() },
@@ -121,7 +122,6 @@ fun NavGraphBuilder.settingsScreen(
                 is NotificationTarget.Chat -> onOpenChat(target.id)
                 NotificationTarget.People -> onOpenPeople()
                 NotificationTarget.Requests -> onOpenRequests()
-                NotificationTarget.Today -> onOpenToday()
                 NotificationTarget.Calls -> onOpenCalls()
                 null -> Unit
             }
@@ -196,12 +196,6 @@ fun NavGraphBuilder.settingsScreen(
     composable(SettingsRoutes.SEARCH) {
         SearchDiscoverySettingsScreen(onBack = { navController.popBackStack() })
     }
-    composable(SettingsRoutes.ROUTINES) {
-        DailyRoutinesSettingsScreen(onBack = { navController.popBackStack() })
-    }
-    composable(SettingsRoutes.AI) {
-        AiAssistantSettingsScreen(onBack = { navController.popBackStack() })
-    }
     composable(SettingsRoutes.SAFE) {
         SafeLocationSettingsScreen(
             onBack = { navController.popBackStack() },
@@ -232,9 +226,6 @@ fun NavGraphBuilder.settingsScreen(
             onBack = { navController.popBackStack() },
             onOpenBlocked = { navController.navigate(SettingsRoutes.BLOCKED) },
         )
-    }
-    composable(SettingsRoutes.DASHBOARD) {
-        PersonalDashboardSettingsScreen(onBack = { navController.popBackStack() })
     }
     composable(SettingsRoutes.TROUBLESHOOT) {
         AdvancedTroubleshootingSettingsScreen(

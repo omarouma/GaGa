@@ -8,7 +8,6 @@ sealed interface NotificationTarget {
     data class Chat(val id: String) : NotificationTarget
     data object People : NotificationTarget
     data object Requests : NotificationTarget
-    data object Today : NotificationTarget
     data object Calls : NotificationTarget
 }
 
@@ -25,7 +24,6 @@ fun AppNotification.target(): NotificationTarget? {
         id != null && type in listOf(NotificationType.MESSAGE, NotificationType.CALL, NotificationType.GROUP_INVITE) -> NotificationTarget.Chat(id)
         type == NotificationType.CALL -> NotificationTarget.Calls
         type == NotificationType.GROUP_INVITE -> NotificationTarget.People
-        NotificationCategory.TASKS.matches(this) -> NotificationTarget.Today
         else -> null
     }
 }

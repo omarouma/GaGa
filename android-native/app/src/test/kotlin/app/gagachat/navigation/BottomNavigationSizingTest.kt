@@ -27,7 +27,6 @@ class BottomNavigationSizingTest {
     }
     @Test fun keyboardSuppressesOnlyPrimaryBottomTabs() {
         assertTrue(shouldShowBottomTabs(app.gagachat.feature.home.navigation.HomeRoutes.HOME, false))
-        assertTrue(shouldShowBottomTabs(app.gagachat.feature.dailylife.DailyRoutes.HOME, false))
         assertFalse(shouldShowBottomTabs(app.gagachat.feature.home.navigation.HomeRoutes.HOME, true))
         assertFalse(shouldShowBottomTabs("chat/room/123", false))
     }

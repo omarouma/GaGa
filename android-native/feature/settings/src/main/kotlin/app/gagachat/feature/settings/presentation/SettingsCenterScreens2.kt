@@ -198,41 +198,6 @@ fun DeliveryServicesSettingsScreen(
 
 /** 29. Personal Dashboard & Navigation Preferences (P1). */
 @Composable
-fun PersonalDashboardSettingsScreen(
-    onBack: () -> Unit,
-    vm: SettingsCenterViewModel = hiltViewModel(),
-) {
-    val s by vm.state.collectAsStateWithLifecycle()
-    GagaScaffold(title = "Dashboard & Navigation", onBack = onBack) { padding ->
-        Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
-                .padding(bottom = GagaDimens.space32),
-        ) {
-            SettingsNote("These preferences shape the whole GaGa experience, not just Today.")
-            SettingsGroup("NAVIGATION") {
-                ChoiceRow("Default opening tab", listOf("Chats", "Today"), s.choice("dashboard.defaultTab", "Chats"), { vm.setChoice("dashboard.defaultTab", it) }, icon = Icons.Outlined.Dashboard)
-                ChoiceRow("View density", listOf("Compact", "Comfortable"), s.choice("dashboard.density", "Comfortable"), { vm.setChoice("dashboard.density", it) })
-                ToggleRow("Remember last Today filter", s.toggle("dashboard.rememberFilter", true), { vm.setToggle("dashboard.rememberFilter", it) })
-                ToggleRow("Show recommended actions", s.toggle("dashboard.recommended", true), { vm.setToggle("dashboard.recommended", it) })
-                ToggleRow("Personalized welcome summary", s.toggle("dashboard.welcomeSummary", true), { vm.setToggle("dashboard.welcomeSummary", it) })
-            }
-            SettingsGroup("LAYOUT") {
-                InfoRow("Reorder Today cards", "Drag cards to reorder")
-                InfoRow("Pin frequently used features", "Keep favourites within reach")
-                InfoRow("Hide unused modules", "Tidy up your dashboard")
-                InfoRow("Default quick actions", "Choose which actions appear first")
-                ActionRow("Restore original layout", "Reset the dashboard arrangement") { vm.clearValue("dashboard.layoutResetAt") }
-            }
-            SettingsGroup("FORMATS") {
-                ChoiceRow("Date format", listOf("Auto", "DD/MM/YYYY", "MM/DD/YYYY"), s.choice("dashboard.dateFormat", "Auto"), { vm.setChoice("dashboard.dateFormat", it) })
-                ChoiceRow("Preferred currency", listOf("USD", "EUR", "GBP", "BDT", "INR"), s.choice("dashboard.currency", "USD"), { vm.setChoice("dashboard.currency", it) })
-            }
-        }
-    }
-}
-
-/** 30. Advanced Troubleshooting & App Diagnostics (P1–P2). */
-@Composable
 fun AdvancedTroubleshootingSettingsScreen(
     onBack: () -> Unit,
     onOpenPermissions: () -> Unit,

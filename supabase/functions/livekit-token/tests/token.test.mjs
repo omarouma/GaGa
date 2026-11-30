@@ -67,3 +67,20 @@ test('requires the session RPC to return literal boolean true',async()=>{
   assert.equal(response.status,401);
  }
 });
+test('issues a stable 256-bit per-call e2ee key',async()=>{
+ const first=(await request({...call,status:'connected'})).body;
+ const second=(await request({...call,status:'connected'})).body;
+ assert.match(first.e2ee_key,/^[0-9a-f]{64}$/);
+ assert.equal(first.e2ee_key,second.e2ee_key); // same call => same key for every participant
+});
+test('derives a different e2ee key per call',async()=>{
+ const a=(await request({...call,status:'connected'})).body;
+ const other={...call,id:'33333333-3333-4333-8333-333333333333',room_id:'call_33333333-3333-4333-8333-333333333333'};
+ const b=(await request(other,user,true,true,'call_33333333-3333-4333-8333-333333333333')).body;
+ assert.notEqual(a.e2ee_key,b.e2ee_key);
+});
+test('e2ee key does not equal the raw call id or token',async()=>{
+ const body=(await request({...call,status:'connected'})).body;
+ assert.notEqual(body.e2ee_key,callId.replaceAll('-',''));
+ assert.ok(!body.token.includes(body.e2ee_key));
+});

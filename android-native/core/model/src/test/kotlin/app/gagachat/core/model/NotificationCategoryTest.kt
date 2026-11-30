@@ -10,10 +10,10 @@ class NotificationCategoryTest {
         assertFalse(NotificationCategory.TASKS.matches(ordinary))
         assertFalse(NotificationCategory.SHOPPING.matches(ordinary))
     }
-    @Test fun structuredTasksAndMentionsAreRecognizedAndTaskTapsOpenToday() {
+    @Test fun structuredTasksAndMentionsAreRecognized() {
         val task = AppNotification("n", "me", data = """{"task_id":"123"}""")
         assertTrue(NotificationCategory.TASKS.matches(task))
-        assertEquals(NotificationTarget.Today, task.target())
+        assertNull(task.target())
         assertTrue(NotificationCategory.MENTIONS.matches(AppNotification("n", "me", data = """{"type":"mention"}""")))
         for (value in listOf("[]", "not json", """{"type":{}}""")) {
             assertFalse(NotificationCategory.MENTIONS.matches(AppNotification("n", "me", data = value)))

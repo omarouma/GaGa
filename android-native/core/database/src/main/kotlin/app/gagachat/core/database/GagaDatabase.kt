@@ -9,6 +9,7 @@ import app.gagachat.core.database.dao.CallDao
 import app.gagachat.core.database.dao.ContactPhotoOverrideDao
 import app.gagachat.core.database.dao.ConversationDao
 import app.gagachat.core.database.dao.MessageDao
+import app.gagachat.core.database.dao.NotificationRecordDao
 import app.gagachat.core.database.dao.SavedPlaceDao
 import app.gagachat.core.database.dao.SyncStateDao
 import app.gagachat.core.database.dao.UploadDao
@@ -20,6 +21,7 @@ import app.gagachat.core.database.entity.ContactPhotoOverrideEntity
 import app.gagachat.core.database.entity.ConversationEntity
 import app.gagachat.core.database.entity.ConversationMemberEntity
 import app.gagachat.core.database.entity.MessageEntity
+import app.gagachat.core.database.entity.NotificationRecordEntity
 import app.gagachat.core.database.entity.PendingUploadEntity
 import app.gagachat.core.database.entity.SavedPlaceEntity
 import app.gagachat.core.database.entity.SyncStateEntity
@@ -42,8 +44,9 @@ import app.gagachat.core.database.entity.UserEntity
         SavedPlaceEntity::class,
         ContactPhotoOverrideEntity::class,
         SyncStateEntity::class,
+        NotificationRecordEntity::class,
     ],
-    version = 10,
+    version = 11,
     exportSchema = true,
 )
 abstract class GagaDatabase : RoomDatabase() {
@@ -56,6 +59,7 @@ abstract class GagaDatabase : RoomDatabase() {
     abstract fun savedPlaceDao(): SavedPlaceDao
     abstract fun contactPhotoOverrideDao(): ContactPhotoOverrideDao
     abstract fun syncStateDao(): SyncStateDao
+    abstract fun notificationRecordDao(): NotificationRecordDao
 
     companion object {
         const val NAME = "gaga.db"
@@ -64,6 +68,32 @@ abstract class GagaDatabase : RoomDatabase() {
         val MIGRATION_9_10 = object : Migration(9, 10) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE messages ADD COLUMN contactUserId TEXT")
+            }
+        }
+
+        /** Additive: local-only Notification Centre history. */
+        val MIGRATION_10_11 = object : Migration(10, 11) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `notification_records` (" +
+                        "`id` TEXT NOT NULL, " +
+                        "`ownerId` TEXT NOT NULL, " +
+                        "`event` TEXT NOT NULL, " +
+                        "`groupName` TEXT NOT NULL, " +
+                        "`priority` TEXT NOT NULL, " +
+                        "`reason` TEXT NOT NULL, " +
+                        "`conversationId` TEXT, " +
+                        "`title` TEXT NOT NULL, " +
+                        "`body` TEXT NOT NULL, " +
+                        "`dedupKey` TEXT NOT NULL, " +
+                        "`read` INTEGER NOT NULL DEFAULT 0, " +
+                        "`createdAt` INTEGER NOT NULL, " +
+                        "`posted` INTEGER NOT NULL DEFAULT 1, " +
+                        "PRIMARY KEY(`id`))",
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_notification_records_ownerId_createdAt` ON `notification_records` (`ownerId`, `createdAt`)")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_notification_records_ownerId_dedupKey` ON `notification_records` (`ownerId`, `dedupKey`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_notification_records_ownerId_read` ON `notification_records` (`ownerId`, `read`)")
             }
         }
 

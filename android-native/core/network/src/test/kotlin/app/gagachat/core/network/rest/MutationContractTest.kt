@@ -59,7 +59,6 @@ class MutationContractTest {
         }
         val client = HttpClient(engine) { install(ContentNegotiation) { json() } }
         try {
-            val api = DailyLifeApi(client, SupabaseConfig("https://example.test", "key", "media"), store)
             val record = DailyRecord(id = "missing", ownerId = "owner", kind = "note", title = "Edited", happenedAt = "2026-10-06T00:00:00Z")
             assertTrue(runCatching { api.save(record, editing = true) }.exceptionOrNull() is IllegalStateException)
         } finally { client.close() }

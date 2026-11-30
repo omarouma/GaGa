@@ -107,6 +107,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun NotificationsSettingsScreen(
     onBack: () -> Unit,
+    onOpenNotificationCentre: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -194,6 +195,12 @@ fun NotificationsSettingsScreen(
     GagaScaffold(title = "Notifications", onBack = onBack) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())) {
             GagaSettingsRow(title = "Android notification settings", subtitle = "Manage permission, sound and vibration per channel", onClick = { runCatching { contextForNotifications.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, contextForNotifications.packageName)) } })
+            GagaSettingsRow(
+                title = "Notification Centre",
+                subtitle = "Focus mode, per-chat alerts, priority and history",
+                leadingIcon = Icons.Outlined.Notifications,
+                onClick = onOpenNotificationCentre,
+            )
             GagaSettingsRow(title = "Notification previews", subtitle = state.preview.label + " • this device", onClick = { selectingPreview = true })
             GagaDivider()
             GagaSettingsRow(

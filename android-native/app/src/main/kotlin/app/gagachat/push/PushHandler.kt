@@ -4,35 +4,31 @@ import android.content.Context
 import app.gagachat.core.data.preferences.SettingsPreferences
 import app.gagachat.core.data.updates.AppUpdateRepository
 import app.gagachat.core.data.updates.UpdatePreferences
+import app.gagachat.core.model.NotificationEvent
+import app.gagachat.core.model.NotificationGroup
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Turns an inbound FCM `data` payload into the right notification (PDF \u00a78 /
- * Master Spec \u00a7C \u2014 notifications).
+ * Turns an inbound FCM `data` payload into the right notification.
  *
- * This is the single place that decides *what* a push looks like; the transport
- * that delivered it ([GagaFirebaseMessagingService]) stays deliberately thin.
- * Keeping the routing here also means the logic is unit-testable without an
- * Android service, and that a future transport (e.g. a WorkManager-driven
- * fallback) can reuse it unchanged.
- *
- * Every notification respects the user's in-app preferences: if notifications
- * are disabled nothing is posted, and if message sounds are disabled the message
- * notification is silent. Nothing here touches the database directly \u2014 it only
- * posts notifications and records the pending deep link so the UI can react when
- * it comes to the foreground.
+ * This class is now a thin *translator*: it validates the push, maps the
+ * payload's `type` onto a [NotificationEvent], and hands a [NotificationSpec]
+ * to [NotificationCentre]. All of the interesting behaviour — per-conversation
+ * mute, mentions-only, admin-only, focus/DND bypass, privacy previews, history,
+ * dedup, badge and retry — lives in the centre and its pure policy engine, so
+ * every event type gets identical treatment.
  *
  * ## Call pushes and LiveKit
  *
  * LiveKit is a pure media transport and has no concept of "ring this phone", so
  * the incoming-call push is what wakes a backgrounded or killed app. It is sent
- * by `create-call` / `send-fcm-push` as a *data-only* message, which is why
- * the payload (not the notification block) is authoritative here. The tap
+ * by `create-call` / `send-fcm-push` as a *data-only* message, which is why the
+ * payload (not the notification block) is authoritative here. The tap
  * deep-links into the incoming-call surface, which then asks the server for its
- * own LiveKit access token \u2014 no credential ever travels in the push.
+ * own LiveKit access token — no credential ever travels in the push.
  */
 @Singleton
 class PushHandler @Inject constructor(
@@ -42,7 +38,7 @@ class PushHandler @Inject constructor(
     private val privacyApi: app.gagachat.core.network.rest.SupabaseRestApi,
     private val updates: AppUpdateRepository,
     private val updatePreferences: UpdatePreferences,
-    private val conversationDao: app.gagachat.core.database.dao.ConversationDao,
+    private val centre: NotificationCentre,
 ) {
 
     /**
@@ -60,25 +56,25 @@ class PushHandler @Inject constructor(
         // recipient_user_id. Old clients used user_id/callee_id/recipient_id.
         // Reject conflicting fields AND account-switch leftovers.
         if (!app.gagachat.core.model.PushRecipientPolicy.canDisplay(currentUser, data)) return
-        val preview = settingsPreferences.notificationPreview.first()
-        val locked = settingsPreferences.appLockEnabled.first()
-        val notificationsEnabled = settingsPreferences.notificationsEnabled.first()
-        val soundsEnabled = settingsPreferences.messageSoundsEnabled.first()
 
         val type = data["type"]
+        val event = NotificationEvent.fromPushType(type)
+
         val conversationId = data["conversationId"]
             ?: data["conversation_id"]
             ?: data["chatId"]
             ?: data["chat_id"]
         val callId = data["callId"] ?: data["call_id"]
         val callerName = data["callerName"] ?: data["caller_name"]
-        val rawTitle = data["title"] ?: callerName ?: notificationTitle ?: "GaGa Chat"
-        val title = if (locked || preview == app.gagachat.core.data.preferences.NotificationPreview.NONE) "GaGa Chat" else rawTitle
-        val body = if (!locked && preview == app.gagachat.core.data.preferences.NotificationPreview.FULL) data["body"] ?: data["message_preview"] ?: notificationBody ?: "New message" else "Open GaGa to view"
+        val title = data["title"] ?: callerName ?: notificationTitle ?: "GaGa Chat"
+        val body = data["body"] ?: data["message_preview"] ?: notificationBody ?: "New message"
         val isVideo = data["callType"] == "video"
             || data["call_type"] == "video"
             || data["is_video"].equals("true", ignoreCase = true)
         val isGroup = data["isGroup"] == "true" || type == "group" || type == "group_message"
+        val isMention = data["isMention"].equals("true", ignoreCase = true) || type == "mention"
+        val isAdminNotice = data["isAdmin"].equals("true", ignoreCase = true) ||
+            type == "admin_notice" || type == "admin"
 
         when (type) {
             "app_update" -> {
@@ -88,6 +84,7 @@ class PushHandler @Inject constructor(
                 if (!updatePreferences.autoCheckEnabled.first()) return
                 val available = updates.availableUpdate(force = true) ?: return
                 if (!updatePreferences.shouldNotify(available.versionCode)) return
+                val notificationsEnabled = settingsPreferences.notificationsEnabled.first()
                 val posted = NotificationHelper.showAppUpdate(
                     context = context,
                     versionName = available.versionName,
@@ -96,85 +93,161 @@ class PushHandler @Inject constructor(
                 )
                 if (posted) updatePreferences.markNotified(available.versionCode)
             }
-            "call", "incoming_call" -> {
+
+            "call", "incoming_call", "call_waiting", "group_call_invite" -> {
                 if (callId == null || !privacyApi.validateIncomingCall(callId, data["caller_id"] ?: data["callerId"])) return
-                if (conversationId != null) {
-                    if (androidx.lifecycle.ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
-                        PendingDeepLink.set(app.gagachat.feature.calls.navigation.CallRoutes.incomingCall(conversationId, callId, isVideo))
-                        return
-                    }
-                    NotificationHelper.showIncomingCall(
-                        context = context,
+                if (conversationId == null) return
+                // Already in the foreground: route straight to the call screen
+                // instead of posting a notification over the live UI.
+                if (androidx.lifecycle.ProcessLifecycleOwner.get().lifecycle.currentState
+                        .isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED) &&
+                    event == NotificationEvent.INCOMING_CALL
+                ) {
+                    PendingDeepLink.set(
+                        app.gagachat.feature.calls.navigation.CallRoutes.incomingCall(conversationId, callId, isVideo),
+                    )
+                    return
+                }
+                // Telecom: if the device is already on a call, a second call
+                // must not steal the screen. It is delivered as call waiting
+                // (high priority, no full-screen intent) instead.
+                val busy = CallInterruptionDetector.isInAnotherCall(context)
+                val effectiveEvent = if (
+                    busy && event == NotificationEvent.INCOMING_CALL && !isGroup
+                ) {
+                    NotificationEvent.CALL_WAITING
+                } else {
+                    event
+                }
+                centre.deliver(
+                    NotificationSpec(
+                        event = effectiveEvent,
+                        title = title,
+                        body = if (effectiveEvent == NotificationEvent.CALL_WAITING) {
+                            "Call waiting"
+                        } else {
+                            "Incoming call"
+                        },
                         conversationId = conversationId,
-                        callId = callId,
-                        soundEnabled = settingsPreferences.callSoundsEnabled.first(),
-                        vibrationEnabled = settingsPreferences.callVibrationEnabled.first(),
-                        callerName = title,
+                        senderName = title,
+                        sourceId = callId,
+                        isGroup = isGroup,
                         isVideo = isVideo,
-                        notificationsEnabled = notificationsEnabled,
+                        callId = callId,
+                    ),
+                )
+            }
+
+            "call_cancel", "call_ended", "call_rejected", "call_cancelled" -> {
+                conversationId?.let { NotificationHelper.cancelIncomingCall(context, it) }
+                if (type == "call_rejected" || type == "call_cancelled") {
+                    centre.deliver(
+                        NotificationSpec(
+                            event = if (type == "call_rejected") {
+                                NotificationEvent.CALL_REJECTED
+                            } else {
+                                NotificationEvent.CALL_CANCELLED
+                            },
+                            title = title,
+                            body = if (isVideo) "Video call ended" else "Voice call ended",
+                            conversationId = conversationId,
+                            senderName = title,
+                            sourceId = callId ?: conversationId,
+                            isVideo = isVideo,
+                            callId = callId,
+                        ),
                     )
                 }
             }
 
-            "call_cancel", "call_ended" -> {
-                conversationId?.let { NotificationHelper.cancelIncomingCall(context, it) }
-            }
-
-            "missed_call" -> {
-                NotificationHelper.showMissedCall(
-                    context = context,
+            "missed_call", "missed_group_call" -> centre.deliver(
+                NotificationSpec(
+                    event = if (type == "missed_group_call") {
+                        NotificationEvent.MISSED_GROUP_CALL
+                    } else {
+                        NotificationEvent.MISSED_CALL
+                    },
+                    title = if (type == "missed_group_call") "Missed group call" else "Missed call",
+                    body = title,
                     conversationId = conversationId ?: title,
-                    callerName = title,
+                    senderName = title,
+                    sourceId = data["callId"] ?: data["call_id"] ?: conversationId,
+                    isGroup = type == "missed_group_call",
                     isVideo = isVideo,
-                    notificationsEnabled = notificationsEnabled,
-                )
-            }
+                    callId = callId,
+                ),
+            )
 
-            "friend_request", "friend_accepted", "friend" -> {
-                NotificationHelper.showGeneral(
-                    context = context,
-                    id = (data["notification_id"] ?: data["request_id"] ?: conversationId ?: title).hashCode(),
+            "friend_request", "friend_accepted", "friend" -> centre.deliver(
+                NotificationSpec(
+                    event = if (type == "friend_accepted") {
+                        NotificationEvent.FRIEND_ACCEPTED
+                    } else {
+                        NotificationEvent.FRIEND_REQUEST
+                    },
                     title = title,
                     body = body,
+                    sourceId = data["notification_id"] ?: data["request_id"] ?: conversationId ?: title,
                     route = if (type == "friend_accepted") "friends" else "requests",
-                    friendEvent = true,
-                    soundEnabled = soundsEnabled,
-                    notificationsEnabled = notificationsEnabled,
-                )
-            }
+                ),
+            )
 
-            "security" -> {
-                NotificationHelper.showGeneral(
-                    context = context,
-                    id = (data["id"] ?: title).hashCode(),
+            "security" -> centre.deliver(
+                NotificationSpec(
+                    event = NotificationEvent.SECURITY,
                     title = title,
                     body = body,
+                    sourceId = data["id"] ?: title,
                     route = "security",
-                    security = true,
-                    soundEnabled = true,
-                    notificationsEnabled = notificationsEnabled,
-                )
-            }
+                ),
+            )
+
+            "message_failed", "failed_delivery" -> centre.deliver(
+                NotificationSpec(
+                    event = NotificationEvent.FAILED_DELIVERY,
+                    title = "Message not sent",
+                    body = data["reason"] ?: "Tap to retry",
+                    conversationId = conversationId,
+                    sourceId = data["messageId"] ?: data["message_id"],
+                ),
+            )
+
+            "call_failed", "call_reconnecting", "poor_network" -> centre.deliver(
+                NotificationSpec(
+                    event = when (type) {
+                        "call_failed" -> NotificationEvent.CALL_FAILED
+                        "call_reconnecting" -> NotificationEvent.CALL_RECONNECTING
+                        else -> NotificationEvent.POOR_NETWORK
+                    },
+                    title = title,
+                    body = data["body"] ?: "Call quality issue",
+                    conversationId = conversationId,
+                    sourceId = callId ?: conversationId,
+                    isVideo = isVideo,
+                    callId = callId,
+                ),
+            )
 
             else -> {
-                if (conversationId != null) {
-                    // A muted conversation is silent and produces no notification,
-                    // matching the in-app mute switch the user set in Home/Chat.
-                    val muted = conversationDao.getById(conversationId)?.isMuted == true
-                    if (!PushNotificationPolicy.shouldPostMessage(muted, notificationsEnabled)) return
-                    NotificationHelper.showMessage(
-                        context = context,
-                        conversationId = conversationId,
+                if (conversationId == null) return
+                val interactive = event.interactive &&
+                    (event.group == NotificationGroup.MESSAGES || event.group == NotificationGroup.GROUPS)
+                centre.deliver(
+                    NotificationSpec(
+                        event = event,
                         title = title,
                         body = body,
-                        isGroup = isGroup,
-                        soundEnabled = soundsEnabled,
-                        notificationsEnabled = notificationsEnabled,
-                        messageId = data["messageId"] ?: data["message_id"],
+                        conversationId = conversationId,
                         senderName = data["senderName"] ?: data["sender_name"] ?: title,
                         senderAvatar = data["senderAvatar"] ?: data["sender_avatar"],
-                    )
-                }
+                        sourceId = data["messageId"] ?: data["message_id"],
+                        isGroup = isGroup,
+                        isMention = isMention,
+                        isAdminNotice = isAdminNotice,
+                        canReply = interactive,
+                        canMarkRead = interactive,
+                    ),
+                )
             }
         }
     }
