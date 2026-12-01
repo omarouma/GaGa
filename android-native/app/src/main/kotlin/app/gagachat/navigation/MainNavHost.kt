@@ -78,8 +78,6 @@ import app.gagachat.feature.settings.navigation.SettingsRoutes
 import app.gagachat.feature.settings.navigation.settingsScreen
 import app.gagachat.feature.wallet.WalletRoutes
 import app.gagachat.feature.wallet.walletGraph
-import app.gagachat.feature.dailylife.DailyRoutes
-import app.gagachat.feature.dailylife.dailyLifeGraph
 import app.gagachat.push.PendingDeepLink
 
 /**
@@ -202,7 +200,6 @@ fun MainNavHost(pendingDeepLink: String?) {
             )
             chatScreen(
                 navController = navController,
-                onDailyAction = { kind, text, chat, message -> navController.navigate(DailyRoutes.edit(kind, text = text, chat = chat, message = message)) },
                 onStartCall = { conversationId, isVideo ->
                     navController.navigate(CallRoutes.activeCall(conversationId, isVideo))
                 },
@@ -297,10 +294,8 @@ fun MainNavHost(pendingDeepLink: String?) {
                 onOpenPeople = { navController.navigate(PeopleRoutes.PEOPLE) },
                 onOpenCalls = { navController.navigate(CallRoutes.CALL_HISTORY) },
                 onOpenRequests = { navController.navigate(PeopleRoutes.REQUESTS) },
-                onOpenToday = { navController.navigate(DailyRoutes.HOME) },
             )
             walletGraph(navController = navController)
-            dailyLifeGraph(navController, onSaved = { navController.navigate(SettingsRoutes.SAVED_MESSAGES) }, onChat = { navController.navigate(ChatRoutes.chat(it)) })
         }
     }
 }
