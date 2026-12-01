@@ -49,6 +49,9 @@ jobs:
           api-level: 29
           arch: x86_64
           profile: pixel_2
+          # The default AVD userdata partition exceeds the available runner disk.
+          # Limit the emulator partition to 2 GiB so UI tests can boot reliably.
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -partition-size 2048
           disable-animations: true
           script: |
             adb shell wm size 360x800
