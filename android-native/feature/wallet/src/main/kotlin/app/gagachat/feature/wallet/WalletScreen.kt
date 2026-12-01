@@ -160,7 +160,7 @@ fun WalletScreen(
                         item {
                             Surface(
                                 color = MaterialTheme.colorScheme.errorContainer,
-                                shape = RoundedCornerShape(12.dp),
+                                shape = MaterialTheme.shapes.small,
                             ) {
                                 Row(
                                     Modifier.fillMaxWidth().padding(12.dp),
@@ -214,7 +214,7 @@ fun WalletScreen(
                     }
 
                     item {
-                        Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
+                        Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceVariant) {
                             Column(
                                 Modifier.padding(GagaDimens.space16),
                                 verticalArrangement = Arrangement.spacedBy(GagaDimens.space6),
@@ -257,7 +257,7 @@ fun WalletScreen(
                                     }
                                 },
                                 placeholder = { Text("Search activity") },
-                                shape = RoundedCornerShape(12.dp),
+                                shape = MaterialTheme.shapes.small,
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 listOf("All", "Sent", "Received").forEach { label ->
@@ -429,7 +429,7 @@ private fun QuickAction(
 ) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(18.dp))
+            .clip(MaterialTheme.shapes.medium)
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .clickable(onClick = onClick)
             .padding(horizontal = GagaDimens.space4, vertical = GagaDimens.space12),
@@ -458,7 +458,7 @@ private fun QuickAction(
 
 @Composable
 private fun InsightsCard(insights: WalletInsights) {
-    Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(
             Modifier.fillMaxWidth().padding(GagaDimens.space16),
             verticalArrangement = Arrangement.spacedBy(GagaDimens.space12),
@@ -509,7 +509,7 @@ private fun InsightStat(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.small,
         color = if (highlight) GagaGreenContainer else MaterialTheme.colorScheme.surface,
     ) {
         Column(Modifier.padding(GagaDimens.space12), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -547,7 +547,7 @@ private fun ReceiveSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             GagaQrCode(content = userId, size = 220.dp)
-            Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
+            Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceVariant) {
                 Text(
                     userId,
                     Modifier.fillMaxWidth().padding(GagaDimens.space12),
@@ -586,7 +586,7 @@ private fun AssetDetailSheet(info: AssetInfo, onDismiss: () -> Unit) {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(
-                    Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(GagaGreenContainer),
+                    Modifier.size(44.dp).clip(MaterialTheme.shapes.small).background(GagaGreenContainer),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(info.symbol, fontWeight = FontWeight.Bold, color = GagaGreen)
@@ -668,7 +668,7 @@ internal fun BalanceCard(
     onToggleVisibility: (() -> Unit)? = null,
 ) {
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
             .background(Brush.linearGradient(listOf(GagaGreen, GagaGreenDeep)))
             .padding(GagaDimens.space24),
         verticalArrangement = Arrangement.spacedBy(GagaDimens.space8),
@@ -714,7 +714,7 @@ internal fun AssetRow(
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Row(
@@ -723,7 +723,7 @@ internal fun AssetRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box(
-                Modifier.size(40.dp).clip(RoundedCornerShape(12.dp))
+                Modifier.size(40.dp).clip(MaterialTheme.shapes.small)
                     .background(MaterialTheme.colorScheme.secondaryContainer),
                 contentAlignment = Alignment.Center,
             ) {
@@ -768,7 +768,7 @@ internal fun TransactionRow(entry: CoinActivity, onClick: () -> Unit) {
         CoinActivityType.REFUND,
     )
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(onClick = onClick)
             .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

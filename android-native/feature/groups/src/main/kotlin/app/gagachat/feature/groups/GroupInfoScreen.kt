@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.filled.Groups
@@ -46,6 +47,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.gagachat.core.model.CircleType
 import app.gagachat.core.model.Group
+import app.gagachat.core.model.GroupAccess
 import app.gagachat.core.model.GroupMember
 import app.gagachat.core.model.searchMembers
 import app.gagachat.core.model.accessFor
@@ -54,6 +56,7 @@ import app.gagachat.core.ui.component.GagaAvatar
 import app.gagachat.core.ui.component.GagaConversationSettings
 import app.gagachat.core.ui.component.GagaAvatarPicker
 import app.gagachat.core.ui.component.GagaListRow
+import app.gagachat.core.ui.component.GagaPrimaryButton
 import app.gagachat.core.ui.component.GagaScaffold
 import app.gagachat.core.ui.component.GagaSecondaryButton
 import app.gagachat.core.ui.component.GagaSectionHeader
@@ -128,9 +131,14 @@ fun GroupInfoScreen(
 
             LazyColumn(modifier = Modifier.fillMaxSize()) {
                 item {
-                    GroupHeader(group)
-                    if (access.isMember) TextButton(onClick = { onOpenConversation(group.id) }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Open group chat")
+                    GroupHeader(group, access)
+                    if (access.isMember) {
+                        GagaPrimaryButton(
+                            text = "Open group chat",
+                            onClick = { onOpenConversation(group.id) },
+                            modifier = Modifier.padding(horizontal = GagaDimens.space16),
+                            leadingIcon = Icons.AutoMirrored.Outlined.Chat,
+                        )
                     }
                 }
                 item {
@@ -424,7 +432,7 @@ private fun EditGroupDialog(
 }
 
 @Composable
-private fun GroupHeader(group: Group) {
+private fun GroupHeader(group: Group, access: GroupAccess) {
     androidx.compose.material3.Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -477,6 +485,25 @@ private fun GroupHeader(group: Group) {
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSecondaryContainer,
                     )
+                }
+                val roleLabel = when {
+                    access.isOwner -> "Owner"
+                    access.canManageMembers -> "Admin"
+                    else -> null
+                }
+                if (roleLabel != null) {
+                    androidx.compose.material3.Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                    ) {
+                        Text(
+                            "Your role: $roleLabel",
+                            modifier = Modifier.padding(horizontal = GagaDimens.space12, vertical = GagaDimens.space8),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
             if (group.circleType.tools.isNotEmpty()) {
