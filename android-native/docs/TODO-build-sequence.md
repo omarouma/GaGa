@@ -1,0 +1,22 @@
+# Build sequence status (2.8.26)
+
+Tracked against PR #190 (draft) on `design/gaga-premium-final-ui-2026-12-01`.
+
+1. [x] Resolve Build Tools mismatch in all six workflows
+       — fixed on the build side: removed the `36.0.0` pin from both
+       convention plugins so AGP uses its 35.0.0 default, matching CI.
+2. [x] Android compilation, unit tests, R8/resource shrinking
+       — `:core:model:test`, `:feature:calls:testReleaseUnitTest`,
+       `:app:assembleRelease` (R8 + shrinking), `:app:bundleRelease` all pass.
+       Unsigned APK and AAB produced and validated.
+   [ ] Emulator visual tests — no emulator/AVD/adb device in this sandbox.
+3. [x] Fix compile/runtime failures before more UI work
+       — fixed missing `TextAlign` import that broke `:feature:chat` release
+       compilation.
+4. [ ] Chat, group and calling integration tests
+       — calls unit tests pass; chat/group integration suites not yet run.
+5. [ ] Wallet production architecture and verified providers
+6. [ ] Security testing and release-readiness checks
+7. [ ] Signed APK/AAB + certificate verification + physical devices
+       — blocked: production keystore is only in GitHub Actions secrets.
+8. [ ] Play Store release preparation
