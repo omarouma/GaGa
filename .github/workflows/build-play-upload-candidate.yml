@@ -122,8 +122,8 @@ jobs:
           out=pathlib.Path("signed-play-candidate")
           out.mkdir(exist_ok=True)
           gradle=(root/"app/build.gradle.kts").read_text()
-          version=re.search(r'versionName\\s*=\\s*"([0-9.]+)"', gradle).group(1)
-          code=re.search(r'versionCode\\s*=\\s*(\\d+)', gradle).group(1)
+          version=re.search(r'versionName\s*=\s*"([0-9.]+)"', gradle).group(1)
+          code=re.search(r'versionCode\s*=\s*(\\d+)', gradle).group(1)
           apk=pathlib.Path(os.environ["RUNNER_TEMP"])/"gaga-output/GaGa-2.8.26-release.apk"
           aab=root/"app/build/outputs/bundle/release/app-release.aab"
           assert apk.is_file() and aab.is_file(), "Expected APK or AAB is missing"
@@ -144,12 +144,12 @@ jobs:
           entries=[]
           for p in sorted(out.glob("GaGa-2.8.26-release.*")):
               entries.append(f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}")
-          (out/"SHA256SUMS.txt").write_text("\\n".join(entries)+"\\n")
+          (out/"SHA256SUMS.txt").write_text("\n".join(entries)+"\n")
           (out/"signature-verification.txt").write_text(
-              f"package=gagachat.app\\nversionName={version}\\nversionCode={code}\\n"
-              f"direct_apk_sha256={direct}\\nplay_aab_upload_sha256={upload}\\n"
-              "APK uses the existing verified direct-download key. AAB uses the new Play upload key.\\n"
-              "Not uploaded to Play Console; approval and manual device testing remain required.\\n")
+              f"package=gagachat.app\nversionName={version}\nversionCode={code}\n"
+              f"direct_apk_sha256={direct}\nplay_aab_upload_sha256={upload}\n"
+              "APK uses the existing verified direct-download key. AAB uses the new Play upload key.\n"
+              "Not uploaded to Play Console; approval and manual device testing remain required.\n")
           print(f"Verified GaGa {version} ({code}): direct APK and new-key Play AAB.")
           PY
 
