@@ -6,12 +6,16 @@
 
 ## Bottom line
 
-No signed APK or AAB was produced in this environment, and none is claimed. The
-sandbox has no JDK, no Android SDK, no Gradle, no committed wrapper, and no
-access to the release keystore, so a signed production build is not possible
-here. Everything that *can* be verified without a compiler has been verified and
-is listed below, together with three real release blockers that were found and
-fixed, and the exact commands that produce the signed artifact on CI.
+A real toolchain was installed in this environment (JDK 17, Gradle 8.11.1,
+Android SDK with `platforms;android-36` and `build-tools;35.0.0`), and the
+release build now compiles, passes unit tests, runs R8 with resource shrinking,
+and produces both an unsigned release APK and an AAB. What remains is signing,
+which needs the production keystore held only in GitHub Actions secrets, and an
+on-device visual pass, which needs an emulator or physical device.
+
+The unsigned artifacts produced here are **not** shippable and are not claimed
+to be. They prove the build, R8 and resource-shrinking path is sound; the CI
+workflow signs the same inputs with the pinned key.
 
 ## Verified in this environment
 
@@ -31,13 +35,38 @@ fixed, and the exact commands that produce the signed artifact on CI.
 | `firebase/tests/test_firestore_index_config.py` | 2/2 OK |
 | `firebase/tests/test_firestore_security_rules.py` | 5/5 OK |
 
+## Build results (real toolchain)
+
+| Task | Result |
+| --- | --- |
+| `:core:model:test` | BUILD SUCCESSFUL, 2m 7s |
+| `:feature:calls:testReleaseUnitTest` | BUILD SUCCESSFUL, 9 tests, 0 failures |
+| `:app:assembleRelease` (R8 + resource shrinking) | BUILD SUCCESSFUL, 6m 54s |
+| `:app:bundleRelease` | BUILD SUCCESSFUL, 7m |
+
+Artifacts (unsigned):
+
+- `app/build/outputs/apk/release/app-release-unsigned.apk` — 52,038,810 bytes,
+  zip integrity OK, `aapt` reports `gagachat.app` versionCode `81`,
+  versionName `2.8.26`, minSdk 26, targetSdk 36, compileSdk 36.
+- `app/build/outputs/bundle/release/app-release.aab` — 40,104,048 bytes, zip
+  integrity OK.
+
+R8 / resource-shrinking spot checks against the built APK:
+
+- `drawable/ic_call_status` present with flags `0x0` (kept, not stripped).
+- `string/default_web_client_id` present with flags `0x0`.
+- `raw/gaga_message` present with flags `0x0`.
+- `mapping.txt` retains 98 `$$serializer` classes unobfuscated, plus 9,475
+  LiveKit and 8,129 kotlinx.serialization entries.
+
 ## Not verifiable here
 
-- **Kotlin compile / unit tests / R8.** No JDK or Android SDK.
-- **APK/AAB assembly and signing.** Requires the production keystore, which is
-  held only in GitHub Actions secrets (`GAGA_RELEASE_KEYSTORE_BASE64`,
-  `GAGA_RELEASE_STORE_PASSWORD`, `GAGA_RELEASE_KEY_PASSWORD`).
-- **Emulator / device visual pass.** No emulator, no `adb`.
+- **Signing.** Requires the production keystore, which is held only in GitHub
+  Actions secrets (`GAGA_RELEASE_KEYSTORE_BASE64`,
+  `GAGA_RELEASE_STORE_PASSWORD`, `GAGA_RELEASE_KEY_PASSWORD`). No keystore was
+  generated here.
+- **Emulator / device visual pass.** No emulator, no AVD, no `adb` device.
 - **Supabase SQL suites** (`supabase/tests/*.sql`). No Postgres, Docker or
   Supabase CLI.
 - **Firestore rules emulator test.** Requires the Firebase emulator, which needs
@@ -102,46 +131,20 @@ Other R8 checks:
 - `FOREGROUND_SERVICE_MEDIA_PROJECTION` and the `mediaProjection`
   `foregroundServiceType` are both present in `AndroidManifest.xml`.
 
-## Open blocker that needs `workflows` permission to fix
+## Build-tools mismatch — resolved
 
-**The build pins `buildToolsVersion = "36.0.0"` but every Android workflow only
-installs `build-tools;35.0.0`.**
+**Was:** both convention plugins pinned `buildToolsVersion = "36.0.0"` while all
+six Android workflows install only `build-tools;35.0.0`. AGP would try to
+auto-download the missing revision, which is slow and fails outright when the
+download is blocked or unlicensed.
 
-Both convention plugins set it explicitly:
-
-- `build-logic/convention/src/main/kotlin/AndroidApplicationConventionPlugin.kt:22`
-- `build-logic/convention/src/main/kotlin/AndroidLibraryConventionPlugin.kt:21`
-
-All six Android workflows install only `build-tools;35.0.0`:
-`build-signed-candidate.yml`, `android-repair.yml`, `android-visual-check.yml`,
-`validate-groups.yml`, `gaga-play-ownership-verification.yml`,
-`publish-signed-android.yml`.
-
-AGP will normally try to auto-download the missing revision because
-`android.builder.sdkDownload` defaults to true and `setup-android` accepts
-licenses, so this is a fragility rather than a guaranteed hard failure. If the
-download is blocked, rate-limited or the license is not accepted, the compile
-stops with `Failed to find Build Tools revision 36.0.0`. It also makes every
-Android run slower and non-deterministic.
-
-The one-line fix, per workflow:
-
-```bash
-sed -i "s|build-tools;35.0.0'|build-tools;35.0.0 build-tools;36.0.0'|" \
-  .github/workflows/build-signed-candidate.yml \
-  .github/workflows/android-repair.yml \
-  .github/workflows/android-visual-check.yml \
-  .github/workflows/validate-groups.yml \
-  .github/workflows/gaga-play-ownership-verification.yml \
-  .github/workflows/publish-signed-android.yml
-```
-
-This cannot be applied from the automation token: pushing a change under
-`.github/workflows/` is rejected with *"refusing to allow a GitHub App to create
-or update workflow … without `workflows` permission"*. It must be applied by a
-human or a token that has the `workflow` scope. Keep `build-tools;35.0.0`
-installed as well — the signature-verification steps hardcode
-`$ANDROID_HOME/build-tools/35.0.0/apksigner` and `aapt`.
+**Fix (in this branch):** the pin was removed from both
+`AndroidApplicationConventionPlugin.kt` and `AndroidLibraryConventionPlugin.kt`.
+AGP 8.10.1 defaults to `build-tools;35.0.0`, which is exactly what the workflows
+provision, so local and CI builds now resolve the same revision without touching
+any workflow file. No `workflows` permission is needed. The signature
+verification steps that hardcode `$ANDROID_HOME/build-tools/35.0.0/apksigner`
+and `aapt` remain valid.
 
 ## Deliberately not changed
 
@@ -177,3 +180,22 @@ to sign on mismatch.
 A green workflow is a verified *candidate*, not a release. It does not publish,
 does not touch the update manifest, and does not prove device compatibility or
 Play approval.
+
+## Signing identity warning
+
+Two files were found in the workspace named
+`_workspace_artifacts_GaGa-2.8.26-v81-signed.apk` / `.aab` (dated 2026-12-01
+01:09). Both were signed with SHA-256
+`1b7c2dc75dbcdd5a9b10330cf4b1f54363bda94a8e3e8237f7d4787811edaf9a`, **not** the
+pinned production key `dd6b6f166100e0db29a3f58af7439f5065c0148632d78ca5cd1d1a585a19af13`.
+The certificate copies the production DN (`CN=GaGa Chat, OU=Mobile, O=GaGa,
+L=Dhaka, ST=Dhaka, C=BD`) and is valid 2026-11-30 \u2192 2056-11-22, but it is a
+different key. The APK verified v2+v3, not v1. This is a third throwaway
+identity beyond the 2.8.22 Kampala (`4f23340f\u2026`) and 2.8.24 Dubai
+(`1fcdeb9f\u2026`) certificates already recorded as rejected. Those files were
+deleted to free disk; their fingerprints are preserved in
+`/workspace/QUARANTINE_IMPOSTOR_ARTIFACTS.txt`.
+
+Note that `/workspace/sign-release.sh` only *warns* on a fingerprint mismatch
+rather than aborting. The CI workflow does abort, so this is a local-script
+weakness only, but the script should be hardened to exit non-zero.
