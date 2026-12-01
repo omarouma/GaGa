@@ -141,7 +141,7 @@ private val bottomBarRoutes: Set<String> = TopLevelDestination.entries
 
 /** The keyboard must never compete for height with five main navigation tabs. */
 internal fun shouldShowBottomTabs(route: String?, keyboardVisible: Boolean): Boolean =
-    (route in bottomBarRoutes || route == PeopleRoutes.REQUESTS) && !keyboardVisible
+    route in bottomBarRoutes && !keyboardVisible
 
 /**
  * Main graph (PDF §2.1). Hosts the five top-level destinations behind a bottom
