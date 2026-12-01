@@ -18,9 +18,13 @@ Tracked against PR #190 (draft) on `design/gaga-premium-final-ui-2026-12-01`.
        Groups has no unit tests. Instrumented integration tests need a device.
 5. [ ] Wallet production architecture and verified providers
 6. [~] Security testing and release-readiness checks
-       — static gates all pass; manifest, credentials, logging, network and
-       backup policy audited (docs/SECURITY_AUDIT_2.8.26.md). Outstanding:
-       device/instrumented security testing and a dependency CVE sweep.
+       — static gates all pass (7/7); manifest, credentials, logging, network
+       and backup policy audited (docs/SECURITY_AUDIT_2.8.26.md).
+       Dependency CVE sweep done: 1 advisory found (Guava CVE-2026-102554),
+       fixed by pinning 33.7.2-android; re-resolved to 0 matches and the full
+       release build re-verified. `ci/sign-release.sh` hardened to abort on a
+       fingerprint mismatch and to re-verify the signed artifact.
+       Outstanding: device/instrumented security testing.
 7. [ ] Signed APK/AAB + certificate verification + physical devices
        — blocked: production keystore is only in GitHub Actions secrets.
 8. [ ] Play Store release preparation
