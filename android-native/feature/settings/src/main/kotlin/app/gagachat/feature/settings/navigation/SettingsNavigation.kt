@@ -97,7 +97,6 @@ fun NavGraphBuilder.settingsScreen(
     onOpenPeople: () -> Unit,
     onOpenCalls: () -> Unit,
     onOpenRequests: () -> Unit,
-    onOpenToday: () -> Unit,
 ) {
     composable(SettingsRoutes.SETTINGS) {
         SettingsRoute(
@@ -123,7 +122,9 @@ fun NavGraphBuilder.settingsScreen(
                 is NotificationTarget.Chat -> onOpenChat(target.id)
                 NotificationTarget.People -> onOpenPeople()
                 NotificationTarget.Requests -> onOpenRequests()
-                NotificationTarget.Today -> onOpenToday()
+                // Today was retired from the initial release; keep legacy task
+                // notifications harmless rather than navigating to a removed module.
+                NotificationTarget.Today -> Unit
                 NotificationTarget.Calls -> onOpenCalls()
                 null -> Unit
             }
