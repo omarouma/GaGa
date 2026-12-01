@@ -19,7 +19,13 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
 
             extensions.configure<ApplicationExtension> {
                 compileSdk = 36
-                buildToolsVersion = "36.0.0"
+                // Do not pin buildToolsVersion. AGP 8.10.1 defaults to build-tools
+                // 35.0.0, which is the revision every Android workflow installs
+                // (build-signed-candidate, android-repair, android-visual-check,
+                // validate-groups, gaga-play-ownership-verification,
+                // publish-signed-android). Pinning 36.0.0 here forced AGP to
+                // auto-download a revision CI never provisions, which fails the
+                // build outright when that download is blocked or unlicensed.
                 defaultConfig {
                     minSdk = 26
                     targetSdk = 36

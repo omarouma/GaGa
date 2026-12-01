@@ -18,7 +18,9 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
 
             extensions.configure<LibraryExtension> {
                 compileSdk = 36
-                buildToolsVersion = "36.0.0"
+                // See AndroidApplicationConventionPlugin: leave buildToolsVersion
+                // at the AGP 8.10.1 default (35.0.0) so the build matches the
+                // build-tools revision the CI workflows actually install.
                 defaultConfig {
                     minSdk = 26
                     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
