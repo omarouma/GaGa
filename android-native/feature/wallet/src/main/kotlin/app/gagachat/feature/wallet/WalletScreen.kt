@@ -39,7 +39,6 @@ import app.gagachat.core.ui.state.ScreenState
 import app.gagachat.core.ui.theme.GagaDimens
 import app.gagachat.core.ui.theme.GagaGreen
 import app.gagachat.core.ui.theme.GagaGreenDeep
-import app.gagachat.core.ui.theme.GagaGreenContainer
 import java.text.DateFormat
 import java.util.Calendar
 import java.util.Date
@@ -429,19 +428,30 @@ private fun QuickAction(
 ) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(18.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .clickable(onClick = onClick)
-            .padding(vertical = GagaDimens.space8),
+            .padding(horizontal = GagaDimens.space4, vertical = GagaDimens.space12),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(GagaDimens.space6),
+        verticalArrangement = Arrangement.spacedBy(GagaDimens.space8),
     ) {
         Box(
-            Modifier.size(48.dp).clip(CircleShape).background(GagaGreenContainer),
+            Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, label, tint = GagaGreen, modifier = Modifier.size(22.dp))
+            Icon(
+                icon,
+                label,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.size(21.dp),
+            )
         }
-        Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(
+            label,
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
