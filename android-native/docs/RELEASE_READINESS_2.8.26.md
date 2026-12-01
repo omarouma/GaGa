@@ -43,6 +43,12 @@ workflow signs the same inputs with the pinned key.
 | `:feature:calls:testReleaseUnitTest` | BUILD SUCCESSFUL, 9 tests, 0 failures |
 | `:app:assembleRelease` (R8 + resource shrinking) | BUILD SUCCESSFUL, 6m 54s |
 | `:app:bundleRelease` | BUILD SUCCESSFUL, 7m |
+| `testReleaseUnitTest` (all modules) | BUILD SUCCESSFUL, 267 tests, 0 failures, 0 errors, 0 skipped across 11 modules |
+
+Modules with release unit tests: `app`, `core:data`, `core:network`, `core:ui`,
+`feature:auth`, `feature:calls`, `feature:chat`, `feature:home`,
+`feature:profile`, `feature:qr`, `feature:wallet`. `feature:groups` and the
+`sync` modules report `NO-SOURCE` (no unit tests defined).
 
 Artifacts (unsigned):
 
