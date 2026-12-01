@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
+import app.gagachat.feature.calls.R
 import io.livekit.android.room.track.screencapture.ScreenCaptureParams
 
 /**
@@ -61,11 +62,12 @@ object ScreenShareController {
     }
 
     private fun buildNotification(context: Context): Notification {
-        val smallIcon = context.resources.getIdentifier(
-            "ic_call_status",
-            "drawable",
-            context.packageName,
-        ).takeIf { it != 0 } ?: android.R.drawable.ic_menu_share
+        // Reference the drawable directly rather than by name. The resource lives
+        // in this module, so a static R reference lets resource shrinking see it;
+        // a getIdentifier("ic_call_status", ...) lookup is invisible to the
+        // shrinker and would silently degrade to the generic system icon in
+        // release builds.
+        val smallIcon = R.drawable.ic_call_status
         return NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(smallIcon)
             .setContentTitle("Sharing your screen")
