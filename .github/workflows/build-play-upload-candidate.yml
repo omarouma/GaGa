@@ -123,7 +123,7 @@ jobs:
           out.mkdir(exist_ok=True)
           gradle=(root/"app/build.gradle.kts").read_text()
           version=re.search(r'versionName\s*=\s*"([0-9.]+)"', gradle).group(1)
-          code=re.search(r'versionCode\s*=\s*(\\d+)', gradle).group(1)
+          code=re.search(r'versionCode\s*=\s*(\d+)', gradle).group(1)
           apk=pathlib.Path(os.environ["RUNNER_TEMP"])/"gaga-output/GaGa-2.8.26-release.apk"
           aab=root/"app/build/outputs/bundle/release/app-release.aab"
           assert apk.is_file() and aab.is_file(), "Expected APK or AAB is missing"
