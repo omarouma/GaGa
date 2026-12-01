@@ -44,6 +44,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -59,11 +60,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.gagachat.core.model.Message
+import app.gagachat.core.model.UserStatus
 import app.gagachat.feature.chat.presentation.components.MediaViewerOverlay
 import app.gagachat.feature.chat.presentation.components.rememberSignedMediaUrl
 import app.gagachat.core.ui.component.GagaConversationSettings
@@ -127,55 +130,88 @@ fun ChatInfoRoute(
                 .padding(padding)
                 .verticalScroll(rememberScrollState()),
         ) {
-            // Identity header.
-            Column(
+            // Identity header — premium theme-aware card. Every value here is
+            // sourced from the live conversation (title, bio, presence, message
+            // count); nothing is inferred or fabricated. The avatar keeps its
+            // existing profile tap target.
+            Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = GagaDimens.space16),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                    .padding(horizontal = GagaDimens.space16, vertical = GagaDimens.space12),
+                shape = MaterialTheme.shapes.extraLarge,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
             ) {
-                GagaAvatar(
-                    imageUrl = state.avatarUrl,
-                    name = state.title,
-                    size = GagaDimens.avatarLarge,
-                    status = state.status,
-                    showStatus = !state.isGroup,
-                    modifier = Modifier.clickable {
-                        if (state.otherUserId.isNotBlank()) onOpenProfile(state.otherUserId)
-                    },
-                )
-                Spacer(Modifier.height(GagaDimens.space12))
-                Text(
-                    text = state.title,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                val bio = state.bio
-                if (!bio.isNullOrBlank()) {
-                    Spacer(Modifier.height(GagaDimens.space4))
-                    Text(
-                        text = bio,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Column(
+                    modifier = Modifier.padding(GagaDimens.space20),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    GagaAvatar(
+                        imageUrl = state.avatarUrl,
+                        name = state.title,
+                        size = 88.dp,
+                        status = state.status,
+                        showStatus = !state.isGroup,
+                        modifier = Modifier.clickable {
+                            if (state.otherUserId.isNotBlank()) onOpenProfile(state.otherUserId)
+                        },
                     )
+                    Spacer(Modifier.height(GagaDimens.space12))
+                    Text(
+                        text = state.title,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.Center,
+                    )
+                    val bio = state.bio
+                    if (!bio.isNullOrBlank()) {
+                        Spacer(Modifier.height(GagaDimens.space4))
+                        Text(
+                            text = bio,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                    Spacer(Modifier.height(GagaDimens.space12))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(GagaDimens.space8),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        InfoChip(if (state.isGroup) "Group chat" else statusLabel(state.status))
+                        if (state.messageCount > 0) {
+                            InfoChip(
+                                if (state.messageCount == 1) "1 message"
+                                else "${state.messageCount} messages",
+                            )
+                        }
+                    }
                 }
             }
 
-            // Quick actions.
-            Row(
+            // Quick actions — same card language as the identity header so the
+            // two surfaces read as one group rather than floating on the page.
+            Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = GagaDimens.space16),
-                horizontalArrangement = Arrangement.SpaceEvenly,
+                    .padding(horizontal = GagaDimens.space16, vertical = GagaDimens.space4),
+                shape = MaterialTheme.shapes.extraLarge,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
             ) {
-                if (state.isGroup) {
-                    InfoAction(Icons.Outlined.Groups, "Group members") { onOpenGroupInfo(state.conversationId) }
-                } else if (state.otherUserId.isNotBlank()) {
-                    InfoAction(Icons.Filled.Call, "Voice") { onStartCall(state.conversationId, false) }
-                    InfoAction(Icons.Filled.Videocam, "Video") { onStartCall(state.conversationId, true) }
-                    InfoAction(Icons.Outlined.Person, "Profile") { onOpenProfile(state.otherUserId) }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = GagaDimens.space8),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                ) {
+                    if (state.isGroup) {
+                        InfoAction(Icons.Outlined.Groups, "Group members") { onOpenGroupInfo(state.conversationId) }
+                    } else if (state.otherUserId.isNotBlank()) {
+                        InfoAction(Icons.Filled.Call, "Voice") { onStartCall(state.conversationId, false) }
+                        InfoAction(Icons.Filled.Videocam, "Video") { onStartCall(state.conversationId, true) }
+                        InfoAction(Icons.Outlined.Person, "Profile") { onOpenProfile(state.otherUserId) }
+                    }
+                    InfoAction(Icons.AutoMirrored.Outlined.Chat, "Open chat") { onNavigateBack() }
                 }
-                InfoAction(Icons.AutoMirrored.Outlined.Chat, "Open chat") { onNavigateBack() }
             }
 
             Spacer(Modifier.height(GagaDimens.space16))
@@ -529,6 +565,32 @@ private fun StatChip(
         Spacer(Modifier.width(GagaDimens.space4))
         Text(text = label, style = MaterialTheme.typography.bodySmall)
     }
+}
+
+@Composable
+private fun InfoChip(text: String) {
+    Surface(
+        shape = MaterialTheme.shapes.small,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+    ) {
+        Text(
+            text = text,
+            modifier = Modifier.padding(
+                horizontal = GagaDimens.space12,
+                vertical = GagaDimens.space8,
+            ),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            maxLines = 1,
+        )
+    }
+}
+
+private fun statusLabel(status: UserStatus): String = when (status) {
+    UserStatus.ONLINE -> "Online"
+    UserStatus.AWAY -> "Away"
+    UserStatus.BUSY -> "Busy"
+    UserStatus.OFFLINE -> "Offline"
 }
 
 @Composable

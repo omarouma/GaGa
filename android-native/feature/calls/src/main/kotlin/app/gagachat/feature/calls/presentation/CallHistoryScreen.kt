@@ -29,6 +29,8 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.Box
@@ -146,6 +148,41 @@ fun CallHistoryRoute(
                 .fillMaxSize()
                 .padding(padding),
         ) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = GagaDimens.space16, vertical = GagaDimens.space8),
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+            ) {
+                Row(
+                    modifier = Modifier.padding(
+                        horizontal = GagaDimens.space16,
+                        vertical = GagaDimens.space12,
+                    ),
+                    horizontalArrangement = Arrangement.spacedBy(GagaDimens.space8),
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Total calls", style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(allCalls.size.toString(), style = MaterialTheme.typography.titleLarge,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text("Missed", style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(missedCount.toString(), style = MaterialTheme.typography.titleLarge,
+                            color = if (missedCount > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text("Scheduled", style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(upcoming.size.toString(), style = MaterialTheme.typography.titleLarge,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                    }
+                }
+            }
             GagaSearchBar(
                 query = query,
                 onQueryChange = { query = it },

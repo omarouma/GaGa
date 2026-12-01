@@ -12,8 +12,10 @@ import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.outlined.People
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.size
@@ -76,17 +78,11 @@ import app.gagachat.feature.settings.navigation.SettingsRoutes
 import app.gagachat.feature.settings.navigation.settingsScreen
 import app.gagachat.feature.wallet.WalletRoutes
 import app.gagachat.feature.wallet.walletGraph
-import app.gagachat.feature.dailylife.DailyRoutes
-import app.gagachat.feature.dailylife.dailyLifeGraph
-import androidx.compose.material.icons.filled.Dashboard
-import androidx.compose.material.icons.outlined.Dashboard
 import app.gagachat.push.PendingDeepLink
 
 /**
- * The five top-level tabs, in the product order:
- * Chats / People / Calls / Today / Me. [route] is the concrete navigation target;
- * [routePattern] is the registered pattern used to detect selection (the Profile
- * route carries an optional argument so its pattern differs from its target).
+ * The five primary product destinations. People discovery and the account
+ * profile remain available from contextual actions and the settings hub.
  */
 private enum class TopLevelDestination(
     val route: String,
@@ -102,10 +98,34 @@ private enum class TopLevelDestination(
         Icons.AutoMirrored.Filled.Chat,
         Icons.AutoMirrored.Outlined.Chat,
     ),
-    PEOPLE(PeopleRoutes.PEOPLE, PeopleRoutes.PEOPLE, { it.navPeople }, Icons.Filled.People, Icons.Outlined.People),
-    CALLS(CallRoutes.CALL_HISTORY, CallRoutes.CALL_HISTORY, { it.navCalls }, Icons.Filled.Call, Icons.Outlined.Call),
-    DAILY(DailyRoutes.HOME, DailyRoutes.HOME, { it.navToday }, Icons.Filled.Dashboard, Icons.Outlined.Dashboard),
-    PROFILE(ProfileRoutes.profile(), ProfileRoutes.PROFILE, { it.navMe }, Icons.Filled.Person, Icons.Outlined.Person),
+    GROUPS(
+        GroupsRoutes.GROUPS,
+        GroupsRoutes.GROUPS,
+        { it.navGroups },
+        Icons.Filled.People,
+        Icons.Outlined.People,
+    ),
+    CALLS(
+        CallRoutes.CALL_HISTORY,
+        CallRoutes.CALL_HISTORY,
+        { it.navCalls },
+        Icons.Filled.Call,
+        Icons.Outlined.Call,
+    ),
+    WALLET(
+        WalletRoutes.WALLET,
+        WalletRoutes.WALLET,
+        { it.navWallet },
+        Icons.Filled.AccountBalanceWallet,
+        Icons.Outlined.AccountBalanceWallet,
+    ),
+    SECURITY(
+        SettingsRoutes.SECURITY_HUB,
+        SettingsRoutes.SECURITY_HUB,
+        { it.navSecurity },
+        Icons.Filled.Security,
+        Icons.Outlined.Security,
+    ),
 }
 
 /** Five tabs stay available on small screens; larger text collapses only unselected labels. */
@@ -118,9 +138,8 @@ private val bottomBarRoutes: Set<String> = TopLevelDestination.entries
     .toSet()
 
 /** The keyboard must never compete for height with five main navigation tabs. */
-internal fun shouldShowBottomTabs(route: String?, keyboardVisible: Boolean, profileUserId: String? = null): Boolean =
-    (route in bottomBarRoutes || route == PeopleRoutes.REQUESTS) && !keyboardVisible &&
-        !(route == ProfileRoutes.PROFILE && !profileUserId.isNullOrBlank())
+internal fun shouldShowBottomTabs(route: String?, keyboardVisible: Boolean): Boolean =
+    route in bottomBarRoutes && !keyboardVisible
 
 /**
  * Main graph (PDF §2.1). Hosts the five top-level destinations behind a bottom
@@ -133,13 +152,9 @@ fun MainNavHost(pendingDeepLink: String?) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val keyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-    val showBottomBar = shouldShowBottomTabs(
-        currentRoute, keyboardVisible,
-        backStackEntry?.arguments?.getString(ProfileRoutes.ARG_USER_ID),
-    )
+    val showBottomBar = shouldShowBottomTabs(currentRoute, keyboardVisible)
     val viewModel: MainNavViewModel = hiltViewModel()
     val totalUnread by viewModel.totalUnread.collectAsStateWithLifecycle()
-    val pendingRequests by viewModel.pendingRequests.collectAsStateWithLifecycle()
     val missedCalls by viewModel.missedCalls.collectAsStateWithLifecycle()
 
     LaunchedEffect(pendingDeepLink) {
@@ -156,7 +171,6 @@ fun MainNavHost(pendingDeepLink: String?) {
                     navController = navController,
                     currentRoute = currentRoute,
                     chatBadgeCount = totalUnread,
-                    peopleBadgeCount = pendingRequests,
                     callsBadgeCount = missedCalls,
                 )
             }
@@ -186,7 +200,6 @@ fun MainNavHost(pendingDeepLink: String?) {
             )
             chatScreen(
                 navController = navController,
-                onDailyAction = { kind, text, chat, message -> navController.navigate(DailyRoutes.edit(kind, text = text, chat = chat, message = message)) },
                 onStartCall = { conversationId, isVideo ->
                     navController.navigate(CallRoutes.activeCall(conversationId, isVideo))
                 },
@@ -281,10 +294,8 @@ fun MainNavHost(pendingDeepLink: String?) {
                 onOpenPeople = { navController.navigate(PeopleRoutes.PEOPLE) },
                 onOpenCalls = { navController.navigate(CallRoutes.CALL_HISTORY) },
                 onOpenRequests = { navController.navigate(PeopleRoutes.REQUESTS) },
-                onOpenToday = { navController.navigate(DailyRoutes.HOME) },
             )
             walletGraph(navController = navController)
-            dailyLifeGraph(navController, onSaved = { navController.navigate(SettingsRoutes.SAVED_MESSAGES) }, onChat = { navController.navigate(ChatRoutes.chat(it)) })
         }
     }
 }
@@ -301,7 +312,6 @@ private fun GagaBottomBar(
     navController: NavHostController,
     currentRoute: String?,
     chatBadgeCount: Int,
-    peopleBadgeCount: Int,
     callsBadgeCount: Int,
 ) {
     BoxWithConstraints {
@@ -327,8 +337,7 @@ private fun GagaBottomBar(
                 .height(barHeight).selectableGroup(),
         ) {
             TopLevelDestination.entries.forEach { destination ->
-                val selected = currentRoute == destination.routePattern ||
-                    (currentRoute == PeopleRoutes.REQUESTS && destination == TopLevelDestination.PEOPLE)
+                val selected = currentRoute == destination.routePattern
                 val label = destination.label(LocalGagaStrings.current)
                 NavigationBarItem(
                     selected = selected,
@@ -349,9 +358,8 @@ private fun GagaBottomBar(
                     icon = {
                         val badgeCount = when (destination) {
                             TopLevelDestination.CHAT -> chatBadgeCount
-                            TopLevelDestination.PEOPLE -> peopleBadgeCount
                             TopLevelDestination.CALLS -> callsBadgeCount
-                            TopLevelDestination.PROFILE, TopLevelDestination.DAILY -> 0
+                            else -> 0
                         }
                         val icon = if (selected) destination.selectedIcon else destination.unselectedIcon
                         if (badgeCount > 0) {

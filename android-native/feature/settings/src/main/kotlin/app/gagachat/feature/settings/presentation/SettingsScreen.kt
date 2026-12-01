@@ -102,9 +102,6 @@ private fun settingsEntries(s: GagaStrings): List<SettingsEntry> = listOf(
     SettingsEntry(s.sectionChatsNotifications, s.callsTitle, s.callsSubtitle, Icons.Filled.Call, SettingsRoutes.CALLS),
     SettingsEntry(s.sectionChatsNotifications, s.searchDiscoveryTitle, s.searchDiscoverySubtitle, Icons.Outlined.Search, SettingsRoutes.SEARCH),
 
-    SettingsEntry(s.sectionTodayDailyLife, s.routinesTitle, s.routinesSubtitle, Icons.Outlined.Today, SettingsRoutes.ROUTINES),
-    SettingsEntry(s.sectionTodayDailyLife, s.aiAssistantTitle, s.aiAssistantSubtitle, Icons.Outlined.SmartToy, SettingsRoutes.AI),
-    SettingsEntry(s.sectionTodayDailyLife, s.dashboardTitle, s.dashboardSubtitle, Icons.Outlined.Dashboard, SettingsRoutes.DASHBOARD),
 
     SettingsEntry(s.sectionPeople, s.peopleContactsTitle, s.peopleContactsSubtitle, Icons.Outlined.People, SettingsRoutes.PEOPLE_CONTACTS),
 

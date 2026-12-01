@@ -37,6 +37,7 @@ import app.gagachat.feature.settings.presentation.SafeLocationSettingsScreen
 import app.gagachat.feature.settings.presentation.SavedMessagesScreen
 import app.gagachat.feature.settings.presentation.SearchDiscoverySettingsScreen
 import app.gagachat.feature.settings.presentation.SecuritySettingsScreen
+import app.gagachat.feature.settings.presentation.SecurityPrivacyHubScreen
 import app.gagachat.feature.settings.presentation.SettingsRoute
 import app.gagachat.feature.settings.presentation.StorageSettingsScreen
 import app.gagachat.feature.settings.presentation.WidgetsShortcutsSettingsScreen
@@ -57,6 +58,7 @@ object SettingsRoutes {
     const val APP_UPDATE = "settings/app-update"
     const val PERMISSIONS = "settings/permissions"
     const val SECURITY = "settings/security"
+    const val SECURITY_HUB = "settings/security-privacy"
     const val ACCESSIBILITY = "settings/accessibility"
     const val LANGUAGE = "settings/language"
     const val DELETE_ACCOUNT = "settings/delete-account"
@@ -166,6 +168,17 @@ fun NavGraphBuilder.settingsScreen(
     }
     composable(SettingsRoutes.PERMISSIONS) {
         AppPermissionsScreen(onBack = { navController.popBackStack() })
+    }
+    composable(SettingsRoutes.SECURITY_HUB) {
+        SecurityPrivacyHubScreen(
+            onBack = { navController.popBackStack() },
+            onOpenSecurity = { navController.navigate(SettingsRoutes.SECURITY) },
+            onOpenPrivacy = { navController.navigate(SettingsRoutes.PRIVACY) },
+            onOpenBlocked = { navController.navigate(SettingsRoutes.BLOCKED) },
+            onOpenTrust = { navController.navigate(SettingsRoutes.TRUST) },
+            onOpenDevices = { navController.navigate(SettingsRoutes.DEVICES) },
+            onOpenSettings = { navController.navigate(SettingsRoutes.SETTINGS) },
+        )
     }
     composable(SettingsRoutes.SECURITY) {
         SecuritySettingsScreen(

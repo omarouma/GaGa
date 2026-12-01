@@ -64,4 +64,3 @@ include(":sync:workers")
 // include(":benchmark")
 // include(":baselineprofile")
 
-include(":feature:dailylife")

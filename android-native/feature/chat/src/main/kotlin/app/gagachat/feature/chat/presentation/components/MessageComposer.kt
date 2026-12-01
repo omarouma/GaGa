@@ -218,7 +218,7 @@ fun MessageComposer(
                         textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
                         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                         modifier = Modifier.weight(1f).heightIn(min = 44.dp)
-                            .clip(RoundedCornerShape(20.dp))
+                            .clip(MaterialTheme.shapes.large)
                             .background(MaterialTheme.colorScheme.surfaceVariant)
                             .testTag("chat-message-input"),
                         maxLines = 6,
@@ -471,7 +471,7 @@ private fun AttachOption(
             Box(
                 modifier = Modifier
                     .size(52.dp)
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(MaterialTheme.shapes.medium)
                     .background(tileColor),
                 contentAlignment = Alignment.Center,
             ) {
