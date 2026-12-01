@@ -433,7 +433,7 @@ private fun GroupHeader(group: Group) {
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(
-            modifier = Modifier.padding(GagaDimens.space20),
+            modifier = Modifier.padding(GagaDimens.space16),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             GagaAvatar(imageUrl = group.avatar, name = group.name, size = 88.dp)
