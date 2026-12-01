@@ -205,7 +205,7 @@ private fun ChatPlanSuggestion(
 ) {
     Surface(
         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.medium,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
     ) {
         Column(Modifier.padding(start = 12.dp, top = 8.dp, end = 4.dp, bottom = 4.dp)) {
@@ -1154,7 +1154,7 @@ private fun ChatBackgroundPicker(
                     .verticalScroll(rememberScrollState()),
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                    modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small)
                         .clickable(onClick = onUseGlobal)
                         .padding(vertical = GagaDimens.space12, horizontal = GagaDimens.space4),
                     verticalAlignment = Alignment.CenterVertically,
@@ -1178,7 +1178,7 @@ private fun ChatBackgroundPicker(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(MaterialTheme.shapes.small)
                             .clickable { onSelect(option) }
                             .padding(vertical = GagaDimens.space8, horizontal = GagaDimens.space4),
                         verticalAlignment = Alignment.CenterVertically,

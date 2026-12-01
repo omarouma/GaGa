@@ -154,7 +154,7 @@ private fun AdvantageCard(advantage: Advantage) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(MaterialTheme.shapes.medium)
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
             .padding(GagaDimens.space16),
         verticalAlignment = Alignment.CenterVertically,
@@ -163,7 +163,7 @@ private fun AdvantageCard(advantage: Advantage) {
         Box(
             modifier = Modifier
                 .size(48.dp)
-                .clip(RoundedCornerShape(14.dp))
+                .clip(MaterialTheme.shapes.small)
                 .background(advantage.tint.copy(alpha = 0.14f)),
             contentAlignment = Alignment.Center,
         ) {
