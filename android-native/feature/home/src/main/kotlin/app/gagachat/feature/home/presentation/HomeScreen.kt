@@ -229,6 +229,20 @@ fun HomeRoute(
                 .fillMaxSize()
                 .padding(padding),
         ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = GagaDimens.space16, vertical = GagaDimens.space8),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            ) {
+                Text("Messages", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "${activeConversations.size} conversations",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             GagaSearchBar(
                 query = state.query,
                 onQueryChange = viewModel::onQueryChange,
