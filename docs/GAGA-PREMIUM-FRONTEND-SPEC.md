@@ -132,10 +132,11 @@ Navigation requirements:
 - Dedicated Security & Privacy hub linked to existing security, privacy, blocked-account, trust and device screens.
 - Today removed from the primary navigation and Today-only entries removed from the initial settings entry list.
 - Chats: clearer inbox content heading with a live conversation count; existing filters, search, unread badges and conversation actions retained.
-- Chat Info: premium theme-aware identity card (avatar, name, bio, presence or group label, live message count) replacing the bare header; profile tap target, quick actions, settings and shared-media galleries retained.
+- Chat Info: premium theme-aware identity card (avatar, name, bio, presence or group label, live message count) and a matching quick-action card replacing the bare header; profile tap target, actions, settings and shared-media galleries retained.
 - Groups: premium overview surface with live group count and aggregate membership count; existing group list, group detail navigation and create action retained.
 - Calls: compact live summary for total, missed and scheduled calls; existing search, filters, scheduling, history, detail, delete and call actions retained.
-- Incoming call: focused identity panel with an explicit voice/video call-type pill and an encryption assurance shown only when the call layer actually reports it; accept/decline controls and permission flow retained.
+- Incoming call: focused identity panel with an explicit voice/video call-type pill and an encryption assurance shown only when the call layer actually reports it; decline stays a circular control while accept is a wide labelled pill; permission flow retained.
+- Active call: hang-up is a wide labelled pill so the destructive primary action reads distinctly from the equal-weight mute/speaker/camera/share toggles; all existing controls, sheets, reactions and PiP behaviour retained.
 - Wallet: quick actions now use adaptive Material 3 surface and primary-container colors for consistent Light/Dark rendering; existing wallet balance, ledger, receipt, receive and external-wallet availability states retained.
 - Navigation regression tests and this specification.
 

@@ -187,21 +187,30 @@ fun ChatInfoRoute(
                 }
             }
 
-            // Quick actions.
-            Row(
+            // Quick actions — same card language as the identity header so the
+            // two surfaces read as one group rather than floating on the page.
+            Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = GagaDimens.space16),
-                horizontalArrangement = Arrangement.SpaceEvenly,
+                    .padding(horizontal = GagaDimens.space16, vertical = GagaDimens.space4),
+                shape = MaterialTheme.shapes.extraLarge,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
             ) {
-                if (state.isGroup) {
-                    InfoAction(Icons.Outlined.Groups, "Group members") { onOpenGroupInfo(state.conversationId) }
-                } else if (state.otherUserId.isNotBlank()) {
-                    InfoAction(Icons.Filled.Call, "Voice") { onStartCall(state.conversationId, false) }
-                    InfoAction(Icons.Filled.Videocam, "Video") { onStartCall(state.conversationId, true) }
-                    InfoAction(Icons.Outlined.Person, "Profile") { onOpenProfile(state.otherUserId) }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = GagaDimens.space8),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                ) {
+                    if (state.isGroup) {
+                        InfoAction(Icons.Outlined.Groups, "Group members") { onOpenGroupInfo(state.conversationId) }
+                    } else if (state.otherUserId.isNotBlank()) {
+                        InfoAction(Icons.Filled.Call, "Voice") { onStartCall(state.conversationId, false) }
+                        InfoAction(Icons.Filled.Videocam, "Video") { onStartCall(state.conversationId, true) }
+                        InfoAction(Icons.Outlined.Person, "Profile") { onOpenProfile(state.otherUserId) }
+                    }
+                    InfoAction(Icons.AutoMirrored.Outlined.Chat, "Open chat") { onNavigateBack() }
                 }
-                InfoAction(Icons.AutoMirrored.Outlined.Chat, "Open chat") { onNavigateBack() }
             }
 
             Spacer(Modifier.height(GagaDimens.space16))
