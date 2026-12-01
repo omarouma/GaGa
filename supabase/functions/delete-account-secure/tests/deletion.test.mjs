@@ -24,9 +24,9 @@ test('owned bytes are removed before account finalization',async()=>{
   if(String(url).endsWith('/auth/v1/user')) return Response.json({id:'uid'});
   if(String(url).includes('gaga_deletion_media')) return Response.json(lists++===0?[{bucket_id:'media',name:'uid/photo.jpg'}]:[]);
   if(String(url).includes('/storage/v1/object/')) {assert.equal(init.method,'DELETE');assert.deepEqual(JSON.parse(init.body),{prefixes:['uid/photo.jpg']});return Response.json([]);}
-  if(String(url).includes('delete_own_account')) return new Response(null,{status:204});
+  if(String(url).includes('delete_own_account') || String(url).includes('gaga_deletion_tombstone_record') || String(url).includes('gaga_deletion_tombstone_clear')) return new Response(null,{status:204});
   throw new Error('Unexpected route');
  };
  assert.equal((await handler(request(true))).status,204);
- assert.equal(calls.length,5);assert.ok(calls[2].includes('/storage/'));assert.ok(calls[4].includes('delete_own_account'));
+ assert.equal(calls.length,6);assert.ok(calls[2].includes('/storage/'));assert.ok(calls[4].includes('delete_own_account'));assert.ok(calls[5].includes('gaga_deletion_tombstone_record'));
 });
