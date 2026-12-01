@@ -13,8 +13,9 @@ Tracked against PR #190 (draft) on `design/gaga-premium-final-ui-2026-12-01`.
 3. [x] Fix compile/runtime failures before more UI work
        — fixed missing `TextAlign` import that broke `:feature:chat` release
        compilation.
-4. [ ] Chat, group and calling integration tests
-       — calls unit tests pass; chat/group integration suites not yet run.
+4. [~] Chat, group and calling integration tests
+       — calls 9, chat 66 unit tests pass; full suite 267/267 across 11 modules.
+       Groups has no unit tests. Instrumented integration tests need a device.
 5. [ ] Wallet production architecture and verified providers
 6. [ ] Security testing and release-readiness checks
 7. [ ] Signed APK/AAB + certificate verification + physical devices
