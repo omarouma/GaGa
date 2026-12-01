@@ -456,14 +456,28 @@ private fun GroupHeader(group: Group) {
                 horizontalArrangement = Arrangement.spacedBy(GagaDimens.space8),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                androidx.compose.material3.AssistChip(
-                    onClick = {},
-                    label = { Text("${group.circleType.label} circle") },
-                )
-                androidx.compose.material3.AssistChip(
-                    onClick = {},
-                    label = { Text("${group.memberCount} members") },
-                )
+                androidx.compose.material3.Surface(
+                    shape = MaterialTheme.shapes.small,
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                ) {
+                    Text(
+                        "${group.circleType.label} circle",
+                        modifier = Modifier.padding(horizontal = GagaDimens.space12, vertical = GagaDimens.space8),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    )
+                }
+                androidx.compose.material3.Surface(
+                    shape = MaterialTheme.shapes.small,
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                ) {
+                    Text(
+                        "${group.memberCount} members",
+                        modifier = Modifier.padding(horizontal = GagaDimens.space12, vertical = GagaDimens.space8),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    )
+                }
             }
             if (group.circleType.tools.isNotEmpty()) {
                 Spacer(Modifier.height(GagaDimens.space8))
