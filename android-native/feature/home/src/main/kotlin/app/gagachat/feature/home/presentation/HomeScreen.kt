@@ -13,15 +13,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
-import androidx.compose.material.icons.filled.ChatBubbleOutline
-import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.QrCodeScanner
-import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.QrCode
+import androidx.compose.material.icons.outlined.QrCodeScanner
+import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.QrCode
 import androidx.compose.material.icons.filled.DoneAll
-import androidx.compose.material.icons.filled.Archive
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.outlined.Archive
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -98,9 +98,6 @@ fun HomeRoute(
     onOpenQrScan: () -> Unit,
     onOpenMyQr: () -> Unit,
     onOpenNotifications: () -> Unit = {},
-    onOpenToday: () -> Unit = {},
-    onCreateTask: () -> Unit = {},
-    onOpenCircles: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -115,12 +112,6 @@ fun HomeRoute(
 
     val activeConversations = remember(state.conversations) {
         state.conversations.filterNot { it.isArchived }
-    }
-    // Display the signature action panel only on the unfiltered inbox.
-    // It scrolls away with the list, preserving space for fast messaging.
-    val showMomentum = state.query.isBlank() && currentFilter == ChatInboxFilter.ALL.name
-    val circleCount = activeConversations.count {
-        it.type != app.gagachat.core.model.ConversationType.DIRECT
     }
     val visibleConversations = remember(state.conversations, currentFilter) {
         filterInboxConversations(
@@ -190,12 +181,12 @@ fun HomeRoute(
                     )
                     DropdownMenuItem(
                         text = { Text("New group") },
-                        leadingIcon = { Icon(Icons.Filled.Groups, contentDescription = null) },
+                        leadingIcon = { Icon(Icons.Outlined.Groups, contentDescription = null) },
                         onClick = { createMenuExpanded = false; onOpenNewGroup() },
                     )
                     DropdownMenuItem(
                         text = { Text("My QR code") },
-                        leadingIcon = { Icon(Icons.Filled.QrCode, contentDescription = null) },
+                        leadingIcon = { Icon(Icons.Outlined.QrCode, contentDescription = null) },
                         onClick = { createMenuExpanded = false; onOpenMyQr() },
                     )
                     HorizontalDivider()
@@ -207,18 +198,18 @@ fun HomeRoute(
                     )
                     DropdownMenuItem(
                         text = { Text("Archived chats") },
-                        leadingIcon = { Icon(Icons.Filled.Archive, contentDescription = null) },
+                        leadingIcon = { Icon(Icons.Outlined.Archive, contentDescription = null) },
                         onClick = { createMenuExpanded = false; currentFilter = ChatInboxFilter.ARCHIVED.name },
                     )
                     DropdownMenuItem(
                         text = { Text("Refresh chats") },
-                        leadingIcon = { Icon(Icons.Filled.Refresh, contentDescription = null) },
+                        leadingIcon = { Icon(Icons.Outlined.Refresh, contentDescription = null) },
                         onClick = { createMenuExpanded = false; viewModel.refresh() },
                     )
                 }
             }
             IconButton(onClick = onOpenQrScan) {
-                Icon(Icons.Filled.QrCodeScanner, contentDescription = "Scan QR code")
+                Icon(Icons.Outlined.QrCodeScanner, contentDescription = "Scan QR code")
             }
             IconButton(onClick = onOpenNotifications) {
                 BadgedBox(
@@ -228,7 +219,7 @@ fun HomeRoute(
                         }
                     },
                 ) {
-                    Icon(Icons.Filled.Notifications, contentDescription = "Notifications")
+                    Icon(Icons.Outlined.Notifications, contentDescription = "Notifications")
                 }
             }
         },
@@ -238,6 +229,20 @@ fun HomeRoute(
                 .fillMaxSize()
                 .padding(padding),
         ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = GagaDimens.space16, vertical = GagaDimens.space8),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            ) {
+                Text("Messages", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "${activeConversations.size} conversations",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             GagaSearchBar(
                 query = state.query,
                 onQueryChange = viewModel::onQueryChange,
@@ -277,18 +282,8 @@ fun HomeRoute(
                 state.isLoading && state.conversations.isEmpty() -> GagaLoading()
                 visibleConversations.isEmpty() -> {
                     Column(Modifier.fillMaxSize()) {
-                        if (showMomentum && !state.isLoading) {
-                            GagaMomentumPanel(
-                                unreadConversations = state.unreadConversationCount,
-                                circleConversations = circleCount,
-                                onSeeUnread = { currentFilter = ChatInboxFilter.UNREAD.name },
-                                onOpenToday = onOpenToday,
-                                onCreateTask = onCreateTask,
-                                onOpenCircles = onOpenCircles,
-                            )
-                        }
                         GagaEmptyState(
-                    icon = Icons.Filled.ChatBubbleOutline,
+                    icon = Icons.Outlined.ChatBubbleOutline,
                     title = when {
                         state.query.isNotBlank() -> "No matching conversations"
                         currentFilter == ChatInboxFilter.UNREAD.name -> "You're all caught up"
@@ -329,18 +324,6 @@ fun HomeRoute(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(bottom = GagaDimens.space24),
                     ) {
-                        if (showMomentum) {
-                            item(key = "gaga-momentum") {
-                                GagaMomentumPanel(
-                                    unreadConversations = state.unreadConversationCount,
-                                    circleConversations = circleCount,
-                                    onSeeUnread = { currentFilter = ChatInboxFilter.UNREAD.name },
-                                    onOpenToday = onOpenToday,
-                                    onCreateTask = onCreateTask,
-                                    onOpenCircles = onOpenCircles,
-                                )
-                            }
-                        }
                         val sections = listOf("Pinned" to visibleConversations.filter { it.isPinned },
                             "Recent" to visibleConversations.filterNot { it.isPinned })
                         sections.forEach { (heading, conversations) ->

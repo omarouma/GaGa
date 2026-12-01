@@ -38,6 +38,21 @@ enum class MediaDownloadPolicy { ALWAYS, WIFI, NEVER }
 /** Text size preference (Master Spec §C — accessibility). */
 enum class TextScale { SMALL, DEFAULT, LARGE }
 
+/**
+ * Which bundled tone set a call uses (Master Spec §C — call alerts).
+ *
+ * [GTA] is the default GaGa calling theme (the San Andreas-inspired track);
+ * [CLASSIC] keeps the original GaGa ringtone/ringback available; [SYSTEM]
+ * defers incoming calls to the phone's own ringtone while still using the
+ * bundled classic ringback for outgoing calls, because Android has no
+ * "system ringback" concept.
+ */
+enum class CallToneStyle(val label: String, val description: String) {
+    GTA("GTA San Andreas", "Default — GaGa's San Andreas-inspired calling theme"),
+    CLASSIC("GaGa Classic", "The original GaGa ringtone and ringback"),
+    SYSTEM("Device ringtone", "Use the phone's own ringtone for incoming calls"),
+}
+
 /** App display language (Master Spec §C — language). */
 enum class AppLanguage(val code: String, val label: String) {
     ENGLISH("en", "English"),
@@ -152,6 +167,7 @@ class SettingsPreferences @Inject constructor(
     private val chatBackgroundKey = stringPreferencesKey("chat_background")
     private val callSoundsKey = booleanPreferencesKey("call_sounds")
     private val callVibrationKey = booleanPreferencesKey("call_vibration")
+    private val callToneStyleKey = stringPreferencesKey("call_tone_style")
     private val liteModeKey = booleanPreferencesKey("lite_mode_enabled")
 
     val notificationsEnabled: Flow<Boolean> =
@@ -168,6 +184,19 @@ class SettingsPreferences @Inject constructor(
     /** Whether a call vibrates; follows the invitation lifecycle. */
     val callVibrationEnabled: Flow<Boolean> =
         context.settingsDataStore.data.map { it[callVibrationKey] ?: true }
+
+    /**
+     * Bundled tone set used for incoming ringtone and outgoing ringback.
+     * Defaults to [CallToneStyle.GTA] for new and upgraded installs.
+     */
+    val callToneStyle: Flow<CallToneStyle> =
+        context.settingsDataStore.data.map { prefs ->
+            when (prefs[callToneStyleKey]) {
+                CallToneStyle.CLASSIC.name -> CallToneStyle.CLASSIC
+                CallToneStyle.SYSTEM.name -> CallToneStyle.SYSTEM
+                else -> CallToneStyle.GTA
+            }
+        }
     val readReceiptsEnabled: Flow<Boolean> =
         accountPrivacy.map { it.readReceipts }
     val shareLastSeenEnabled: Flow<Boolean> =
@@ -241,6 +270,9 @@ class SettingsPreferences @Inject constructor(
 
     suspend fun setCallVibrationEnabled(value: Boolean) =
         context.settingsDataStore.edit { it[callVibrationKey] = value }
+
+    suspend fun setCallToneStyle(value: CallToneStyle) =
+        context.settingsDataStore.edit { it[callToneStyleKey] = value.name }
 
     suspend fun setReadReceiptsEnabled(value: Boolean) =
         savePrivacy(buildJsonObject { put("read_receipts", value) })

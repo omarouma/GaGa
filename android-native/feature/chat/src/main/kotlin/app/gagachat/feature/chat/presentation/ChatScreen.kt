@@ -13,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -32,32 +33,39 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Chat
-import androidx.compose.material.icons.automirrored.filled.Forward
-import androidx.compose.material.icons.automirrored.filled.Reply
+import androidx.compose.material.icons.automirrored.outlined.Chat
+import androidx.compose.material.icons.automirrored.outlined.Forward
+import androidx.compose.material.icons.automirrored.outlined.Reply
 import androidx.compose.material.icons.filled.AddReaction
-import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Poll
+import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Poll
 import androidx.compose.material.icons.filled.TaskAlt
-import androidx.compose.material.icons.automirrored.filled.NoteAdd
-import androidx.compose.material.icons.automirrored.filled.ReceiptLong
-import androidx.compose.material.icons.filled.Checklist
+import androidx.compose.material.icons.automirrored.outlined.NoteAdd
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.ShareLocation
-import androidx.compose.material.icons.filled.Group
-import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.ShareLocation
+import androidx.compose.material.icons.outlined.Group
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.outlined.OpenInNew
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.ui.geometry.Rect
+import app.gagachat.feature.chat.presentation.components.MessageActionsPopup
+import app.gagachat.feature.chat.presentation.components.MessageActionGrid
+import app.gagachat.feature.chat.presentation.components.MessageMenuAction
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.AlertDialog
@@ -125,6 +133,8 @@ import app.gagachat.feature.chat.presentation.components.LiveLocationDurationDia
 import app.gagachat.feature.chat.presentation.components.MediaReviewSheet
 import app.gagachat.feature.chat.presentation.components.MediaViewerOverlay
 import app.gagachat.feature.chat.presentation.components.AttachmentBrowserSheet
+import app.gagachat.feature.chat.presentation.components.DocumentScanReviewDialog
+import app.gagachat.feature.chat.presentation.components.rememberDocumentScanner
 import app.gagachat.feature.chat.presentation.components.ViewOncePhotoDialog
 import app.gagachat.feature.chat.presentation.components.GaGaContactPickerSheet
 import app.gagachat.feature.chat.presentation.components.FileReviewDialog
@@ -143,6 +153,12 @@ import app.gagachat.feature.chat.presentation.components.rememberDocumentOpener
 import app.gagachat.feature.chat.presentation.components.rememberDocumentSaver
 import app.gagachat.feature.chat.presentation.components.rememberMediaPicker
 import kotlinx.coroutines.launch
+
+private data class ScannedChatDocument(
+    val pdfUri: Uri,
+    val pageCount: Int,
+    val pageImages: List<Uri>,
+)
 
 private val mapUrlRegex = Regex("""(?i)https?://(?:www\.)?(?:maps\.google\.[^/]+|google\.[^/]+/maps|maps\.app\.goo\.gl)/\S+""")
 private val coordinateRegex = Regex("""(?<!\d)(-?(?:[0-8]?\d(?:\.\d+)?|90(?:\.0+)?))\s*,\s*(-?(?:1[0-7]\d(?:\.\d+)?|[0-9]?\d(?:\.\d+)?|180(?:\.0+)?))(?!\d)""")
@@ -189,12 +205,12 @@ private fun ChatPlanSuggestion(
 ) {
     Surface(
         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.medium,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
     ) {
         Column(Modifier.padding(start = 12.dp, top = 8.dp, end = 4.dp, bottom = 4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.CalendarMonth, contentDescription = null,
+                Icon(Icons.Outlined.CalendarMonth, contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
                 Text("Turn this message into a plan?",
@@ -259,6 +275,8 @@ fun ChatRoute(
     // A picked video is staged for a preview/caption step before upload.
     var videoReviewUri by remember { mutableStateOf<Uri?>(null) }
     var pendingFileReview by remember { mutableStateOf<Pair<Uri, String>?>(null) }
+    var scannedDocument by remember { mutableStateOf<ScannedChatDocument?>(null) }
+    var translateDraftOpen by remember { mutableStateOf(false) }
     var showFileBrowser by remember { mutableStateOf(false) }
     var showGaGaContacts by remember { mutableStateOf(false) }
     val mediaPicker = rememberMediaPicker(
@@ -270,14 +288,75 @@ fun ChatRoute(
         onAudioPicked = { pendingFileReview = it to "audio" },
         onCameraPhotoPicked = { reviewUris = listOf(it) },
     )
+    var selectedContactCard by remember { mutableStateOf<Message?>(null) }
+    val sharedContactAction by viewModel.sharedContactAction.collectAsStateWithLifecycle()
     var pendingContactCard by remember { mutableStateOf<PickedContact?>(null) }
     val contactPicker = rememberContactPicker(
         onContactPicked = { pendingContactCard = it },
     )
     val context = LocalContext.current
+    val launchDocumentScanner = rememberDocumentScanner(
+        onScanned = { pdfUri, pageCount, pageImages ->
+            scope.launch {
+                // Treat the PDF and page images as one scan transaction. Silently
+                // dropping an unreadable page would produce incomplete OCR while
+                // still presenting the scan as complete.
+                val stagedFiles = mutableListOf<java.io.File>()
+                val stable = runCatching {
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        fun copyToCache(uri: Uri, prefix: String, suffix: String): Uri {
+                            val file = java.io.File.createTempFile(prefix, suffix, context.cacheDir)
+                            stagedFiles += file
+                            return try {
+                                context.contentResolver.openInputStream(uri)?.use { input ->
+                                    file.outputStream().use { output -> input.copyTo(output) }
+                                } ?: error("Scanned file is unavailable")
+                                Uri.fromFile(file)
+                            } catch (failure: Exception) {
+                                file.delete()
+                                throw failure
+                            }
+                        }
+                        val pdf = copyToCache(pdfUri, "gaga-scan-", ".pdf")
+                        val pages = pageImages.map { uri ->
+                            copyToCache(uri, "gaga-scan-page-", ".jpg")
+                        }
+                        pdf to pages
+                    }
+                }
+                stable.onSuccess { (pdf, pages) ->
+                    scannedDocument = ScannedChatDocument(pdf, pageCount, pages)
+                    snackbarHostState.showSnackbar(
+                        if (pages.isEmpty()) "Scanned PDF is ready. Page text extraction is unavailable for this scan."
+                        else "Scanned $pageCount page(s). Review text or send the PDF.",
+                    )
+                }.onFailure {
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable + kotlinx.coroutines.Dispatchers.IO) {
+                        stagedFiles.forEach { it.delete() }
+                    }
+                    snackbarHostState.showSnackbar("Couldn't prepare every scanned page. No partial scan was kept; please scan again.")
+                }
+            }
+        },
+        onError = { message ->
+            showFileBrowser = true
+            scope.launch { snackbarHostState.showSnackbar(message) }
+        },
+    )
+    LaunchedEffect(context) {
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val expiry = System.currentTimeMillis() - 24L * 60L * 60L * 1000L
+            context.cacheDir.listFiles()?.filter { file ->
+                (file.name.startsWith("gaga-scan-") || file.name.startsWith("gaga-scan-page-") || file.name.startsWith("gaga-translated-")) &&
+                    file.lastModified() < expiry
+            }?.forEach { it.delete() }
+        }
+    }
     val documentOpener = rememberDocumentOpener()
     val documentSaver = rememberDocumentSaver()
     var viewerMessage by remember { mutableStateOf<Message?>(null) }
+    var viewerInitiallyMuted by remember { mutableStateOf(false) }
+    var messageActionAnchor by remember { mutableStateOf<Rect?>(null) }
     var viewOnceMessage by remember { mutableStateOf<Message?>(null) }
     var forwardingMessage by remember { mutableStateOf<Message?>(null) }
     var showBackgroundPicker by remember { mutableStateOf(false) }
@@ -387,7 +466,7 @@ fun ChatRoute(
     }
     val copySelected = {
         val text = state.messages
-            .filter { it.localId in selectedIds && !it.text.isNullOrBlank() }
+            .filter { it.localId in selectedIds && it.actionCapabilities(state.currentUserId).canCopy }
             .joinToString("\n") { it.text.orEmpty() }
         if (text.isNotBlank()) {
             clipboard.setText(AnnotatedString(text))
@@ -399,7 +478,7 @@ fun ChatRoute(
         // ForwardPicker supports one message. Never silently discard the rest
         // of a user's multi-selection.
         if (canForwardSelection(selectedIds.size)) {
-            state.messages.firstOrNull { it.localId in selectedIds }?.let { forwardingMessage = it }
+            state.messages.firstOrNull { it.localId in selectedIds && it.actionCapabilities(state.currentUserId).canExport }?.let { forwardingMessage = it }
             exitSelectionMode()
         }
     }
@@ -454,9 +533,9 @@ fun ChatRoute(
                     }
                     DropdownMenu(expanded = selectionMenu, onDismissRequest = { selectionMenu = false }) {
                         DropdownMenuItem(text = { Text("Copy text") },
-                            enabled = state.messages.any { it.localId in selectedIds && !it.text.isNullOrBlank() },
+                            enabled = state.messages.any { it.localId in selectedIds && it.actionCapabilities(state.currentUserId).canCopy },
                             onClick = { selectionMenu = false; copySelected() })
-                        DropdownMenuItem(text = { Text("Forward") }, enabled = canForwardSelection(selectedIds.size),
+                        DropdownMenuItem(text = { Text("Forward") }, enabled = canForwardSelection(selectedIds.size) && state.messages.any { it.localId in selectedIds && it.actionCapabilities(state.currentUserId).canExport },
                             onClick = { selectionMenu = false; forwardSelected() })
                         DropdownMenuItem(text = { Text("Delete for me") }, enabled = selectedIds.isNotEmpty(),
                             onClick = { selectionMenu = false; deleteSelected() })
@@ -529,7 +608,7 @@ fun ChatRoute(
                     val isFiltering = state.isSearching && state.searchQuery.isNotBlank()
                     if (visible.isEmpty() && !state.isLoadingOlder) {
                         GagaEmptyState(
-                            icon = Icons.AutoMirrored.Filled.Chat,
+                            icon = Icons.AutoMirrored.Outlined.Chat,
                             title = if (isFiltering) "No matches" else "No messages yet",
                             description = if (isFiltering) {
                                 "Try a different search term."
@@ -561,8 +640,10 @@ fun ChatRoute(
                                 }
                             },
                             onRetry = viewModel::retry,
-                            onLongPress = viewModel::selectMessage,
+                            onLongPress = { messageActionAnchor = null; viewModel.selectMessage(it) },
+                            onLongPressAt = { message, bounds -> messageActionAnchor = bounds; viewModel.selectMessage(message) },
                             onMediaClick = { msg ->
+                                viewerInitiallyMuted = false
                                 // F12: documents open in an external viewer; only
                                 // photos/videos use the in-app full-screen viewer.
                                 if (msg.isViewOnce) {
@@ -581,6 +662,7 @@ fun ChatRoute(
                             },
                             linkPreviews = linkPreviews,
                             onRequestLinkPreview = viewModel::requestLinkPreview,
+                            onOpenContact = { selectedContactCard = it; viewModel.prepareSharedContact(it) },
                             onReplyClick = { target ->
                                 val idx = visible.indexOfFirst {
                                     it.localId == target.localId
@@ -672,6 +754,10 @@ fun ChatRoute(
                     onTransferCoins = onTransferCoins,
                     onSplitBill = { showSplitBillFromMenu = true },
                     onOpenPaymentHistory = onOpenPaymentHistory,
+                    onTranslateDraft = {
+                        if (state.draft.isBlank()) scope.launch { snackbarHostState.showSnackbar("Write a message first, then translate it.") }
+                        else translateDraftOpen = true
+                    },
                     isRecording = state.isRecording,
                     recordingElapsedMs = state.recordingElapsedMs,
                     recordingLevels = state.recordingLevels,
@@ -695,7 +781,7 @@ fun ChatRoute(
 
         viewOnceMessage?.let { message -> ViewOncePhotoDialog(message, onDismiss = { viewOnceMessage = null }) }
         viewerMessage?.let { message ->
-            MediaViewerOverlay(message = message, onDismiss = { viewerMessage = null },
+            MediaViewerOverlay(initiallyMuted = viewerInitiallyMuted,message = message, onDismiss = { viewerMessage = null },
                 onForward = { source -> viewerMessage = null; forwardingMessage = source },
                 onFavorite = { source -> viewerMessage = null; viewModel.saveMessage(source) },
                 onEditCopy = { uri -> viewerMessage = null; reviewUris = listOf(uri) },
@@ -713,7 +799,8 @@ fun ChatRoute(
             onDismiss = { showFileBrowser = false },
             onPhoneFile = { showFileBrowser = false; mediaPicker.pickFile() },
             onGallery = { showFileBrowser = false; mediaPicker.pickImages() },
-            onSend = { source -> showFileBrowser = false; viewModel.forwardMessage(source) })
+            onSend = { source -> showFileBrowser = false; viewModel.forwardMessage(source) },
+            onScanDocument = { showFileBrowser = false; launchDocumentScanner() })
         if (showGaGaContacts) GaGaContactPickerSheet(
             onDismiss = { showGaGaContacts = false },
             onPhoneContact = { showGaGaContacts = false; contactPicker() },
@@ -721,8 +808,18 @@ fun ChatRoute(
         pendingFileReview?.let { (uri, kind) -> FileReviewDialog(uri, kind, state.title,
             onDismiss = { pendingFileReview = null },
             onSend = { pendingFileReview = null; viewModel.sendMedia(uri, kind) }) }
+        scannedDocument?.let { scan ->
+            DocumentScanReviewDialog(
+                pdfUri = scan.pdfUri,
+                pageCount = scan.pageCount,
+                pageImages = scan.pageImages,
+                onDismiss = { scannedDocument = null },
+                onSendOriginal = { uri -> scannedDocument = null; pendingFileReview = uri to "file" },
+                onSendTranslated = { uri -> scannedDocument = null; pendingFileReview = uri to "file" },
+            )
+        }
         LaunchedEffect(state.currentUserId) {
-            reviewUris = null; videoReviewUri = null; pendingFileReview = null; pendingContactCard = null
+            reviewUris = null; videoReviewUri = null; pendingFileReview = null; pendingContactCard = null; selectedContactCard = null
             viewerMessage = null; forwardingMessage = null; showFileBrowser = false; showGaGaContacts = false
             viewOnceMessage = null
         }
@@ -757,12 +854,20 @@ fun ChatRoute(
             )
         }
 
+        selectedContactCard?.let { card ->
+            app.gagachat.feature.chat.presentation.components.SharedContactSheet(
+                message = card, currentUserId = state.currentUserId, action = sharedContactAction,
+                onDismiss = { selectedContactCard = null },
+                onAdd = { viewModel.addSharedContact(card) },
+                onProfile = { id -> selectedContactCard = null; onOpenProfile(id) },
+            )
+        }
         pendingContactCard?.let { card ->
             ContactCardConfirmDialog(
                 contact = card,
                 onDismiss = { pendingContactCard = null },
                 onConfirm = { name, phone ->
-                    viewModel.shareContact(name, phone)
+                    viewModel.shareContact(name, phone, card.userId, card.avatar)
                     pendingContactCard = null
                 },
             )
@@ -800,6 +905,15 @@ fun ChatRoute(
 
         state.selectedMessage?.let { selected ->
             MessageActionSheet(
+                anchor = messageActionAnchor,
+                onSilentPlay = { viewerInitiallyMuted = true; viewerMessage = selected; viewModel.selectMessage(null) },
+                onOpen = {
+                    viewerInitiallyMuted = false
+                    viewModel.selectMessage(null)
+                    if (selected.type == MessageType.FILE) documentOpener.open(selected)
+                    else if (selected.type == MessageType.LOCATION) openMessageLocation(context, selected)
+                    else viewerMessage = selected
+                },
                 message = selected,
                 currentUserId = state.currentUserId,
                 isGroup = state.isGroup,
@@ -924,6 +1038,17 @@ fun ChatRoute(
             )
         }
 
+        if (translateDraftOpen && state.draft.isNotBlank()) {
+            TranslateDialog(
+                originalText = state.draft,
+                onDismiss = { translateDraftOpen = false },
+                onTranslationReady = { translated ->
+                    viewModel.onDraftChange(translated)
+                    translateDraftOpen = false
+                },
+                translationActionLabel = "Use translated text",
+            )
+        }
         translateSourceMessage?.let { source ->
             TranslateDialog(
                 originalText = source.text.orEmpty(),
@@ -1029,7 +1154,7 @@ private fun ChatBackgroundPicker(
                     .verticalScroll(rememberScrollState()),
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                    modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small)
                         .clickable(onClick = onUseGlobal)
                         .padding(vertical = GagaDimens.space12, horizontal = GagaDimens.space4),
                     verticalAlignment = Alignment.CenterVertically,
@@ -1053,7 +1178,7 @@ private fun ChatBackgroundPicker(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(MaterialTheme.shapes.small)
                             .clickable { onSelect(option) }
                             .padding(vertical = GagaDimens.space8, horizontal = GagaDimens.space4),
                         verticalAlignment = Alignment.CenterVertically,
@@ -1122,7 +1247,7 @@ private fun ScrollToBottomButton(
                 onClick = onClick,
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
             ) {
-                Icon(Icons.Filled.ArrowDownward, contentDescription = "Jump to latest")
+                Icon(Icons.Outlined.ArrowDownward, contentDescription = "Jump to latest")
             }
             if (count > 0) {
                 Box(
@@ -1150,9 +1275,12 @@ private fun ScrollToBottomButton(
  * forward, copy and delete. Edit/delete are only offered for the user's own
  * messages; copy only for text.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun MessageActionSheet(
+    anchor: Rect?,
+    onSilentPlay: () -> Unit,
+    onOpen: () -> Unit,
     message: Message,
     currentUserId: String,
     isGroup: Boolean,
@@ -1181,121 +1309,93 @@ private fun MessageActionSheet(
     onMessageInfo: () -> Unit,
     onSelectMultiple: () -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val isOwn = message.senderId == currentUserId
-    val canEdit = isOwn && message.type == MessageType.TEXT && !message.isDeleted
-    val canCopy = !message.text.isNullOrBlank() && !message.isDeleted
-    val canDelete = isOwn && !message.isDeleted
+    val capabilities = message.actionCapabilities(currentUserId)
+    val canEdit = capabilities.canEdit
+    val canCopy = capabilities.canCopy
+    val canDelete = capabilities.canDeleteForEveryone
     var showAdvancedActions by remember(message.localId) { mutableStateOf(false) }
     val smartSuggestions = remember(message.text, isGroup) {
         SmartActionDetector.detect(message.text, isGroup)
     }
     val hasLocationAction = (message.type == MessageType.LOCATION && message.latitude != null && message.longitude != null) || SmartActionDetector.hasLocation(message.text)
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        Column(
-            modifier = Modifier.heightIn(max = 540.dp)
-                .verticalScroll(rememberScrollState())
-                .padding(bottom = GagaDimens.space16),
-        ) {
-            Text("Message actions", style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(horizontal = GagaDimens.space24, vertical = GagaDimens.space8))
-            // Quick reaction strip.
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = GagaDimens.space16, vertical = GagaDimens.space8),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-            ) {
-                QuickReactions.forEach { emoji ->
-                    Surface(
-                        shape = CircleShape,
-                        color = if (message.hasReaction(emoji, currentUserId)) {
-                            MaterialTheme.colorScheme.primaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.surfaceVariant
-                        },
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(CircleShape)
-                            .clickable { onReact(emoji) },
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(text = emoji, style = MaterialTheme.typography.titleLarge)
-                        }
+    var deleteOptions by remember { mutableStateOf(false) }
+    MessageActionsPopup(anchor = anchor, onDismiss = onDismiss) {
+        Column {
+            val actions = buildList {
+                if (!message.isDeleted) {
+                    if (message.type == MessageType.VIDEO && !message.isViewOnce) add(MessageMenuAction("Silent play", Icons.AutoMirrored.Filled.VolumeOff, onSilentPlay))
+                    if (!message.isViewOnce) add(MessageMenuAction("Forward", Icons.AutoMirrored.Outlined.Forward, onForward))
+                    if (!message.isViewOnce) add(MessageMenuAction("Favourite", Icons.Filled.Bookmark, onSave))
+                    add(MessageMenuAction("Delete", Icons.Filled.Delete) { deleteOptions = true })
+                    add(MessageMenuAction("Select", Icons.Outlined.Checklist, onSelectMultiple))
+                    add(MessageMenuAction("Quote", Icons.AutoMirrored.Outlined.Reply, onReply))
+                    if (!message.isViewOnce) add(MessageMenuAction("Reminder", Icons.Outlined.NotificationsActive, onRemind))
+                    if (canCopy) add(MessageMenuAction("Copy", Icons.Outlined.ContentCopy, onCopy))
+                    if (!message.isViewOnce && message.type in setOf(MessageType.IMAGE, MessageType.VIDEO, MessageType.FILE, MessageType.LOCATION))
+                        add(MessageMenuAction("Open", Icons.Outlined.OpenInNew, onOpen))
+                    add(MessageMenuAction(if (showAdvancedActions) "Less" else "More", Icons.Filled.MoreHoriz) { showAdvancedActions = !showAdvancedActions })
+                } else add(MessageMenuAction("Delete for me", Icons.Filled.Delete, onDeleteForMe))
+            }
+            MessageActionGrid(actions)
+            if (!message.isDeleted && showAdvancedActions) {
+                HorizontalDivider()
+                androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly, maxItemsInEachRow = 6) {
+                    QuickReactions.forEach { emoji ->
+                        TextButton(onClick = { onReact(emoji) }, modifier = Modifier.size(48.dp), contentPadding = PaddingValues(0.dp)) { Text(emoji, style = MaterialTheme.typography.titleLarge) }
                     }
                 }
-            }
-            HorizontalDivider()
-            ActionRow(Icons.AutoMirrored.Filled.Reply, "Reply", onReply)
-            if (canEdit) ActionRow(Icons.Filled.Edit, "Edit", onEdit)
-            if (!message.isViewOnce) ActionRow(Icons.AutoMirrored.Filled.Forward, "Forward", onForward)
-            if (canCopy) ActionRow(Icons.Filled.ContentCopy, "Copy", onCopy)
-            if (!message.isDeleted) {
-                if (!message.isViewOnce) ActionRow(Icons.Filled.Bookmark, "Save privately", onSave)
-                // V3.0 Sprint B (row #6): documents can be saved to a
-                // user-chosen location, not just opened (guide's "Open/save").
-                if (message.type == MessageType.FILE) {
-                    ActionRow(Icons.Filled.Download, "Save to device", onSaveToDevice)
-                }
+                if (canEdit) ActionRow(Icons.Outlined.Edit, "Edit", onEdit)
+                if (message.type == MessageType.FILE && !message.isViewOnce) ActionRow(Icons.Outlined.Download, "Save to device", onSaveToDevice)
                 HorizontalDivider(modifier = Modifier.padding(vertical = GagaDimens.space4))
+                if (capabilities.canExport) {
                 if (smartSuggestions.isNotEmpty()) {
                     Text("Suggested", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = GagaDimens.space24, vertical = GagaDimens.space8))
                     smartSuggestions.forEach { suggestion ->
                         when (suggestion.kind) {
-                            SmartActionKind.EVENT -> ActionRow(Icons.Filled.CalendarMonth, suggestion.label, onEvent)
-                            SmartActionKind.REMINDER -> ActionRow(Icons.Filled.NotificationsActive, suggestion.label, onRemind)
-                            SmartActionKind.EXPENSE -> ActionRow(Icons.AutoMirrored.Filled.ReceiptLong, suggestion.label, onExpense)
-                            SmartActionKind.SPLIT_BILL -> ActionRow(Icons.Filled.Group, suggestion.label, onSplitBill)
-                            SmartActionKind.LOCATION -> ActionRow(Icons.Filled.LocationOn, suggestion.label, onOpenLocation)
+                            SmartActionKind.EVENT -> ActionRow(Icons.Outlined.CalendarMonth, suggestion.label, onEvent)
+                            SmartActionKind.REMINDER -> ActionRow(Icons.Outlined.NotificationsActive, suggestion.label, onRemind)
+                            SmartActionKind.EXPENSE -> ActionRow(Icons.AutoMirrored.Outlined.ReceiptLong, suggestion.label, onExpense)
+                            SmartActionKind.SPLIT_BILL -> ActionRow(Icons.Outlined.Group, suggestion.label, onSplitBill)
+                            SmartActionKind.LOCATION -> ActionRow(Icons.Outlined.LocationOn, suggestion.label, onOpenLocation)
                             SmartActionKind.TASK -> ActionRow(Icons.Filled.TaskAlt, suggestion.label, onTask)
-                            SmartActionKind.POLL -> ActionRow(Icons.Filled.Poll, suggestion.label, onPoll)
+                            SmartActionKind.POLL -> ActionRow(Icons.Outlined.Poll, suggestion.label, onPoll)
                         }
                     }
                     HorizontalDivider(modifier = Modifier.padding(vertical = GagaDimens.space4))
                 }
-                TextButton(
-                    onClick = { showAdvancedActions = !showAdvancedActions },
-                    modifier = Modifier.padding(horizontal = GagaDimens.space16),
-                ) { Text(if (showAdvancedActions) "Hide GaGa actions" else "More GaGa actions") }
-                if (showAdvancedActions) {
                 Text("GaGa Actions", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = GagaDimens.space24, vertical = GagaDimens.space8))
-                ActionRow(Icons.Filled.CalendarMonth, "Create event", onEvent)
+                ActionRow(Icons.Outlined.CalendarMonth, "Create event", onEvent)
                 ActionRow(Icons.Filled.TaskAlt, "Create task", onTask)
-                ActionRow(Icons.Filled.NotificationsActive, "Remind me", onRemind)
-                ActionRow(Icons.AutoMirrored.Filled.ReceiptLong, "Create expense", onExpense)
-                ActionRow(Icons.Filled.Group, "Split bill", onSplitBill)
-                if (canCopy) ActionRow(Icons.Filled.Language, "Translate", onTranslate)
+                ActionRow(Icons.Outlined.NotificationsActive, "Remind me", onRemind)
+                ActionRow(Icons.AutoMirrored.Outlined.ReceiptLong, "Create expense", onExpense)
+                ActionRow(Icons.Outlined.Group, "Split bill", onSplitBill)
+                if (canCopy) ActionRow(Icons.Outlined.Language, "Translate", onTranslate)
                 if (hasLocationAction) {
                     HorizontalDivider(modifier = Modifier.padding(vertical = GagaDimens.space4))
                     Text("Location actions", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = GagaDimens.space24, vertical = GagaDimens.space8))
-                    ActionRow(Icons.Filled.LocationOn, "Open map", onOpenLocation)
-                    ActionRow(Icons.Filled.ShareLocation, "Share this location", onShareLocation)
-                    ActionRow(Icons.Filled.LocationOn, "Start live location", onStartLiveLocation)
+                    ActionRow(Icons.Outlined.LocationOn, "Open map", onOpenLocation)
+                    ActionRow(Icons.Outlined.ShareLocation, "Share this location", onShareLocation)
+                    ActionRow(Icons.Outlined.LocationOn, "Start live location", onStartLiveLocation)
                     ActionRow(Icons.Filled.Bookmark, "Save location plan", onSaveLocationPlan)
                 }
-                ActionRow(Icons.AutoMirrored.Filled.NoteAdd, "Save as private note", onNote)
+                if (!message.isViewOnce) ActionRow(Icons.AutoMirrored.Outlined.NoteAdd, "Save as private note", onNote)
                 }
-                ActionRow(Icons.Filled.Info, "Message info", onMessageInfo)
-                ActionRow(Icons.Filled.Checklist, "Select messages", onSelectMultiple)
+                ActionRow(Icons.Outlined.Info, "Message info", onMessageInfo)
             }
-            if (canDelete) {
-                ActionRow(
-                    icon = Icons.Filled.Delete,
-                    label = "Delete for everyone",
-                    onClick = onDelete,
-                    tint = MaterialTheme.colorScheme.error,
-                )
-            }
-            ActionRow(
-                icon = Icons.Filled.Delete,
-                label = "Delete for me",
-                onClick = onDeleteForMe,
-                tint = MaterialTheme.colorScheme.error,
-            )
         }
     }
+    if (deleteOptions) AlertDialog(
+        onDismissRequest = { deleteOptions = false },
+        title = { Text("Delete message?") },
+        text = { Text("Delete for me removes it from your history. Delete for everyone removes your message for all participants.") },
+        confirmButton = { Column {
+            TextButton(onClick = { deleteOptions = false; onDeleteForMe() }) { Text("Delete for me") }
+            if (canDelete) TextButton(onClick = { deleteOptions = false; onDelete() }) { Text("Delete for everyone", color = MaterialTheme.colorScheme.error) }
+        } },
+        dismissButton = { TextButton(onClick = { deleteOptions = false }) { Text("Cancel") } },
+    )
 }
 
 @Composable
@@ -1420,6 +1520,7 @@ private fun MessageList(
     onToggleSelect: (Message) -> Unit,
     onRetry: (Message) -> Unit,
     onLongPress: (Message) -> Unit,
+    onLongPressAt: (Message, Rect) -> Unit,
     onMediaClick: (Message) -> Unit,
     onReactionClick: (Message, String) -> Unit,
     onReplyClick: (Message) -> Unit,
@@ -1428,6 +1529,7 @@ private fun MessageList(
     onCallBack: (Boolean) -> Unit,
     linkPreviews: Map<String, LinkPreview>,
     onRequestLinkPreview: (String) -> Unit,
+    onOpenContact: (Message) -> Unit,
 ) {
     // Newest at the bottom: reverse the list and use reverseLayout so the view
     // stays pinned to the latest message without manual scroll math.
@@ -1522,6 +1624,7 @@ private fun MessageList(
                     onRetry = { onRetry(message) },
                     onMediaClick = onMediaClick,
                     onLongPress = onLongPress,
+                    onLongPressAt = onLongPressAt,
                     onReactionClick = onReactionClick,
                     onReplyClick = onReplyClick,
                     onVotePoll = onVotePoll,
@@ -1531,8 +1634,10 @@ private fun MessageList(
                         ?.let { app.gagachat.core.common.util.LinkDetector.firstUrl(it) }
                         ?.let { linkPreviews[it] },
                     onRequestLinkPreview = onRequestLinkPreview,
+                    onOpenContact = onOpenContact,
                     leadingAvatarUrl = if (isRunEnd) senderAvatar else null,
                     senderName = senderName,
+                    showLeadingAvatar = isRunEnd,
                     grouped = sameRunAsAbove,
                 )
             }

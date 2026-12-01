@@ -29,6 +29,8 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.Box
@@ -47,6 +49,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextOverflow
@@ -65,6 +68,9 @@ import app.gagachat.core.ui.component.GagaSearchBar
 import app.gagachat.core.ui.component.GagaSectionHeader
 import app.gagachat.core.ui.theme.GagaDimens
 import app.gagachat.core.ui.util.TimeFormat
+import app.gagachat.feature.calls.call.CallScheduling
+import app.gagachat.feature.calls.call.ScheduledCall
+import app.gagachat.feature.calls.call.ScheduledCallStore
 import java.util.Locale
 
 /**
@@ -87,6 +93,11 @@ fun CallHistoryRoute(
     var pendingDetails by remember { mutableStateOf<CallSession?>(null) }
     var historyMenu by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<String?>(null) }
+    var showSchedule by remember { mutableStateOf(false) }
+    var upcoming by remember { mutableStateOf<List<ScheduledCall>>(emptyList()) }
+    val context = LocalContext.current
+    val scheduleStore = remember(context) { ScheduledCallStore(context) }
+    LaunchedEffect(Unit) { upcoming = scheduleStore.upcoming() }
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(state.error) { state.error?.let { snackbar.showSnackbar(it) } }
 
@@ -125,6 +136,7 @@ fun CallHistoryRoute(
             Box {
                 IconButton(onClick = { historyMenu = true }) { Icon(Icons.Filled.MoreVert, "Call history options") }
                 DropdownMenu(expanded = historyMenu, onDismissRequest = { historyMenu = false }) {
+                    DropdownMenuItem(text = { Text("Schedule a call") }, onClick = { historyMenu = false; showSchedule = true })
                     DropdownMenuItem(text = { Text("Refresh") }, onClick = { historyMenu = false; viewModel.refreshHistory() })
                     if (allCalls.isNotEmpty()) DropdownMenuItem(text = { Text("Clear history") }, onClick = { historyMenu = false; confirmClear = true })
                 }
@@ -136,6 +148,41 @@ fun CallHistoryRoute(
                 .fillMaxSize()
                 .padding(padding),
         ) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = GagaDimens.space16, vertical = GagaDimens.space8),
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+            ) {
+                Row(
+                    modifier = Modifier.padding(
+                        horizontal = GagaDimens.space16,
+                        vertical = GagaDimens.space12,
+                    ),
+                    horizontalArrangement = Arrangement.spacedBy(GagaDimens.space8),
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Total calls", style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(allCalls.size.toString(), style = MaterialTheme.typography.titleLarge,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text("Missed", style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(missedCount.toString(), style = MaterialTheme.typography.titleLarge,
+                            color = if (missedCount > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text("Scheduled", style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(upcoming.size.toString(), style = MaterialTheme.typography.titleLarge,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                    }
+                }
+            }
             GagaSearchBar(
                 query = query,
                 onQueryChange = { query = it },
@@ -180,6 +227,33 @@ fun CallHistoryRoute(
                 }
                 else -> {
                     LazyColumn(modifier = Modifier.fillMaxSize()) {
+                        if (upcoming.isNotEmpty() && selectedTab == 0 && query.isBlank()) {
+                            item(key = "upcoming_header") {
+                                GagaSectionHeader(text = "UPCOMING")
+                            }
+                            items(upcoming, key = { "sched_" + it.id }) { scheduled ->
+                                UpcomingCallRow(
+                                    call = scheduled,
+                                    onAddToCalendar = {
+                                        runCatching {
+                                            context.startActivity(CallScheduling.calendarIntent(scheduled))
+                                        }
+                                    },
+                                    onShare = {
+                                        val share = CallScheduling.shareIntent(scheduled)
+                                        runCatching {
+                                            context.startActivity(
+                                                android.content.Intent.createChooser(share, "Share call link"),
+                                            )
+                                        }
+                                    },
+                                    onRemove = {
+                                        upcoming = scheduleStore.remove(scheduled.id)
+                                    },
+                                )
+                                GagaDivider()
+                            }
+                        }
                         sections.forEach { (label, calls) ->
                             item(key = "header_$label") {
                                 GagaSectionHeader(text = label)
@@ -218,6 +292,31 @@ fun CallHistoryRoute(
             text = { Text("Hide this record on this phone, including after refresh. Other devices and participants keep their records.") },
             confirmButton = { TextButton(onClick = { viewModel.deleteCall(id); pendingDelete = null }) { Text("Remove") } },
             dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text("Cancel") } })
+    }
+
+    if (showSchedule) {
+        val candidates = remember(allCalls) {
+            allCalls
+                .mapNotNull { call ->
+                    val name = call.peerName?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                    ScheduleCandidate(call.conversationId, name)
+                }
+                .distinctBy { it.conversationId }
+        }
+        ScheduleCallDialog(
+            candidates = candidates,
+            onDismiss = { showSchedule = false },
+            onScheduled = { scheduled ->
+                upcoming = scheduleStore.upcoming()
+                showSchedule = false
+                val share = CallScheduling.shareIntent(scheduled)
+                runCatching {
+                    context.startActivity(
+                        android.content.Intent.createChooser(share, "Share call link"),
+                    )
+                }
+            },
+        )
     }
 
     if (confirmClear) {

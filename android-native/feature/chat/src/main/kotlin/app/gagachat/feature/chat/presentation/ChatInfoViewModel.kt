@@ -11,6 +11,7 @@ import app.gagachat.core.data.repository.FriendsRepository
 import app.gagachat.core.data.repository.MessageRepository
 import app.gagachat.core.data.repository.UserRepository
 import app.gagachat.core.model.Message
+import app.gagachat.core.model.directPeerId
 import app.gagachat.core.model.MessageType
 import app.gagachat.core.model.User
 import app.gagachat.core.model.UserStatus
@@ -69,6 +70,10 @@ data class ChatInfoUiState(
     val contactCount: Int = 0,
     val locationCount: Int = 0,
     val messageCount: Int = 0,
+    val conversationLoaded: Boolean = false,
+    val isGroup: Boolean = false,
+    val isPinned: Boolean = false,
+    val isMuted: Boolean = false,
 )
 
 /**
@@ -102,6 +107,28 @@ class ChatInfoViewModel @Inject constructor(
 
     fun consumeNotice() {
         _notice.value = null
+    }
+
+    private val _settingsBusy = MutableStateFlow(false)
+    val settingsBusy: StateFlow<Boolean> = _settingsBusy.asStateFlow()
+
+    fun setPinned(pinned: Boolean) = saveChatPreference(pinned = pinned)
+    fun setMuted(muted: Boolean) = saveChatPreference(muted = muted)
+
+    private fun saveChatPreference(pinned: Boolean? = null, muted: Boolean? = null) {
+        if (!state.value.conversationLoaded || !_settingsBusy.compareAndSet(false, true)) return
+        viewModelScope.launch {
+            try {
+                pinned?.let { conversationRepository.setPinned(conversationId, it) }
+                muted?.let { conversationRepository.setMuted(conversationId, it) }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _notice.value = "Couldn't save chat settings. Check your connection and retry."
+            } finally {
+                _settingsBusy.value = false
+            }
+        }
     }
 
     // ---- management (moved here from the chat overflow menu) ----
@@ -159,7 +186,7 @@ class ChatInfoViewModel @Inject constructor(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val otherUserFlow: Flow<User?> = conversationRepository.observeConversation(conversationId)
-        .map { it?.otherMember(currentUserId)?.userId.orEmpty() }
+        .map { it?.directPeerId(currentUserId).orEmpty() }
         .distinctUntilChanged()
         .flatMapLatest { id -> if (id.isBlank()) flowOf(null) else userRepository.observeUser(id) }
 
@@ -171,13 +198,17 @@ class ChatInfoViewModel @Inject constructor(
         val newestFirst = messages.asReversed()
         ChatInfoUiState(
             conversationId = conversationId,
+            conversationLoaded = conversation != null,
+            isGroup = conversation?.type == app.gagachat.core.model.ConversationType.GROUP,
+            isPinned = conversation?.isPinned ?: false,
+            isMuted = conversation?.isMuted ?: false,
             title = otherUser?.displayLabel?.takeIf { it.isNotBlank() }
                 ?: conversation?.displayTitle(currentUserId)
                 ?: "Chat",
             avatarUrl = if (conversation?.type == app.gagachat.core.model.ConversationType.GROUP) conversation.avatar else otherUser?.avatar,
             status = otherUser?.status ?: UserStatus.OFFLINE,
             bio = otherUser?.bio,
-            otherUserId = conversation?.otherMember(currentUserId)?.userId.orEmpty(),
+            otherUserId = conversation?.directPeerId(currentUserId).orEmpty(),
             memberSince = otherUser?.createdAt?.takeIf { it > 0L },
             media = newestFirst.flatMap { m ->
                 when (m.type) {

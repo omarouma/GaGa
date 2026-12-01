@@ -20,8 +20,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.Group
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.outlined.Group
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -384,7 +384,7 @@ private fun DestinationAvatar(destination: ForwardDestination) {
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                imageVector = if (destination.isGroup) Icons.Filled.Group else Icons.Filled.Person,
+                imageVector = if (destination.isGroup) Icons.Outlined.Group else Icons.Outlined.Person,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )

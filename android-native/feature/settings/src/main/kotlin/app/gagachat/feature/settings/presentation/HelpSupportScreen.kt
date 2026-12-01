@@ -15,11 +15,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -36,6 +36,7 @@ import app.gagachat.core.ui.component.GagaDivider
 import app.gagachat.core.ui.component.GagaScaffold
 import app.gagachat.core.ui.component.GagaSectionHeader
 import app.gagachat.core.ui.component.GagaSettingsRow
+import app.gagachat.core.ui.theme.GagaGreen
 import app.gagachat.core.ui.theme.GagaDimens
 
 /**
@@ -87,7 +88,7 @@ fun HelpSupportScreen(
             GagaSettingsRow(
                 title = "Contact support",
                 subtitle = "Email $SUPPORT_EMAIL \u2014 we usually reply within a day",
-                leadingIcon = Icons.Filled.Email,
+                leadingIcon = Icons.Outlined.Email,
                 leadingIconTint = MaterialTheme.colorScheme.primary,
                     leadingIconContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
                 onClick = { emailSupport(context) },
@@ -96,7 +97,7 @@ fun HelpSupportScreen(
             GagaSettingsRow(
                 title = "App permissions",
                 subtitle = "Camera, microphone, notifications and more",
-                leadingIcon = Icons.Filled.Apps,
+                leadingIcon = Icons.Outlined.Apps,
                 leadingIconTint = MaterialTheme.colorScheme.primary,
                     leadingIconContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
                 onClick = onOpenPermissions,
@@ -105,7 +106,7 @@ fun HelpSupportScreen(
             GagaSettingsRow(
                 title = "About GaGa Chat",
                 subtitle = "Version, legal and open-source licences",
-                leadingIcon = Icons.Filled.Info,
+                leadingIcon = Icons.Outlined.Info,
                 leadingIconTint = MaterialTheme.colorScheme.primary,
                     leadingIconContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
                 onClick = onOpenAbout,
@@ -227,4 +228,4 @@ internal fun emailSupport(context: Context) {
 internal const val SUPPORT_EMAIL = "support@gagachat.app"
 
 // Single brand green for non-destructive leading icons (spec section 1).
-private val SupportGreen = Color(0xFF087F4B)
+private val SupportGreen = GagaGreen

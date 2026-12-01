@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -129,7 +129,7 @@ fun LiveLocationDurationDialog(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
-                            Icons.Filled.Schedule,
+                            Icons.Outlined.Schedule,
                             contentDescription = null,
                             tint = GagaGreen,
                         )
@@ -184,7 +184,7 @@ fun ScheduleMessageDialog(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Filled.Schedule, contentDescription = null, tint = GagaGreen)
+                    Icon(Icons.Outlined.Schedule, contentDescription = null, tint = GagaGreen)
                     Spacer(Modifier.width(GagaDimens.space8))
                     Text(
                         text = formatter.format(Date(selected)),

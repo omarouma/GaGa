@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.gagachat.core.data.preferences.AppLanguage
+import app.gagachat.core.data.preferences.CallToneStyle
 import app.gagachat.core.data.preferences.ChatBackground
 import app.gagachat.core.data.preferences.MediaDownloadPolicy
 import app.gagachat.core.data.preferences.SettingsPreferences
@@ -54,6 +55,7 @@ data class SettingsUiState(
     val messageSoundsEnabled: Boolean = true,
     val callSoundsEnabled: Boolean = true,
     val callVibrationEnabled: Boolean = true,
+    val callToneStyle: CallToneStyle = CallToneStyle.GTA,
     val readReceiptsEnabled: Boolean = true,
     val shareLastSeenEnabled: Boolean = true,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
@@ -162,6 +164,11 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             settingsPreferences.callVibrationEnabled.collect { v ->
                 _state.update { it.copy(callVibrationEnabled = v) }
+            }
+        }
+        viewModelScope.launch {
+            settingsPreferences.callToneStyle.collect { v ->
+                _state.update { it.copy(callToneStyle = v) }
             }
         }
         viewModelScope.launch {
@@ -279,6 +286,14 @@ class SettingsViewModel @Inject constructor(
 
     fun setCallVibrationEnabled(enabled: Boolean) =
         viewModelScope.launch { settingsPreferences.setCallVibrationEnabled(enabled) }
+
+    /**
+     * Persists the chosen call tone set. [app.gagachat.GagaApplication] observes
+     * the same preference and re-points the background-call notification
+     * channels, so no app-module dependency is needed here.
+     */
+    fun setCallToneStyle(style: CallToneStyle) =
+        viewModelScope.launch { settingsPreferences.setCallToneStyle(style) }
 
     fun setReadReceiptsEnabled(enabled: Boolean) =
         savePrivacyBoolean("read_receipts", enabled)

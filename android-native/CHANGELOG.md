@@ -4,6 +4,152 @@ All notable changes to the GaGa Chat native Android app are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.8.26] — versionCode 81
+
+**The complete calling upgrade, the new GaGa identity, and the merged 2.8.25
+security/design work. This is the consolidated production release.**
+
+### Added
+- **Group calls.** Adaptive participant grid with per-tile speaking, muted and
+  raised-hand indicators. Group calls are detected from the room roster rather
+  than a flag, so a 1:1 call that gains a third participant promotes itself.
+- **Screen sharing.** Local capture via `MediaProjection` and remote rendering
+  through `SurfaceViewRenderer`. The manifest now declares
+  `FOREGROUND_SERVICE_MEDIA_PROJECTION` and LiveKit's `ScreenCaptureService`
+  with `foregroundServiceType="mediaProjection"`; both had previously been
+  stripped on the assumption that screen sharing did not exist.
+- **End-to-end encryption.** `CallE2ee` derives a deterministic 256-bit key from
+  `SHA-256("gaga-call-e2ee-v1:" + callId)` and passes `E2EEOptions` (GCM) into
+  `RoomOptions`. Calls display a lock indicator when encryption is active.
+- **In-call signalling** over the LiveKit data channel (topic `gaga.call`,
+  reliable delivery): raise hand, emoji reactions, mute-all, mute-one, remove
+  participant and room lock. A participant sheet exposes per-peer volume
+  (`RemoteAudioTrack.setVolume`, clamped 0–2).
+- **Call scheduling.** Persisted `ScheduledCallStore`, a date/time picker with
+  video/voice and 15/30/60-minute options, an UPCOMING section in call history,
+  and calendar-insert plus share intents.
+- **GTA San Andreas calling theme.** `gaga_ringtone_gta.ogg` (30.8 s) and
+  `gaga_ringback_gta.ogg` (9.2 s), mastered to −1.5 dBFS with loop-safe fades.
+  GTA is the default ringtone and ringback for audio and video calls.
+- **Selectable call tones.** Settings → Notifications → *Call ringtone* offers
+  GTA San Andreas, GaGa Classic and Device ringtone, with previews.
+
+### Changed
+- **New GaGa logo** across the launcher icon (adaptive foreground and monochrome
+  at every density) and all in-app brand surfaces.
+- **GaGa Momentum panel removed** from the chat screen. The inbox is now a
+  straight conversation list with no promotional card above it.
+- Incoming-call notification channels use the bundled ringtone rather than the
+  device default; existing channels migrate in place preserving importance and
+  vibration.
+- Original ringtone/ringback WAVs renamed to `*_classic` and retained as the
+  Classic option.
+
+### Fixed
+- Screen sharing would have failed at `getMediaProjection()` because the
+  required foreground-service type and capture service were removed from the
+  merged manifest.
+- Call state flows are reset on teardown so a second call cannot inherit the
+  previous call's raised hands, lock state or per-peer volumes.
+
+See `docs/CALLING_AUDIO_GTA.md` for the ringtone mastering pipeline.
+
+## [2.8.25] — versionCode 80
+
+**Security hardening, a redesigned wallet, and a fail-closed release identity gate.**
+
+### Security
+- **Revoked sessions are rejected before privileged actions.** LiveKit token
+  minting and cloud message translation now require an active Supabase session;
+  a signed-out, expired or revoked session is refused instead of silently
+  producing a token or a translation. Covered by new server-side tests for both
+  the LiveKit and translation paths.
+- **Cloud translation requires explicit consent.** Message text is no longer
+  sent to a translation provider until the user opts in, and abandoned document
+  scans are expired from the cache.
+
+### Added
+- **Redesigned wallet.** Insights, search, QR receive and asset sheets, a paged
+  coin ledger, and counterparty-name enrichment so transfers read like real
+  contacts rather than raw addresses.
+- **Notification V3 and richer call actions**, plus account-deletion
+  reconciliation across Firebase Auth, RTDB presence and Firestore typing
+  indicators, backed by durable deletion tombstones and a retry drain.
+- **Scanner/OCR staging hardening.** Scanned pages are staged atomically, cleaned
+  up on cancellation, and fall back to the system file picker when the camera
+  path is unavailable.
+
+### Fixed
+- **Release signing identity reconciled.** The production certificate is now
+  pinned to the byte-verified identity of the published APK
+  (`dd6b6f16…` / SHA-1 `cd2f9de5…`), which is also a registered Firebase
+  Android OAuth client. The previous `a51b9841…` pin never signed a shipped
+  artifact. A fail-closed `verify_apk_identity.py` gate now rejects any build
+  whose package, version or signer does not match, and CI refuses to sign while
+  the identity is unresolved.
+- Supabase configuration now resolves from the public `ci/backend-public.json`
+  fallback, Firebase OAuth and database indexes were repaired, and the release
+  artifact version-parsing regex was corrected.
+
+### Notes
+- This is a release candidate, not a production deployment. The Android build,
+  unit tests and device QA must pass in CI and on hardware before publication;
+  see `docs/RELEASE.md` and the production-readiness report.
+
+## [2.8.24] — versionCode 79
+
+**Final polish pass: one Today screen, a brighter look, and GaGa's own sounds.**
+
+### Changed
+- **Today is now a single surface.** The separate "Today workspace" screen has
+  been removed along with its `daily/workspace` and `daily/overview` routes and
+  the "All tools" doorway. Everything GaGa can do is reachable from the one
+  Today screen, and chat-to-action deep links are unchanged.
+- **Brighter, fresher light theme.** The light background moves to a mint-white
+  `#F9FDFB` with lifted surface containers (`#EAF4EE` at the highest tier), and
+  the primary green is now the more vivid `#077A48`. The dark theme is retuned
+  to match. Every semantic text pair still clears WCAG AA (≥ 4.5:1); the light
+  scheme's minimum pair is 4.73:1 and the dark scheme's is 4.56:1.
+- The XML `gaga_green` brand colour is reconciled with the Compose primary so
+  legacy views and Compose screens agree.
+
+### Added
+- **GaGa message chime.** The in-app message tone is now GaGa's own bundled
+  `res/raw/gaga_message.ogg` instead of the device's generic notification sound,
+  so the brand is recognisable and consistent across phones. It still respects
+  the "Message sounds" preference, Silent/Vibrate mode and Do Not Disturb, and
+  falls back to the system tone only if the resource is unavailable.
+
+### Fixed
+- Removed the last references to the retired workspace surface from the Today
+  UI tests, replacing them with coverage that asserts Today is the single
+  consolidated screen and that quick actions route directly.
+
+## [2.8.23] — versionCode 78
+
+Wallet improvements branch build. No user-facing changelog was recorded for this
+increment; the version is listed here so the changelog no longer skips releases.
+
+## [2.8.22] — versionCode 77
+
+Wallet notifications v3. See the review report for the full change set.
+
+## [2.8.21] — versionCode 76
+
+Wallet redesign.
+
+## [2.8.20] — versionCode 75
+
+Private release source baseline.
+
+## [2.8.19] — versionCode 74
+
+Integration audit build.
+
+## [2.8.18] — versionCode 73
+
+Global candidate build.
+
 ## [2.8.17] — versionCode 72
 
 **Media sending pass.** Photos, videos, voice notes and documents now carry the

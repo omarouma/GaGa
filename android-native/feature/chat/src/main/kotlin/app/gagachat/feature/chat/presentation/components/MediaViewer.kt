@@ -9,8 +9,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.material3.*
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.ChevronLeft
-import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.outlined.ChevronLeft
+import androidx.compose.material.icons.outlined.ChevronRight
 import kotlinx.coroutines.launch
 import app.gagachat.feature.chat.presentation.mediaActionMessage
 import dagger.hilt.android.EntryPointAccessors
@@ -35,6 +35,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.material.icons.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -66,6 +74,7 @@ import coil.compose.SubcomposeAsyncImage
 fun MediaViewerOverlay(
     message: Message,
     onDismiss: () -> Unit,
+    initiallyMuted: Boolean = false,
     onForward: ((Message) -> Unit)? = null,
     onFavorite: ((Message) -> Unit)? = null,
     onEditCopy: ((Uri) -> Unit)? = null,
@@ -82,7 +91,8 @@ fun MediaViewerOverlay(
     val url = urls.getOrNull(page) ?: message.mediaUrl
     val active = app.gagachat.feature.chat.presentation.selectedMediaMessage(message, url)
     val fileMessage = mediaActionMessage(message, url)
-    var actions by remember { mutableStateOf(false) }
+    var actions by remember(message.localId) { mutableStateOf(false) }
+    var videoMuted by remember(message.localId) { mutableStateOf(initiallyMuted) }
     var busy by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<String?>(null) }
     var editing by remember { mutableStateOf<Uri?>(null) }
@@ -107,7 +117,7 @@ fun MediaViewerOverlay(
                 .background(Color.Black),
         ) {
             when (message.type) {
-                MessageType.VIDEO -> VideoPane(message = active)
+                MessageType.VIDEO -> VideoPane(message = active, isMuted = videoMuted)
                 else -> androidx.compose.runtime.key(url) { ImagePane(message = active) }
             }
 
@@ -118,6 +128,11 @@ fun MediaViewerOverlay(
                     .padding(8.dp),
                 horizontalArrangement = Arrangement.End,
             ) {
+                if (message.type == MessageType.VIDEO) IconButton(onClick = { videoMuted = !videoMuted }) {
+                    Icon(if (videoMuted) Icons.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
+                        contentDescription = if (videoMuted) "Turn on video sound" else "Play video silently",
+                        tint = Color.White)
+                }
                 if (busy) CircularProgressIndicator(modifier = Modifier.size(32.dp), color = Color.White)
                 IconButton(onClick = { actions = true }, enabled = !busy) {
                     Icon(Icons.Default.MoreVert, contentDescription = "Media actions", tint = Color.White)
@@ -131,13 +146,15 @@ fun MediaViewerOverlay(
                 }
             }
             if (urls.size > 1) Row(Modifier.align(Alignment.BottomCenter).systemBarsPadding().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(enabled = page > 0, onClick = { page-- }) { Icon(Icons.Default.ChevronLeft, "Previous image", tint = Color.White) }
+                IconButton(enabled = page > 0, onClick = { page-- }) { Icon(Icons.Outlined.ChevronLeft, "Previous image", tint = Color.White) }
                 Text("${page + 1}/${urls.size}", color = Color.White)
-                IconButton(enabled = page < urls.lastIndex, onClick = { page++ }) { Icon(Icons.Default.ChevronRight, "Next image", tint = Color.White) }
+                IconButton(enabled = page < urls.lastIndex, onClick = { page++ }) { Icon(Icons.Outlined.ChevronRight, "Next image", tint = Color.White) }
             }
         }
     }
     if (actions) MediaActionsSheet(isImage = message.type == MessageType.IMAGE,
+        isMuted = videoMuted,
+        onToggleSound = if (message.type == MessageType.VIDEO) ({ videoMuted = !videoMuted; actions = false }) else null,
         onDismiss = { actions = false },
         onSave = { actions = false; saver.save(fileMessage) },
         onOpen = { actions = false; opener.open(fileMessage) },
@@ -207,30 +224,63 @@ private fun ImagePane(message: Message) {
 }
 
 @Composable
-private fun VideoPane(message: Message) {
+private fun VideoPane(message: Message, isMuted: Boolean) {
     val signed = rememberSignedMediaUrl(message.mediaUrl)
     val source = rememberExistingLocalMedia(message.localMediaPath) ?: signed
     if (source.isNullOrBlank()) {
         ViewerMessage("Video unavailable")
         return
     }
-    AndroidView(
-        modifier = Modifier.fillMaxSize(),
-        factory = { context ->
-            VideoView(context).apply {
-                setMediaController(MediaController(context).also { it.setAnchorView(this) })
-                if (source.startsWith("content://") || source.startsWith("http")) {
-                    setVideoURI(Uri.parse(source))
-                } else {
-                    setVideoPath(source)
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val video = remember(context, source) { VideoView(context) }
+    val currentMuted by rememberUpdatedState(isMuted)
+    var player by remember(video) { mutableStateOf<android.media.MediaPlayer?>(null) }
+    var failed by remember(video) { mutableStateOf(false) }
+    LaunchedEffect(player, isMuted) {
+        val volume = if (isMuted) 0f else 1f
+        runCatching { player?.setVolume(volume, volume) }
+    }
+    DisposableEffect(video, lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) video.pause()
+        }
+        lifecycle.addObserver(observer)
+        onDispose {
+            lifecycle.removeObserver(observer)
+            video.setOnPreparedListener(null)
+            video.setOnErrorListener(null)
+            video.stopPlayback()
+        }
+    }
+    if (failed) {
+        ViewerMessage("Couldn't play video. Close it and try again.")
+        return
+    }
+    androidx.compose.runtime.key(source) {
+        AndroidView(
+            modifier = Modifier.fillMaxSize(),
+            factory = {
+                video.apply {
+                    setMediaController(MediaController(context).also { it.setAnchorView(this) })
+                    setOnPreparedListener { prepared ->
+                        player = prepared
+                        val volume = if (currentMuted) 0f else 1f
+                        prepared.setVolume(volume, volume)
+                        prepared.isLooping = false
+                        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) pause()
+                    }
+                    setOnErrorListener { _, _, _ -> failed = true; true }
+                    if (source.startsWith("content://") || source.startsWith("http")) {
+                        setVideoURI(Uri.parse(source))
+                    } else {
+                        setVideoPath(source)
+                    }
+                    start()
                 }
-                setOnPreparedListener { it.isLooping = false }
-                setOnErrorListener { _, _, _ -> true }
-                setOnCompletionListener { start() }
-                start()
-            }
-        },
-    )
+            },
+        )
+    }
 }
 
 @Composable

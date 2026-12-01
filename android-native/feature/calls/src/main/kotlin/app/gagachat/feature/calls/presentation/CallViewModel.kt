@@ -23,6 +23,7 @@ import app.gagachat.feature.calls.call.LiveKitCallManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.livekit.android.renderer.SurfaceViewRenderer
 import io.livekit.android.room.participant.ConnectionQuality
+import io.livekit.android.room.track.screencapture.ScreenCaptureParams
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.Job
@@ -103,9 +104,28 @@ data class CallUiState(
     val currentAudioDevice: AudioDeviceInfo? = null,
     /** Live media diagnostics for the in-call stats panel. */
     val diagnostics: CallDiagnostics = CallDiagnostics(),
+    /** True while this device is publishing its screen. */
+    val isScreenSharing: Boolean = false,
+    /** True when the room negotiated end-to-end encryption. */
+    val isEncrypted: Boolean = false,
+    /** True when more than one remote participant is in the room. */
+    val isGroupCall: Boolean = false,
+    /** A remote participant currently sharing their screen, if any. */
+    val screenSharingPeer: CallPeer? = null,
+    /** True when the local participant has raised their hand. */
+    val isHandRaised: Boolean = false,
+    /** Identities with a raised hand, including the local participant. */
+    val raisedHands: Set<String> = emptySet(),
+    /** True when the host locked the room against new joiners. */
+    val isRoomLocked: Boolean = false,
+    /** Latest moderation message from the host, if any. */
+    val moderationNotice: String? = null,
 ) {
     /** The remote participant the call surface should render, if any. */
     val primaryPeer: CallPeer? get() = peers.firstOrNull()
+
+    /** True when any participant (local or remote) is sharing a screen. */
+    val anyScreenShare: Boolean get() = isScreenSharing || screenSharingPeer != null
 }
 
 @HiltViewModel
@@ -197,6 +217,8 @@ class CallViewModel @Inject constructor(
                     }
                     current.copy(
                         peers = peers,
+                        isGroupCall = peers.size > 1,
+                        screenSharingPeer = peers.firstOrNull { it.isScreenSharing },
                         phase = nextPhase,
                         // Latched once the peer joins; never cleared mid-call so a
                         // brief connection still counts as an answered call.
@@ -235,6 +257,36 @@ class CallViewModel @Inject constructor(
         viewModelScope.launch {
             liveKitCallManager.diagnostics.collect { diagnostics ->
                 _state.update { it.copy(diagnostics = diagnostics) }
+            }
+        }
+        viewModelScope.launch {
+            liveKitCallManager.isScreenSharing.collect { sharing ->
+                _state.update { it.copy(isScreenSharing = sharing) }
+            }
+        }
+        viewModelScope.launch {
+            liveKitCallManager.isEncrypted.collect { encrypted ->
+                _state.update { it.copy(isEncrypted = encrypted) }
+            }
+        }
+        viewModelScope.launch {
+            liveKitCallManager.isHandRaised.collect { raised ->
+                _state.update { it.copy(isHandRaised = raised) }
+            }
+        }
+        viewModelScope.launch {
+            liveKitCallManager.raisedHands.collect { hands ->
+                _state.update { it.copy(raisedHands = hands) }
+            }
+        }
+        viewModelScope.launch {
+            liveKitCallManager.isRoomLocked.collect { locked ->
+                _state.update { it.copy(isRoomLocked = locked) }
+            }
+        }
+        viewModelScope.launch {
+            liveKitCallManager.moderationNotice.collect { notice ->
+                _state.update { it.copy(moderationNotice = notice) }
             }
         }
         viewModelScope.launch {
@@ -610,6 +662,25 @@ class CallViewModel @Inject constructor(
     }
 
     /**
+     * Starts or stops sharing this device's screen. [params] carries the
+     * `MediaProjection` consent result and the foreground notification; it is
+     * required when starting and ignored when stopping.
+     */
+    fun setScreenSharing(enabled: Boolean, params: ScreenCaptureParams? = null) {
+        viewModelScope.launch {
+            mediaControlMutex.withLock {
+                val ok = liveKitCallManager.setScreenShareEnabled(enabled, params)
+                _state.update {
+                    it.copy(
+                        isScreenSharing = liveKitCallManager.isScreenSharing.value,
+                        mediaNotice = if (ok) null else "Screen sharing could not start on this device.",
+                    )
+                }
+            }
+        }
+    }
+
+    /**
      * Routes call audio to a specific output (Bluetooth, wired headset, speaker,
      * earpiece). Driven by the in-call audio-device picker.
      */
@@ -635,6 +706,46 @@ class CallViewModel @Inject constructor(
     fun attachRemoteVideo(renderer: SurfaceViewRenderer, identity: String) {
         liveKitCallManager.attachRemoteVideo(renderer, identity)
     }
+
+    /** Binds a remote participant's screen-share track to [renderer]. */
+    fun attachRemoteScreenShare(renderer: SurfaceViewRenderer) {
+        liveKitCallManager.attachRemoteScreenShare(renderer)
+    }
+
+    // ---- Group call controls ----------------------------------------------
+
+    /** Raises or lowers the local participant's hand. */
+    fun setHandRaised(raised: Boolean) = liveKitCallManager.setHandRaised(raised)
+
+    /** Sends a transient emoji reaction to everyone in the call. */
+    fun sendReaction(emoji: String) = liveKitCallManager.sendReaction(emoji)
+
+    /** Host action: ask everyone to mute. */
+    fun requestMuteAll() = liveKitCallManager.requestMuteAll()
+
+    /** Host action: ask one participant to mute. */
+    fun requestMuteParticipant(identity: String) =
+        liveKitCallManager.requestMuteParticipant(identity)
+
+    /** Host action: ask one participant to leave. */
+    fun removeParticipant(identity: String) = liveKitCallManager.removeParticipant(identity)
+
+    /** Host action: lock or unlock the room for new joiners. */
+    fun setRoomLocked(locked: Boolean) = liveKitCallManager.setRoomLocked(locked)
+
+    /** Sets one remote participant's playback volume on this device. */
+    fun setRemoteAudioVolume(identity: String, volume: Float) =
+        liveKitCallManager.setRemoteAudioVolume(identity, volume)
+
+    /** The locally chosen volume for [identity]. */
+    fun remoteAudioVolume(identity: String): Float =
+        liveKitCallManager.remoteAudioVolume(identity)
+
+    /** Dismisses the host moderation banner. */
+    fun clearModerationNotice() = liveKitCallManager.clearModerationNotice()
+
+    /** Emoji reactions arriving from other participants. */
+    val reactions = liveKitCallManager.reactions
 
     /** Detaches [renderer] from whatever track is currently feeding it. */
     fun detachRenderer(renderer: SurfaceViewRenderer) {

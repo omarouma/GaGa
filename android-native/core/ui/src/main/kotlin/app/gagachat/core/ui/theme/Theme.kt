@@ -24,68 +24,70 @@ internal val LightColors = lightColorScheme(
     primary = GagaGreenDark,
     onPrimary = Color.White,
     primaryContainer = GagaGreenContainer,
-    onPrimaryContainer = Color(0xFF075C2E),
-    secondary = Color(0xFF006B57),
+    onPrimaryContainer = Color(0xFF04472A),
+    secondary = Color(0xFF006B52),
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFD6F0E7),
-    onSecondaryContainer = Color(0xFF064C3C),
-    tertiary = Color(0xFF37634B),
+    secondaryContainer = Color(0xFFD1EFE5),
+    onSecondaryContainer = Color(0xFF04473A),
+    // Tertiary is the app's second brand hue: a deep indigo used for
+    // informational/secondary emphasis so the UI is not mono-green.
+    tertiary = Color(0xFF3F4CB8),
     onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFD6EADC),
-    onTertiaryContainer = Color(0xFF173C26),
-    inverseSurface = Color(0xFF26382E),
-    inverseOnSurface = Color(0xFFEFF6F0),
-    inversePrimary = GagaGreenLight,
+    tertiaryContainer = Color(0xFFE0E2FF),
+    onTertiaryContainer = Color(0xFF12185C),
+    inverseSurface = Color(0xFF1E3128),
+    inverseOnSurface = Color(0xFFEDF6F0),
+    inversePrimary = Color(0xFF7BDCA9),
     background = LightBackground,
     onBackground = LightOnSurface,
     surface = LightSurface,
     onSurface = LightOnSurface,
     surfaceVariant = LightSurfaceVariant,
     onSurfaceVariant = LightOnSurfaceVariant,
-    outline = Color(0xFF718078),
+    outline = LightOutlineStrong,
     outlineVariant = LightOutline,
     surfaceTint = GagaGreen,
-    surfaceContainerLowest = Color.White,
-    surfaceContainerLow = Color(0xFFF0F5F1),
-    surfaceContainer = Color(0xFFEBF1EC),
-    surfaceContainerHigh = Color(0xFFE5ECE7),
-    surfaceContainerHighest = Color(0xFFDFE7E1),
-    errorContainer = Color(0xFFFFDAD6),
-    onErrorContainer = Color(0xFF410002),
+    surfaceContainerLowest = LightSurfaceLowest,
+    surfaceContainerLow = LightSurfaceLow,
+    surfaceContainer = LightSurfaceContainer,
+    surfaceContainerHigh = LightSurfaceHigh,
+    surfaceContainerHighest = LightSurfaceHighest,
+    errorContainer = Color(0xFFF9DEDC),
+    onErrorContainer = Color(0xFF410E0B),
     error = ErrorRed,
     onError = Color.White,
 )
 
 internal val DarkColors = darkColorScheme(
     primary = GagaGreenLight,
-    onPrimary = Color(0xFF003300),
-    primaryContainer = GagaGreenDark,
-    onPrimaryContainer = Color.White,
-    secondary = Color(0xFF6EDBB7),
-    onSecondary = Color(0xFF04201D),
-    secondaryContainer = Color(0xFF164D3E),
-    onSecondaryContainer = Color(0xFFBAF1D7),
-    tertiary = Color(0xFFA8D0B1),
-    onTertiary = Color(0xFF123921),
-    tertiaryContainer = Color(0xFF234E34),
-    onTertiaryContainer = Color(0xFFD6EADC),
-    inverseSurface = Color(0xFFE5EEE7),
-    inverseOnSurface = Color(0xFF1B2B22),
-    inversePrimary = GagaGreenDark,
+    onPrimary = Color(0xFF00391F),
+    primaryContainer = GagaGreenDeep,
+    onPrimaryContainer = Color(0xFFB9F2D2),
+    secondary = Color(0xFF5FD8B8),
+    onSecondary = Color(0xFF00382B),
+    secondaryContainer = Color(0xFF0F4A3D),
+    onSecondaryContainer = Color(0xFFB7F0DE),
+    tertiary = Color(0xFFB9C2FF),
+    onTertiary = Color(0xFF1B226B),
+    tertiaryContainer = Color(0xFF2B3487),
+    onTertiaryContainer = Color(0xFFDDE0FF),
+    inverseSurface = Color(0xFFDDE5E0),
+    inverseOnSurface = Color(0xFF1A2B22),
+    inversePrimary = GagaGreenDeep,
     background = DarkBackground,
     onBackground = DarkOnSurface,
     surface = DarkSurface,
     onSurface = DarkOnSurface,
     surfaceVariant = DarkSurfaceVariant,
     onSurfaceVariant = DarkOnSurfaceVariant,
-    outline = Color(0xFF899C8F),
+    outline = DarkOutlineStrong,
     outlineVariant = DarkOutline,
     surfaceTint = GagaGreenLight,
-    surfaceContainerLowest = Color(0xFF0B140F),
-    surfaceContainerLow = Color(0xFF15251C),
-    surfaceContainer = Color(0xFF1B2B22),
-    surfaceContainerHigh = Color(0xFF24352B),
-    surfaceContainerHighest = Color(0xFF2E4035),
+    surfaceContainerLowest = DarkSurfaceLowest,
+    surfaceContainerLow = DarkSurfaceLow,
+    surfaceContainer = DarkSurfaceContainer,
+    surfaceContainerHigh = DarkSurfaceHigh,
+    surfaceContainerHighest = DarkSurfaceHighest,
     errorContainer = Color(0xFF93000A),
     onErrorContainer = Color(0xFFFFDAD6),
     error = Color(0xFFFFB4AB),
@@ -93,9 +95,55 @@ internal val DarkColors = darkColorScheme(
 )
 
 /**
+ * The app's supporting accent ramp. Ten semantic hues, resolved per theme.
+ *
+ * Screens must read these through [GagaTheme.accents] instead of hard-coding a
+ * hex value, so a single edit re-tints every surface that shares the job
+ * ("everything that means *calls* is ocean blue").
+ */
+data class GagaAccents(
+    val brand: Color,
+    val ocean: Color,
+    val sky: Color,
+    val violet: Color,
+    val plum: Color,
+    val amber: Color,
+    val tangerine: Color,
+    val rose: Color,
+    val slate: Color,
+    val gold: Color,
+)
+
+internal val LightAccents = GagaAccents(
+    brand = AccentBrandLight,
+    ocean = AccentOceanLight,
+    sky = AccentSkyLight,
+    violet = AccentVioletLight,
+    plum = AccentPlumLight,
+    amber = AccentAmberLight,
+    tangerine = AccentTangerineLight,
+    rose = AccentRoseLight,
+    slate = AccentSlateLight,
+    gold = AccentGoldLight,
+)
+
+internal val DarkAccents = GagaAccents(
+    brand = AccentBrandDark,
+    ocean = AccentOceanDark,
+    sky = AccentSkyDark,
+    violet = AccentVioletDark,
+    plum = AccentPlumDark,
+    amber = AccentAmberDark,
+    tangerine = AccentTangerineDark,
+    rose = AccentRoseDark,
+    slate = AccentSlateDark,
+    gold = AccentGoldDark,
+)
+
+/**
  * Extra semantic colors that Material 3 does not model directly (chat bubbles,
- * presence dots). Exposed through a CompositionLocal so components can read
- * them without hard-coding light/dark branches.
+ * presence dots, the accent ramp). Exposed through a CompositionLocal so
+ * components can read them without hard-coding light/dark branches.
  */
 data class GagaExtraColors(
     val outgoingBubble: Color,
@@ -108,12 +156,13 @@ data class GagaExtraColors(
     val statusOffline: Color,
     val success: Color,
     val warning: Color,
+    val accents: GagaAccents,
 )
 
 internal val LightExtraColors = GagaExtraColors(
     outgoingBubble = OutgoingBubbleLight,
     incomingBubble = IncomingBubbleLight,
-    onOutgoingBubble = LightOnSurface,
+    onOutgoingBubble = Color(0xFF0E2A1C),
     onIncomingBubble = LightOnSurface,
     statusOnline = StatusOnline,
     statusAway = StatusAway,
@@ -121,6 +170,7 @@ internal val LightExtraColors = GagaExtraColors(
     statusOffline = StatusOffline,
     success = SuccessGreen,
     warning = Color(0xFF8C5000),
+    accents = LightAccents,
 )
 
 internal val DarkExtraColors = GagaExtraColors(
@@ -134,6 +184,7 @@ internal val DarkExtraColors = GagaExtraColors(
     statusOffline = DarkOnSurfaceVariant,
     success = GagaGreenLight,
     warning = Color(0xFFFFCE84),
+    accents = DarkAccents,
 )
 
 val LocalGagaExtraColors = staticCompositionLocalOf { LightExtraColors }
@@ -141,6 +192,10 @@ val LocalGagaExtraColors = staticCompositionLocalOf { LightExtraColors }
 object GagaTheme {
     val extraColors: GagaExtraColors
         @Composable get() = LocalGagaExtraColors.current
+
+    /** The ten-hue supporting accent ramp for the current theme. */
+    val accents: GagaAccents
+        @Composable get() = LocalGagaExtraColors.current.accents
 }
 
 val LocalGagaLayoutSize = androidx.compose.runtime.staticCompositionLocalOf { app.gagachat.core.model.LayoutSize.COMPACT }

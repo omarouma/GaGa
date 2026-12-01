@@ -43,7 +43,7 @@ import app.gagachat.core.database.entity.UserEntity
         ContactPhotoOverrideEntity::class,
         SyncStateEntity::class,
     ],
-    version = 9,
+    version = 10,
     exportSchema = true,
 )
 abstract class GagaDatabase : RoomDatabase() {
@@ -59,6 +59,13 @@ abstract class GagaDatabase : RoomDatabase() {
 
     companion object {
         const val NAME = "gaga.db"
+
+        /** Additive: preserve existing messages and pending contact-card sends. */
+        val MIGRATION_9_10 = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE messages ADD COLUMN contactUserId TEXT")
+            }
+        }
 
         /**
          * v1 → v2: add the cached social-graph sizes to `users` so the profile

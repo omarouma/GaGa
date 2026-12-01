@@ -89,12 +89,25 @@ async function authenticate(req: Request): Promise<string | null> {
   const authorization = req.headers.get('Authorization') ?? '';
   if (!authorization.startsWith('Bearer ') || !SUPABASE_URL || !SUPABASE_ANON_KEY) return null;
   try {
+    const headers = { Authorization: authorization, apikey: SUPABASE_ANON_KEY };
     const response = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
-      headers: { Authorization: authorization, apikey: SUPABASE_ANON_KEY },
+      headers,
+      signal: AbortSignal.timeout(8000),
     });
     if (!response.ok) return null;
     const user = await response.json() as { id?: string };
-    return user.id ?? null;
+    if (typeof user.id !== 'string' || !user.id) return null;
+
+    // Auth /user validates the JWT, but a signed JWT can outlive logout or
+    // remote session revocation. Require the session row for every token mint.
+    const session = await fetch(`${SUPABASE_URL}/rest/v1/rpc/gaga_session_active`, {
+      method: 'POST',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: '{}',
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!session.ok || await session.json() !== true) return null;
+    return user.id;
   } catch {
     return null;
   }

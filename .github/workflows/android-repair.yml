@@ -5,7 +5,7 @@ concurrency:
 
 on:
   push:
-    branches: [main, codex/gaga-livekit-call-repair]
+    branches: [main, codex/gaga-livekit-call-repair, codex/chatroom-completion-2.8.25, codex/gaga-remediation-2.8.26]
     tags: ['android-*']
   pull_request:
     paths:
@@ -40,6 +40,8 @@ jobs:
           node-version: '24'
       - name: Test LiveKit token authorization
         run: node --test supabase/functions/livekit-token/tests/token.test.mjs supabase/functions/create-call/tests/admission.test.mjs
+      - name: Test translation session authorization
+        run: node --test supabase/functions/translate-message/tests/auth.test.mjs
       - name: Test friend-event push authorization
         run: node --test supabase/functions/friend-event-push/tests/dispatch.test.mjs
       - name: Test FCM notification recipient protection
@@ -128,7 +130,7 @@ jobs:
           git rev-parse HEAD > deliverables/SOURCE-COMMIT.txt
       - name: Compile release and test messaging and call contracts
         working-directory: android-native
-        run: gradle --no-daemon --no-build-cache --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx3072m -XX:MaxMetaspaceSize=2048m -Dfile.encoding=UTF-8' -Pksp.incremental=false :feature:dailylife:compileReleaseKotlin :feature:dailylife:testReleaseUnitTest :feature:profile:testReleaseUnitTest :feature:settings:compileReleaseKotlin :app:assembleRelease :app:bundleRelease :app:testReleaseUnitTest :core:model:test :core:ui:testReleaseUnitTest :core:data:testReleaseUnitTest :core:network:testReleaseUnitTest :feature:chat:testReleaseUnitTest :feature:auth:testReleaseUnitTest :feature:home:testReleaseUnitTest :feature:qr:testReleaseUnitTest :feature:calls:testReleaseUnitTest :feature:wallet:testReleaseUnitTest
+        run: gradle --no-daemon --no-build-cache --max-workers=2 '-Dorg.gradle.jvmargs=-Xmx3072m -XX:MaxMetaspaceSize=2048m -Dfile.encoding=UTF-8' -Pksp.incremental=false :feature:profile:testReleaseUnitTest :feature:settings:compileReleaseKotlin :app:assembleRelease :app:bundleRelease :app:testReleaseUnitTest :core:model:test :core:ui:testReleaseUnitTest :core:data:testReleaseUnitTest :core:network:testReleaseUnitTest :feature:chat:testReleaseUnitTest :feature:auth:testReleaseUnitTest :feature:home:testReleaseUnitTest :feature:qr:testReleaseUnitTest :feature:calls:testReleaseUnitTest :feature:wallet:testReleaseUnitTest
       - name: Package release artifacts
         run: |
           mkdir -p deliverables

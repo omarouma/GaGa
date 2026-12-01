@@ -30,32 +30,32 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Accessibility
-import androidx.compose.material.icons.filled.BatteryAlert
-import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.outlined.Accessibility
+import androidx.compose.material.icons.outlined.BatteryAlert
+import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Contacts
-import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.outlined.Contacts
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.filled.DeleteSweep
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.Storage
-import androidx.compose.material.icons.filled.SystemUpdate
-import androidx.compose.material.icons.filled.Vibration
+import androidx.compose.material.icons.outlined.Storage
+import androidx.compose.material.icons.outlined.SystemUpdate
+import androidx.compose.material.icons.outlined.Vibration
 import androidx.compose.material3.Icon
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -99,6 +99,7 @@ import app.gagachat.core.ui.component.GagaScaffold
 import app.gagachat.core.ui.component.GagaSectionHeader
 import app.gagachat.core.ui.component.GagaPasswordField
 import app.gagachat.core.ui.component.GagaSettingsRow
+import app.gagachat.core.ui.theme.GagaGreen
 import app.gagachat.core.ui.theme.GagaDimens
 import kotlinx.coroutines.launch
 
@@ -144,6 +145,51 @@ fun NotificationsSettingsScreen(
         onDispose { callPermissionsOwner.lifecycle.removeObserver(observer) }
     }
     var selectingPreview by remember { mutableStateOf(false) }
+    var selectingRingtone by remember { mutableStateOf(false) }
+    if (selectingRingtone) {
+        AlertDialog(
+            onDismissRequest = { selectingRingtone = false },
+            title = { Text("Call ringtone") },
+            text = {
+                Column {
+                    app.gagachat.core.data.preferences.CallToneStyle.entries.forEach { style ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .selectable(
+                                    selected = state.callToneStyle == style,
+                                    onClick = {
+                                        viewModel.setCallToneStyle(style)
+                                        selectingRingtone = false
+                                    },
+                                )
+                                .padding(vertical = GagaDimens.space8),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(
+                                selected = state.callToneStyle == style,
+                                onClick = {
+                                    viewModel.setCallToneStyle(style)
+                                    selectingRingtone = false
+                                },
+                            )
+                            Column(modifier = Modifier.padding(start = GagaDimens.space8)) {
+                                Text(style.label, style = MaterialTheme.typography.bodyLarge)
+                                Text(
+                                    style.description,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { selectingRingtone = false }) { Text("Done") }
+            },
+        )
+    }
     if (selectingPreview) AlertDialog(onDismissRequest = { selectingPreview = false }, title = { Text("Notification previews") }, text = { Column { app.gagachat.core.data.preferences.NotificationPreview.entries.forEach { value -> TextButton(onClick = { viewModel.setPreview(value); selectingPreview = false }) { Text(value.label) } } } }, confirmButton = {})
     GagaScaffold(title = "Notifications", onBack = onBack) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())) {
@@ -153,7 +199,7 @@ fun NotificationsSettingsScreen(
             GagaSettingsRow(
                 title = "GaGa notifications",
                 subtitle = "Master switch for messages, calls and other alerts",
-                leadingIcon = Icons.Filled.Notifications,
+                leadingIcon = Icons.Outlined.Notifications,
                 trailing = {
                     Switch(
                         checked = state.notificationsEnabled,
@@ -176,7 +222,7 @@ fun NotificationsSettingsScreen(
             GagaSettingsRow(
                 title = "Preview message sound",
                 subtitle = "Hear the system message tone · respects Silent and Do Not Disturb",
-                leadingIcon = Icons.Filled.NotificationsActive,
+                leadingIcon = Icons.Outlined.NotificationsActive,
                 onClick = viewModel::previewMessageSound,
             )
             GagaSettingsRow(
@@ -205,7 +251,7 @@ fun NotificationsSettingsScreen(
             GagaSettingsRow(
                 title = "Call vibration",
                 subtitle = "Vibrate when a call is ringing",
-                leadingIcon = Icons.Filled.Vibration,
+                leadingIcon = Icons.Outlined.Vibration,
                 trailing = {
                     Switch(
                         checked = state.callVibrationEnabled,
@@ -323,7 +369,7 @@ fun PrivacySettingsScreen(
             Text("Group invitation controls are being completed; direct messaging and calling controls apply now.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(16.dp))
             GagaSettingsRow(title = "Read receipts", subtitle = "Share read state in direct and group chats", trailing = { Switch(checked = state.privacy.readReceipts, enabled = !state.privacyLoading && !state.privacySaving && state.privacyError == null, onCheckedChange = viewModel::setReadReceiptsEnabled) })
             GagaSettingsRow(title = "Typing indicator", subtitle = "Share typing activity; indicators expire automatically", trailing = { Switch(checked = state.privacy.typingIndicator, enabled = !state.privacyLoading && !state.privacySaving && state.privacyError == null, onCheckedChange = { viewModel.savePrivacyBoolean("typing_indicator", it) }) })
-            GagaSettingsRow(title = "Blocked users", subtitle = "Manage blocked accounts", leadingIcon = Icons.Filled.Lock, onClick = onOpenBlocked)
+            GagaSettingsRow(title = "Blocked users", subtitle = "Manage blocked accounts", leadingIcon = Icons.Outlined.Lock, onClick = onOpenBlocked)
             GagaSectionHeader("Discovery")
             for ((key, title, value) in listOf(Triple("discover_phone", "Find me by phone", state.privacy.discoverPhone), Triple("discover_email", "Find me by email", state.privacy.discoverEmail), Triple("discover_id", "Find me by exact GaGa ID", state.privacy.discoverId), Triple("recommendations", "Include me in people recommendations", state.privacy.recommendations))) {
                 GagaSettingsRow(title = title, subtitle = "Independent of contact-detail visibility", trailing = { Switch(checked = value, enabled = !state.privacyLoading && !state.privacySaving && state.privacyError == null, onCheckedChange = { viewModel.savePrivacyBoolean(key, it) }) })
@@ -464,7 +510,7 @@ fun StorageSettingsScreen(
             GagaSettingsRow(
                 title = "Lite Mode",
                 subtitle = "Save data: no auto-download, lighter media, throttled sync",
-                leadingIcon = Icons.Filled.BatteryAlert,
+                leadingIcon = Icons.Outlined.BatteryAlert,
                 trailing = {
                     Switch(
                         checked = state.liteModeEnabled,
@@ -480,7 +526,7 @@ fun StorageSettingsScreen(
                 } else {
                     "Automatically download photos and videos"
                 },
-                leadingIcon = Icons.Filled.Storage,
+                leadingIcon = Icons.Outlined.Storage,
                 trailing = {
                     Switch(
                         checked = state.autoDownloadEnabled && !state.liteModeEnabled,
@@ -553,7 +599,7 @@ fun AboutSettingsScreen(onBack: () -> Unit, onOpenUpdate: () -> Unit = {}) {
                 .padding(GagaDimens.space16),
         ) {
             Icon(
-                Icons.Filled.Info,
+                Icons.Outlined.Info,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
             )
@@ -576,7 +622,7 @@ fun AboutSettingsScreen(onBack: () -> Unit, onOpenUpdate: () -> Unit = {}) {
             GagaSettingsRow(
                 title = "App update",
                 subtitle = "Check for and install the latest version",
-                leadingIcon = Icons.Filled.SystemUpdate,
+                leadingIcon = Icons.Outlined.SystemUpdate,
                 leadingIconTint = MaterialTheme.colorScheme.primary,
                     leadingIconContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
                 onClick = onOpenUpdate,
@@ -594,7 +640,7 @@ fun AboutSettingsScreen(onBack: () -> Unit, onOpenUpdate: () -> Unit = {}) {
             GagaSettingsRow(
                 title = "Contact support",
                 subtitle = SUPPORT_EMAIL,
-                leadingIcon = Icons.Filled.Email,
+                leadingIcon = Icons.Outlined.Email,
                 leadingIconTint = MaterialTheme.colorScheme.primary,
                     leadingIconContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
                 onClick = { emailSupport(context) },
@@ -603,7 +649,7 @@ fun AboutSettingsScreen(onBack: () -> Unit, onOpenUpdate: () -> Unit = {}) {
             GagaSettingsRow(
                 title = "Open-source licences",
                 subtitle = "Libraries used in this app",
-                leadingIcon = Icons.Filled.Description,
+                leadingIcon = Icons.Outlined.Description,
                 leadingIconTint = MaterialTheme.colorScheme.primary,
                     leadingIconContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
                 onClick = { showLicenses = true },
@@ -619,7 +665,7 @@ fun AboutSettingsScreen(onBack: () -> Unit, onOpenUpdate: () -> Unit = {}) {
             GagaDivider()
             GagaSettingsRow(
                 title = "Privacy policy",
-                leadingIcon = Icons.Filled.Lock,
+                leadingIcon = Icons.Outlined.Lock,
                 leadingIconTint = MaterialTheme.colorScheme.primary,
                     leadingIconContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
                 onClick = { runCatching { uriHandler.openUri(PRIVACY_URL) } },
@@ -628,7 +674,7 @@ fun AboutSettingsScreen(onBack: () -> Unit, onOpenUpdate: () -> Unit = {}) {
             GagaSettingsRow(
                 title = "Copy version info",
                 subtitle = "Version $versionLabel",
-                leadingIcon = Icons.Filled.ContentCopy,
+                leadingIcon = Icons.Outlined.ContentCopy,
                 leadingIconTint = MaterialTheme.colorScheme.primary,
                     leadingIconContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
                 onClick = {
@@ -699,7 +745,7 @@ fun AppPermissionsScreen(onBack: () -> Unit) {
                 label = "Notifications",
                 description = "Message and call alerts",
                 permissions = notificationPermissions(),
-                icon = Icons.Filled.NotificationsActive,
+                icon = Icons.Outlined.NotificationsActive,
                 // Before Android 13 notifications are an OS setting, not a prompt.
                 managed = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU,
             ),
@@ -707,7 +753,7 @@ fun AppPermissionsScreen(onBack: () -> Unit) {
                 label = "Camera",
                 description = "Video calls and QR scanning",
                 permissions = listOf(Manifest.permission.CAMERA),
-                icon = Icons.Filled.CameraAlt,
+                icon = Icons.Outlined.CameraAlt,
             ),
             PermRow(
                 label = "Microphone",
@@ -719,20 +765,20 @@ fun AppPermissionsScreen(onBack: () -> Unit) {
                 label = "Contacts",
                 description = "Optional — you can also add people by GaGa ID or QR",
                 permissions = listOf(Manifest.permission.READ_CONTACTS),
-                icon = Icons.Filled.Contacts,
+                icon = Icons.Outlined.Contacts,
             ),
             PermRow(
                 label = "Photos & media",
                 description = "Android's file picker grants access only to photos or files you select.",
                 permissions = emptyList(),
-                icon = Icons.Filled.PhotoLibrary,
+                icon = Icons.Outlined.PhotoLibrary,
                 managed = true,
             ),
             PermRow(
                 label = "Location",
                 description = "Share your location in chats",
                 permissions = listOf(Manifest.permission.ACCESS_FINE_LOCATION),
-                icon = Icons.Filled.LocationOn,
+                icon = Icons.Outlined.LocationOn,
             ),
         )
     }
@@ -798,12 +844,12 @@ fun AppPermissionsScreen(onBack: () -> Unit) {
                     "Not allowed. Android may delay calls when the app is idle. Tap to open " +
                         "battery settings and let GaGa run in the background."
                 },
-                leadingIcon = Icons.Filled.BatteryAlert,
+                leadingIcon = Icons.Outlined.BatteryAlert,
                 leadingIconTint = MaterialTheme.colorScheme.onSurfaceVariant,
                 onClick = { BatteryOptimization.request(context) },
                 trailing = {
                     Icon(
-                        imageVector = if (batteryExempt) Icons.Filled.CheckCircle else Icons.Filled.Info,
+                        imageVector = if (batteryExempt) Icons.Filled.CheckCircle else Icons.Outlined.Info,
                         contentDescription = if (batteryExempt) "Allowed" else "Action needed",
                         tint = if (batteryExempt) MaterialTheme.colorScheme.primary
                         else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -830,7 +876,7 @@ fun AppPermissionsScreen(onBack: () -> Unit) {
                     ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     runCatching { context.startActivity(intent) }
                 },
-                leadingIcon = Icons.AutoMirrored.Filled.OpenInNew,
+                leadingIcon = Icons.AutoMirrored.Outlined.OpenInNew,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = GagaDimens.space16),
@@ -894,9 +940,9 @@ private fun PermissionStatusRow(
     }
     val statusIcon = when (state) {
         PermState.ALLOWED -> Icons.Filled.CheckCircle
-        PermState.PARTIAL -> Icons.Filled.PhotoLibrary
+        PermState.PARTIAL -> Icons.Outlined.PhotoLibrary
         PermState.DENIED -> Icons.Filled.Close
-        PermState.MANAGED -> Icons.Filled.Info
+        PermState.MANAGED -> Icons.Outlined.Info
     }
     GagaSettingsRow(
         title = row.label,
@@ -972,7 +1018,7 @@ fun SecuritySettingsScreen(
                 title = "App lock",
                 subtitle = if (secureDevice) "Require device unlock to open GaGa Chat" else "Set a device PIN, pattern or password first",
                 onClick = { if (!secureDevice) context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) },
-                leadingIcon = Icons.Filled.Lock,
+                leadingIcon = Icons.Outlined.Lock,
                 trailing = {
                     Switch(
                         checked = state.appLockEnabled,
@@ -1063,7 +1109,7 @@ fun AccessibilitySettingsScreen(
                         )
                     }
                 },
-                leadingIcon = Icons.Filled.Accessibility,
+                leadingIcon = Icons.Outlined.Accessibility,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = GagaDimens.space16),
@@ -1216,7 +1262,7 @@ private const val TERMS_URL = "https://gagachat.app/terms"
 private const val PRIVACY_URL = "https://gagachat.app/privacy"
 
 // Single brand green for non-destructive leading icons (spec §1).
-private val AboutGreen = Color(0xFF087F4B)
+private val AboutGreen = GagaGreen
 
 /**
  * The principal open-source components that make up GaGa Chat. Full licence

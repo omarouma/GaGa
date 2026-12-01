@@ -46,7 +46,7 @@ class RegisterViewModel @Inject constructor(
         if (current.isSubmitting || current.isAuthenticated) return
         val displayNameError = if (current.displayName.trim().length < 2) "Enter your name" else null
         val identifierError = validateIdentifier(current.identifier)
-        val passwordError = if (current.password.length < 6) "Password must be at least 6 characters" else null
+        val passwordError = if (current.password.length < 8) "Password must be at least 8 characters" else null
         val confirmError = if (current.confirmPassword != current.password) "Passwords do not match" else null
         if (displayNameError != null || identifierError != null || passwordError != null || confirmError != null) {
             _state.update {

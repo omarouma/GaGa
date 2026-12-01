@@ -3,10 +3,10 @@ package app.gagachat.core.ui.state
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CloudOff
-import androidx.compose.material.icons.filled.Inbox
-import androidx.compose.material.icons.filled.LockClock
-import androidx.compose.material.icons.filled.NoEncryption
+import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.Inbox
+import androidx.compose.material.icons.outlined.LockClock
+import androidx.compose.material.icons.outlined.NoEncryption
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -27,7 +27,7 @@ fun <T> GagaStateHost(
     modifier: Modifier = Modifier,
     onRetry: (() -> Unit)? = null,
     onSessionExpired: (() -> Unit)? = null,
-    emptyIcon: ImageVector = Icons.Filled.Inbox,
+    emptyIcon: ImageVector = Icons.Outlined.Inbox,
     emptyTitle: String = "Nothing here yet",
     emptyDescription: String? = null,
     emptyAction: (@Composable () -> Unit)? = null,
@@ -64,7 +64,7 @@ fun <T> GagaStateHost(
         )
 
         is ScreenState.PermissionDenied -> GagaEmptyState(
-            icon = Icons.Filled.NoEncryption,
+            icon = Icons.Outlined.NoEncryption,
             title = permissionTitle,
             modifier = modifier,
             description = permissionDescription
@@ -73,7 +73,7 @@ fun <T> GagaStateHost(
         )
 
         ScreenState.SessionExpired -> GagaEmptyState(
-            icon = Icons.Filled.LockClock,
+            icon = Icons.Outlined.LockClock,
             title = "Session expired",
             modifier = modifier,
             description = "For your security you've been signed out. Please sign in again.",
@@ -91,4 +91,4 @@ fun <T> GagaStateHost(
 }
 
 /** Offline-state icon reused by callers that build custom offline UIs. */
-val OfflineIcon: ImageVector get() = Icons.Filled.CloudOff
+val OfflineIcon: ImageVector get() = Icons.Outlined.CloudOff

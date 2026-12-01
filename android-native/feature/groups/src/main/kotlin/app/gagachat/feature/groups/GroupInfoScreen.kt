@@ -1,6 +1,7 @@
 package app.gagachat.feature.groups
 
 import android.net.Uri
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,16 +15,17 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.PersonAdd
-import androidx.compose.material.icons.filled.PersonRemove
+import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -36,16 +38,25 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.gagachat.core.model.CircleType
 import app.gagachat.core.model.Group
+import app.gagachat.core.model.GroupAccess
+import app.gagachat.core.model.GroupMember
+import app.gagachat.core.model.searchMembers
+import app.gagachat.core.model.accessFor
+import app.gagachat.core.model.canRemoveMember
 import app.gagachat.core.ui.component.GagaAvatar
+import app.gagachat.core.ui.component.GagaConversationSettings
 import app.gagachat.core.ui.component.GagaAvatarPicker
 import app.gagachat.core.ui.component.GagaListRow
+import app.gagachat.core.ui.component.GagaPrimaryButton
 import app.gagachat.core.ui.component.GagaScaffold
 import app.gagachat.core.ui.component.GagaSecondaryButton
 import app.gagachat.core.ui.component.GagaSectionHeader
@@ -59,16 +70,25 @@ import app.gagachat.core.ui.theme.GagaDimens
 fun GroupInfoScreen(
     onLeft: () -> Unit,
     onBack: () -> Unit,
+    onOpenConversation: (String) -> Unit,
     viewModel: GroupInfoViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val friends by viewModel.friends.collectAsStateWithLifecycle()
     val action by viewModel.action.collectAsStateWithLifecycle()
+    val conversation by viewModel.conversation.collectAsStateWithLifecycle()
     val me = viewModel.currentUserId
     val snackbarHostState = remember { SnackbarHostState() }
 
     var showEdit by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
+    var showLeaveConfirm by rememberSaveable { mutableStateOf(false) }
+    var memberQuery by rememberSaveable { mutableStateOf("") }
+    var showAllMembers by rememberSaveable { mutableStateOf(false) }
+    var selectedMemberId by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingRemoveId by rememberSaveable { mutableStateOf<String?>(null) }
+    var showAddMembers by rememberSaveable { mutableStateOf(false) }
+    var friendQuery by rememberSaveable { mutableStateOf("") }
 
     LaunchedEffect(action.errorMessage) {
         action.errorMessage?.let {
@@ -84,15 +104,16 @@ fun GroupInfoScreen(
     }
 
     val group = state.dataOrNull()
-    val isAdmin = group?.members?.firstOrNull { it.userId == me }?.isAdmin == true
+    val access = group?.accessFor(me)
 
     GagaScaffold(
         title = "Group info",
         onBack = onBack,
         snackbarHostState = snackbarHostState,
         actions = {
-            if (isAdmin) {
+            if (access?.canEdit == true) {
                 GroupOverflowMenu(
+                    canDelete = access.canDelete,
                     onEdit = { showEdit = true },
                     onDelete = { showDeleteConfirm = true },
                 )
@@ -104,57 +125,127 @@ fun GroupInfoScreen(
             modifier = Modifier.fillMaxSize().padding(padding),
             onRetry = viewModel::refresh,
         ) { group ->
-            val isAdmin = group.members.firstOrNull { it.userId == me }?.isAdmin == true
+            val access = group.accessFor(me)
             val memberIds = group.members.map { it.userId }.toSet()
             val addable = friends.filter { !memberIds.contains(it.user.id) }
 
             LazyColumn(modifier = Modifier.fillMaxSize()) {
-                item { GroupHeader(group) }
-                item { GagaSectionHeader("Members (${group.memberCount})") }
-                items(group.members, key = { it.id }) { member ->
-                    GagaListRow(
-                        title = member.displayName ?: if (member.userId == me) "You" else "Member",
-                        subtitle = member.role.name.lowercase().replaceFirstChar { it.uppercase() },
-                        avatar = { GagaAvatar(imageUrl = member.avatar, name = member.displayName) },
-                        trailing = {
-                            if (isAdmin && member.userId != me) {
-                                IconButton(onClick = { viewModel.removeMember(member.userId) }) {
-                                    Icon(
-                                        Icons.Filled.PersonRemove,
-                                        contentDescription = "Remove member",
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
+                item {
+                    GroupHeader(group, access)
+                    if (access.isMember) {
+                        GagaPrimaryButton(
+                            text = "Open group chat",
+                            onClick = { onOpenConversation(group.id) },
+                            modifier = Modifier.padding(horizontal = GagaDimens.space16),
+                            leadingIcon = Icons.AutoMirrored.Outlined.Chat,
+                        )
+                    }
+                }
+                item {
+                    GagaSectionHeader("Chat settings")
+                    GagaConversationSettings(
+                        isPinned = conversation?.isPinned ?: false,
+                        isMuted = conversation?.isMuted ?: false,
+                        enabled = conversation != null && access.isMember && !action.isBusy && !action.isUploadingAvatar,
+                        onPinnedChange = viewModel::setPinned,
+                        onMutedChange = viewModel::setMuted,
+                    )
+                    GagaSectionHeader("Members (${group.memberCount})")
+                    OutlinedTextField(
+                        value = memberQuery,
+                        onValueChange = { memberQuery = it },
+                        label = { Text("Search group members") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = GagaDimens.space16),
+                    )
+                    Spacer(Modifier.height(GagaDimens.space12))
+                }
+                val matchingMembers = group.searchMembers(memberQuery, me)
+                if (memberQuery.isNotBlank() || showAllMembers) {
+                    if (matchingMembers.isEmpty()) item {
+                        Text("No members found", modifier = Modifier.padding(GagaDimens.space16))
+                    }
+                    items(matchingMembers, key = { it.id }) { member ->
+                        GagaListRow(
+                            title = memberLabel(member, me),
+                            subtitle = member.role.name.lowercase().replaceFirstChar { it.uppercase() },
+                            avatar = { GagaAvatar(imageUrl = member.avatar, name = memberLabel(member, me)) },
+                            modifier = Modifier.clickable(onClickLabel = "View member details") { selectedMemberId = member.userId },
+                        )
+                    }
+                } else {
+                    items(group.members.take(12).chunked(4), key = { it.first().id }) { row ->
+                        Row(Modifier.fillMaxWidth().padding(horizontal = GagaDimens.space12)) {
+                            row.forEach { member ->
+                                Column(
+                                    modifier = Modifier.weight(1f)
+                                        .clickable(onClickLabel = "View member details") { selectedMemberId = member.userId }
+                                        .padding(horizontal = 4.dp, vertical = 12.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                ) {
+                                    GagaAvatar(imageUrl = member.avatar, name = memberLabel(member, me), size = 52.dp)
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(memberLabel(member, me), style = MaterialTheme.typography.bodySmall,
+                                        maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
-                        },
-                    )
+                            repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
                 }
-
-                if (addable.isNotEmpty()) {
-                    item { GagaSectionHeader("Add members") }
-                    items(addable, key = { it.user.id }) { friend ->
-                        GagaListRow(
-                            title = friend.user.displayLabel,
-                            subtitle = friend.user.username?.let { "@$it" },
-                            avatar = { GagaAvatar(imageUrl = friend.user.avatar, name = friend.user.displayLabel) },
-                            trailing = {
-                                IconButton(onClick = { viewModel.addMembers(listOf(friend.user.id)) }) {
-                                    Icon(
-                                        Icons.Filled.PersonAdd,
-                                        contentDescription = "Add member",
-                                        tint = MaterialTheme.colorScheme.primary,
-                                    )
-                                }
-                            },
-                        )
+                if (memberQuery.isBlank() && group.members.isNotEmpty()) item {
+                    TextButton(onClick = { showAllMembers = !showAllMembers }, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (showAllMembers) "Show member preview" else "View all ${group.memberCount} members")
+                    }
+                }
+                group.members.firstOrNull { it.userId == me && it.joinedAt > 0 }?.let { membership ->
+                    item {
+                        GagaListRow(title = "You joined", subtitle = java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM)
+                            .format(java.util.Date(membership.joinedAt)))
+                    }
+                }
+                if (access.canManageMembers && addable.isNotEmpty()) {
+                    item {
+                        TextButton(onClick = { showAddMembers = !showAddMembers }, modifier = Modifier.fillMaxWidth()) {
+                            Text(if (showAddMembers) "Hide available contacts" else "Add members")
+                        }
+                    }
+                    if (showAddMembers) {
+                        item {
+                            OutlinedTextField(value = friendQuery, onValueChange = { friendQuery = it },
+                                label = { Text("Search your contacts") }, singleLine = true,
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = GagaDimens.space16))
+                        }
+                        val matchingFriends = addable.filter {
+                            it.user.displayLabel.contains(friendQuery.trim(), ignoreCase = true) ||
+                                it.user.username?.contains(friendQuery.trim(), ignoreCase = true) == true
+                        }
+                        if (matchingFriends.isEmpty()) item {
+                            Text("No contacts found", modifier = Modifier.padding(GagaDimens.space16))
+                        }
+                        items(matchingFriends, key = { it.user.id }) { friend ->
+                            GagaListRow(
+                                title = friend.user.displayLabel,
+                                subtitle = friend.user.username?.let { "@$it" },
+                                avatar = { GagaAvatar(imageUrl = friend.user.avatar, name = friend.user.displayLabel) },
+                                trailing = {
+                                    IconButton(enabled = !action.isBusy && !action.isUploadingAvatar,
+                                        onClick = { viewModel.addMembers(listOf(friend.user.id)) }) {
+                                        Icon(Icons.Outlined.PersonAdd, contentDescription = "Add ${friend.user.displayLabel} to group",
+                                            tint = MaterialTheme.colorScheme.primary)
+                                    }
+                                },
+                            )
+                        }
                     }
                 }
 
                 item {
                     Spacer(Modifier.height(GagaDimens.space16))
-                    GagaSecondaryButton(
+                    if (access.canLeave) GagaSecondaryButton(
+                        enabled = !action.isBusy && !action.isUploadingAvatar,
                         text = "Leave group",
-                        onClick = { viewModel.leave(onLeft) },
+                        onClick = { showLeaveConfirm = true },
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = GagaDimens.space16),
@@ -163,6 +254,49 @@ fun GroupInfoScreen(
                 }
             }
         }
+    }
+
+    val selectedMember = group?.members?.firstOrNull { it.userId == selectedMemberId }
+    if (selectedMember != null) {
+        AlertDialog(
+            onDismissRequest = { selectedMemberId = null },
+            title = { Text(memberLabel(selectedMember, me)) },
+            text = { Column {
+                Text(selectedMember.role.name.lowercase().replaceFirstChar { it.uppercase() })
+                if (selectedMember.joinedAt > 0) Text("Joined " + java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM)
+                    .format(java.util.Date(selectedMember.joinedAt)))
+                if (group?.canRemoveMember(me, selectedMember.userId) == true) TextButton(
+                    enabled = !action.isBusy && !action.isUploadingAvatar,
+                    onClick = { pendingRemoveId = selectedMember.userId; selectedMemberId = null },
+                ) { Text("Remove from group", color = MaterialTheme.colorScheme.error) }
+            } },
+            confirmButton = { TextButton(onClick = { selectedMemberId = null }) { Text("Close") } },
+        )
+    }
+    val pendingRemove = group?.members?.firstOrNull { it.userId == pendingRemoveId }
+    if (pendingRemove != null) {
+        AlertDialog(
+            onDismissRequest = { pendingRemoveId = null },
+            title = { Text("Remove member?") },
+            text = { Text("Remove ${memberLabel(pendingRemove, me)} from this group? They will lose access to new group messages.") },
+            confirmButton = { TextButton(enabled = !action.isBusy && !action.isUploadingAvatar, onClick = {
+                pendingRemoveId = null
+                viewModel.removeMember(pendingRemove.userId)
+            }) { Text("Remove", color = MaterialTheme.colorScheme.error) } },
+            dismissButton = { TextButton(onClick = { pendingRemoveId = null }) { Text("Cancel") } },
+        )
+    }
+    if (showLeaveConfirm) {
+        AlertDialog(
+            onDismissRequest = { showLeaveConfirm = false },
+            title = { Text("Leave group?") },
+            text = { Text("You will stop receiving messages from this group. A member will need to invite you to join again.") },
+            confirmButton = { TextButton(enabled = !action.isBusy && !action.isUploadingAvatar, onClick = {
+                showLeaveConfirm = false
+                viewModel.leave(onLeft)
+            }) { Text("Leave group", color = MaterialTheme.colorScheme.error) } },
+            dismissButton = { TextButton(onClick = { showLeaveConfirm = false }) { Text("Cancel") } },
+        )
     }
 
     if (showEdit && group != null) {
@@ -200,6 +334,7 @@ fun GroupInfoScreen(
 
 @Composable
 private fun GroupOverflowMenu(
+    canDelete: Boolean,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -210,10 +345,10 @@ private fun GroupOverflowMenu(
     DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
         DropdownMenuItem(
             text = { Text("Edit group") },
-            leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null) },
+            leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) },
             onClick = { expanded = false; onEdit() },
         )
-        DropdownMenuItem(
+        if (canDelete) DropdownMenuItem(
             text = { Text("Delete group") },
             leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null) },
             onClick = { expanded = false; onDelete() },
@@ -297,38 +432,91 @@ private fun EditGroupDialog(
 }
 
 @Composable
-private fun GroupHeader(group: Group) {
-    Column(
+private fun GroupHeader(group: Group, access: GroupAccess) {
+    androidx.compose.material3.Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(GagaDimens.space24),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .padding(horizontal = GagaDimens.space16, vertical = GagaDimens.space12),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
-        GagaAvatar(imageUrl = group.avatar, name = group.name, size = 96.dp)
-        Spacer(Modifier.height(GagaDimens.space12))
-        Text(text = group.name, style = MaterialTheme.typography.titleLarge)
-        if (!group.description.isNullOrBlank()) {
-            Spacer(Modifier.height(GagaDimens.space4))
+        Column(
+            modifier = Modifier.padding(GagaDimens.space16),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            GagaAvatar(imageUrl = group.avatar, name = group.name, size = 88.dp)
+            Spacer(Modifier.height(GagaDimens.space12))
             Text(
-                text = group.description!!,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = group.name,
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface,
             )
-        }
-        // GaGa Circles: the purpose and the structured tools it surfaces.
-        Spacer(Modifier.height(GagaDimens.space8))
-        Text(
-            text = "${group.circleType.label} circle",
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-        )
-        if (group.circleType.tools.isNotEmpty()) {
-            Spacer(Modifier.height(GagaDimens.space4))
-            Text(
-                text = group.circleType.tools.joinToString("  \u00b7  ") { it.label },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            if (!group.description.isNullOrBlank()) {
+                Spacer(Modifier.height(GagaDimens.space4))
+                Text(
+                    text = group.description!!,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Spacer(Modifier.height(GagaDimens.space12))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(GagaDimens.space8),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                androidx.compose.material3.Surface(
+                    shape = MaterialTheme.shapes.small,
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                ) {
+                    Text(
+                        "${group.circleType.label} circle",
+                        modifier = Modifier.padding(horizontal = GagaDimens.space12, vertical = GagaDimens.space8),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    )
+                }
+                androidx.compose.material3.Surface(
+                    shape = MaterialTheme.shapes.small,
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                ) {
+                    Text(
+                        "${group.memberCount} members",
+                        modifier = Modifier.padding(horizontal = GagaDimens.space12, vertical = GagaDimens.space8),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    )
+                }
+                val roleLabel = when {
+                    access.isOwner -> "Owner"
+                    access.canManageMembers -> "Admin"
+                    else -> null
+                }
+                if (roleLabel != null) {
+                    androidx.compose.material3.Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                    ) {
+                        Text(
+                            "Your role: $roleLabel",
+                            modifier = Modifier.padding(horizontal = GagaDimens.space12, vertical = GagaDimens.space8),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+            if (group.circleType.tools.isNotEmpty()) {
+                Spacer(Modifier.height(GagaDimens.space8))
+                Text(
+                    text = group.circleType.tools.joinToString("  ·  ") { it.label },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
+
+private fun memberLabel(member: GroupMember, currentUserId: String): String =
+    member.displayName?.takeIf { it.isNotBlank() } ?: if (member.userId == currentUserId) "You" else "Member"

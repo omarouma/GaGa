@@ -40,7 +40,11 @@ profileinstaller = "1.4.1"
 desugar = "2.1.3"
 zxing = "3.5.3"
 cameraX = "1.4.1"
-guava = "32.1.3-android"
+# 33.7.2 is the first release fixing CVE-2026-102554 (GHSA-xxph-c9ww-hj94),
+# uncontrolled memory allocation when CompactHashMap/CompactHashSet/
+# MapMakerInternalMap are deserialized. Guava arrives transitively through
+# io.grpc:grpc-android (Firestore) as well as directly for CameraX.
+guava = "33.7.2-android"
 livekit = "2.29.0"
 
 [libraries]

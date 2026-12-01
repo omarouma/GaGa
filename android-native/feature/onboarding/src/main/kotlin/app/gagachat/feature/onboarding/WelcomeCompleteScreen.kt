@@ -16,8 +16,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChatBubble
-import androidx.compose.material.icons.automirrored.filled.EventNote
+import androidx.compose.material.icons.outlined.ChatBubble
+import androidx.compose.material.icons.automirrored.outlined.EventNote
 import androidx.compose.material.icons.filled.TaskAlt
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.gagachat.core.ui.component.GagaLogo
 import app.gagachat.core.ui.component.GagaPrimaryButton
+import app.gagachat.core.ui.theme.GagaTheme
 import app.gagachat.core.ui.theme.GagaDimens
 import app.gagachat.core.ui.theme.GagaGreen
 import app.gagachat.core.ui.theme.GagaTeal
@@ -54,9 +55,9 @@ fun WelcomeCompleteScreen(
     completionError: String? = null,
 ) {
     val recaps = listOf(
-        Recap(Icons.Filled.ChatBubble, GagaGreen, "Message and call your friends in real time"),
-        Recap(Icons.AutoMirrored.Filled.EventNote, GagaTeal, "Turn chats into tasks, events and reminders"),
-        Recap(Icons.Filled.TaskAlt, Color(0xFF7E57C2), "Split bills, share location and check in safe"),
+        Recap(Icons.Outlined.ChatBubble, GagaGreen, "Message and call your friends in real time"),
+        Recap(Icons.AutoMirrored.Outlined.EventNote, GagaTeal, "Turn chats into tasks, events and reminders"),
+        Recap(Icons.Filled.TaskAlt, GagaTheme.accents.violet, "Split bills, share location and check in safe"),
     )
 
     Column(
@@ -149,7 +150,7 @@ fun WelcomeCompleteScreen(
             text = "Start chatting",
             onClick = onFinish,
             loading = isCompleting,
-            leadingIcon = Icons.Filled.ChatBubble,
+            leadingIcon = Icons.Outlined.ChatBubble,
             modifier = Modifier.fillMaxWidth(),
         )
     }

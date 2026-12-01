@@ -1,11 +1,17 @@
 name: Build approved signed GaGa candidate
 
 # Builds candidates only; never changes the live update manifest or publishes a release.
+# Release owner must still complete physical-device and Play internal-track checks.
 on:
   push:
-    branches: [main, codex/group-chat-controls]
+    branches:
+      - main
+      - codex/private-release-76
+      - codex/group-chat-controls
+      - codex/chatroom-completion-2.8.25
+      - codex/gaga-remediation-2.8.26
     paths:
-      - "android-native/app/build.gradle.kts"
+      - "android-native/**"
       - ".github/workflows/build-signed-candidate.yml"
   workflow_dispatch:
 
@@ -71,6 +77,8 @@ jobs:
           set -euo pipefail
           test -n "$GAGA_RELEASE_KEY_PASSWORD" || { echo "::error::Missing signing key password"; exit 1; }
           gradle -p android-native --no-daemon --max-workers=2 \
+            '-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1536m -XX:ReservedCodeCacheSize=256m -Dfile.encoding=UTF-8 -XX:+UseG1GC' \
+            :core:model:test :feature:calls:testReleaseUnitTest \
             :app:assembleRelease :app:bundleRelease
 
       - name: Verify BOTH signatures, package identity, version and hashes
@@ -105,12 +113,12 @@ jobs:
               dst=out/name
               shutil.copyfile(src,dst)
               outputs.append((hashlib.sha256(dst.read_bytes()).hexdigest(),name))
-          (out/"SHA256SUMS.txt").write_text("".join(f"{digest}  {name}\n" for digest,name in outputs))
+          (out/"SHA256SUMS.txt").write_text("".join(f"{digest}  {name}\\n" for digest,name in outputs))
           (out/"signature-verification.txt").write_text(
-              "APK and AAB SHA-256 signing certificate validated against pinned identity.\n"
-              f"package=gagachat.app\nversionCode={code}\nversionName={version}\n"
-              f"certificate_sha256={expected}\n"
-              "Not Play Console-approved or real-device tested. Manual release approval required.\n")
+              "APK and AAB SHA-256 signing certificate validated against pinned identity.\\n"
+              f"package=gagachat.app\\nversionCode={code}\\nversionName={version}\\n"
+              f"certificate_sha256={expected}\\n"
+              "Not Play Console-approved or real-device tested. Manual release approval required.\\n")
           print(f"Verified signed candidate GaGa {version} ({code})")
           PY
 

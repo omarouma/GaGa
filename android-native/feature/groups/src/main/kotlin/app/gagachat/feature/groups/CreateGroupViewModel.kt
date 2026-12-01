@@ -6,6 +6,7 @@ import app.gagachat.core.common.result.AppResult
 import app.gagachat.core.data.repository.FriendsRepository
 import app.gagachat.core.data.repository.GroupRepository
 import app.gagachat.core.model.CircleType
+import app.gagachat.core.model.GroupDraftRules
 import app.gagachat.core.model.Friend
 import app.gagachat.core.ui.util.toUserMessage
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -23,6 +24,8 @@ data class CreateGroupUiState(
     val friends: List<Friend> = emptyList(),
     val selectedIds: Set<String> = emptySet(),
     val isCreating: Boolean = false,
+    val isLoadingFriends: Boolean = true,
+    val friendsError: String? = null,
     val error: String? = null,
 )
 
@@ -36,9 +39,7 @@ class CreateGroupViewModel @Inject constructor(
     val state: StateFlow<CreateGroupUiState> = _state.asStateFlow()
 
     init {
-        viewModelScope.launch {
-            friendsRepository.refresh()
-        }
+        refreshFriends()
         viewModelScope.launch {
             friendsRepository.friends.collect { friends ->
                 _state.update { it.copy(friends = friends) }
@@ -46,23 +47,38 @@ class CreateGroupViewModel @Inject constructor(
         }
     }
 
-    fun onNameChange(value: String) = _state.update { it.copy(name = value, error = null) }
-    fun onDescriptionChange(value: String) = _state.update { it.copy(description = value, error = null) }
-    fun onCircleTypeChange(value: CircleType) = _state.update { it.copy(circleType = value, error = null) }
+    fun refreshFriends() {
+        if (_state.value.isCreating) return
+        _state.update { it.copy(isLoadingFriends = true, friendsError = null) }
+        viewModelScope.launch {
+            val result = friendsRepository.refresh()
+            _state.update { it.copy(isLoadingFriends = false, friendsError =
+                (result as? AppResult.Failure)?.error?.toUserMessage()) }
+        }
+    }
+
+    fun onNameChange(value: String) = _state.update { if (it.isCreating) it else it.copy(name = value.take(GroupDraftRules.MAX_NAME), error = null) }
+    fun onDescriptionChange(value: String) = _state.update { if (it.isCreating) it else it.copy(description = value.take(GroupDraftRules.MAX_DESCRIPTION), error = null) }
+    fun onCircleTypeChange(value: CircleType) = _state.update { if (it.isCreating) it else it.copy(circleType = value, error = null) }
 
     fun toggleMember(userId: String) = _state.update {
+        if (it.isCreating || it.friends.none { friend -> friend.user.id == userId }) return@update it
+        if (userId !in it.selectedIds && it.selectedIds.size >= GroupDraftRules.MAX_INVITEES)
+            return@update it.copy(error = "Choose up to ${GroupDraftRules.MAX_INVITEES} people")
         val next = if (it.selectedIds.contains(userId)) it.selectedIds - userId else it.selectedIds + userId
         it.copy(selectedIds = next)
     }
 
     fun create(onCreated: (String) -> Unit) {
         val snapshot = _state.value
-        if (snapshot.name.isBlank()) {
-            _state.update { it.copy(error = "Please enter a group name") }
+        if (snapshot.isCreating) return
+        val validationError = GroupDraftRules.error(snapshot.name, snapshot.description, snapshot.selectedIds.size)
+        if (validationError != null) {
+            _state.update { it.copy(error = validationError) }
             return
         }
+        _state.update { it.copy(isCreating = true, error = null) }
         viewModelScope.launch {
-            _state.update { it.copy(isCreating = true, error = null) }
             when (val result = groupRepository.createGroup(
                 name = snapshot.name,
                 description = snapshot.description.ifBlank { null },

@@ -9,9 +9,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AddAPhoto
-import androidx.compose.material.icons.filled.PersonSearch
-import androidx.compose.material.icons.filled.EditNote
+import androidx.compose.material.icons.outlined.AddAPhoto
+import androidx.compose.material.icons.outlined.PersonSearch
+import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.mutableStateOf
@@ -73,11 +73,11 @@ fun ContactsRoute(
                                         viewModel.clearRemarkError()
                                         remarkTarget = user
                                     }) {
-                                        Icon(Icons.Default.EditNote,
+                                        Icon(Icons.Outlined.EditNote,
                                             contentDescription = "Set private remark for ${user.displayLabel}")
                                     }
                                     IconButton(onClick = { photoTarget = user }) {
-                                        Icon(Icons.Default.AddAPhoto,
+                                        Icon(Icons.Outlined.AddAPhoto,
                                             contentDescription = "Set private photo for ${user.displayLabel}")
                                     }
                                 }
@@ -104,13 +104,13 @@ fun ContactsRoute(
                 state.isLoading -> GagaLoading(message = "Searching\u2026")
 
                 state.error != null -> GagaEmptyState(
-                    icon = Icons.Filled.PersonSearch,
+                    icon = Icons.Outlined.PersonSearch,
                     title = "Couldn't load people",
                     description = state.error!!,
                 )
 
                 else -> GagaEmptyState(
-                    icon = Icons.Filled.PersonSearch,
+                    icon = Icons.Outlined.PersonSearch,
                     title = if (state.query.isBlank()) "No contacts yet" else "No matches",
                     description = if (state.query.isBlank()) {
                         "People you chat with will appear here."

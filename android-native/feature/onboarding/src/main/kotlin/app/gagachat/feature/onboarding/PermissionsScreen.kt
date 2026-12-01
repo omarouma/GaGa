@@ -22,14 +22,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BatteryAlert
-import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.outlined.BatteryAlert
+import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Contacts
-import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.outlined.Contacts
+import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -56,6 +56,7 @@ import app.gagachat.core.ui.component.GagaPrimaryButton
 import app.gagachat.core.ui.component.GagaScaffold
 import app.gagachat.core.ui.component.GagaSecondaryButton
 import app.gagachat.core.ui.theme.GagaDimens
+import app.gagachat.core.ui.theme.GagaTheme
 import app.gagachat.core.ui.theme.GagaGreen
 
 /** One row on the permissions screen (reference screenshot 173528). */
@@ -80,15 +81,16 @@ fun PermissionsScreen(
     onBack: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    val accents = GagaTheme.accents
 
-    val entries = remember {
+    val entries = remember(accents) {
         buildList {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 add(
                     PermissionEntry(
                         permission = Manifest.permission.POST_NOTIFICATIONS,
-                        icon = Icons.Filled.Notifications,
-                        tint = Color(0xFF26A69A),
+                        icon = Icons.Outlined.Notifications,
+                        tint = accents.amber,
                         title = "Notifications",
                         description = "Get alerts for new messages and incoming calls, even when the app is closed.",
                     ),
@@ -98,7 +100,7 @@ fun PermissionsScreen(
                 PermissionEntry(
                     permission = Manifest.permission.RECORD_AUDIO,
                     icon = Icons.Filled.Mic,
-                    tint = Color(0xFF7E57C2),
+                    tint = accents.violet,
                     title = "Microphone",
                     description = "Required for voice calls and sending voice messages to your friends.",
                 ),
@@ -106,8 +108,8 @@ fun PermissionsScreen(
             add(
                 PermissionEntry(
                     permission = Manifest.permission.CAMERA,
-                    icon = Icons.Filled.CameraAlt,
-                    tint = Color(0xFF42A5F5),
+                    icon = Icons.Outlined.CameraAlt,
+                    tint = accents.ocean,
                     title = "Camera",
                     description = "Required for video calls and sharing photos & videos in chats.",
                 ),
@@ -115,8 +117,8 @@ fun PermissionsScreen(
             add(
                 PermissionEntry(
                     permission = Manifest.permission.ACCESS_FINE_LOCATION,
-                    icon = Icons.Filled.LocationOn,
-                    tint = Color(0xFFFF7043),
+                    icon = Icons.Outlined.LocationOn,
+                    tint = accents.tangerine,
                     title = "Location",
                     description = "Share your live location with friends in chats when you choose to.",
                 ),
@@ -124,8 +126,8 @@ fun PermissionsScreen(
             add(
                 PermissionEntry(
                     permission = Manifest.permission.READ_CONTACTS,
-                    icon = Icons.Filled.Contacts,
-                    tint = Color(0xFFFFA726),
+                    icon = Icons.Outlined.Contacts,
+                    tint = accents.gold,
                     title = "Contacts",
                     description = "Find friends from your device contacts who are already on GaGa.",
                 ),
@@ -198,8 +200,8 @@ fun PermissionsScreen(
             // Reliability (not counted in the permission tally — it is a settings
             // grant): lets incoming calls ring while the app is idle.
             PermissionRow(
-                icon = Icons.Filled.BatteryAlert,
-                tint = Color(0xFF8D6E63),
+                icon = Icons.Outlined.BatteryAlert,
+                tint = accents.slate,
                 title = "Background reliability",
                 description = "Allow GaGa to ring for calls even when the app is closed.",
                 granted = batteryExempt,

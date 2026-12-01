@@ -33,26 +33,27 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Audiotrack
-import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.outlined.Audiotrack
+import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.EmojiEmotions
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.EmojiEmotions
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.NearMe
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Poll
+import androidx.compose.material.icons.outlined.NearMe
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Poll
 import androidx.compose.material.icons.filled.RequestQuote
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
@@ -66,10 +67,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -140,6 +137,7 @@ fun MessageComposer(
     onSplitBill: () -> Unit = {},
     /** Opens the authoritative wallet ledger (payment history) screen. */
     onOpenPaymentHistory: () -> Unit = {},
+    onTranslateDraft: () -> Unit = {},
     /** `chats.enterToSend` — Enter sends the message instead of inserting a newline. */
     enterToSend: Boolean = true,
     modifier: Modifier = Modifier,
@@ -220,7 +218,7 @@ fun MessageComposer(
                         textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
                         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                         modifier = Modifier.weight(1f).heightIn(min = 44.dp)
-                            .clip(RoundedCornerShape(20.dp))
+                            .clip(MaterialTheme.shapes.large)
                             .background(MaterialTheme.colorScheme.surfaceVariant)
                             .testTag("chat-message-input"),
                         maxLines = 6,
@@ -246,7 +244,7 @@ fun MessageComposer(
                                         focusManager.clearFocus()
                                     }
                                 }) {
-                                    Icon(Icons.Filled.EmojiEmotions,
+                                    Icon(Icons.Outlined.EmojiEmotions,
                                         if (showEmojiPanel) "Close emoji picker" else "Open emoji picker",
                                         modifier = Modifier.size(22.dp),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -265,7 +263,7 @@ fun MessageComposer(
                                 onSend()
                             },
                             enabled = draft.isNotBlank(),
-                            icon = if (editingMessage != null) Icons.Filled.Edit else Icons.AutoMirrored.Filled.Send,
+                            icon = if (editingMessage != null) Icons.Outlined.Edit else Icons.AutoMirrored.Filled.Send,
                             label = if (editingMessage != null) "Save edit" else "Send message",
                         )
                     }
@@ -295,6 +293,7 @@ fun MessageComposer(
                 onTransferCoins = { showAttachSheet = false; onTransferCoins() },
                 onSplitBill = { showAttachSheet = false; onSplitBill() },
                 onOpenPaymentHistory = { showAttachSheet = false; onOpenPaymentHistory() },
+                onTranslateDraft = { showAttachSheet = false; onTranslateDraft() },
             )
         }
     }
@@ -346,36 +345,34 @@ private fun AttachmentSheet(
     onTransferCoins: () -> Unit,
     onSplitBill: () -> Unit,
     onOpenPaymentHistory: () -> Unit,
+    onTranslateDraft: () -> Unit,
 ) {
     var moneyExpanded by remember { mutableStateOf(false) }
-    val attachmentPager = rememberPagerState(pageCount = { 2 })
-    val attachmentScope = rememberCoroutineScope()
     val mediaOptions = listOf(
-        AttachItem(Icons.Filled.Image, "Photos", onPickImage),
-        AttachItem(Icons.Filled.CameraAlt, "Camera", onTakePhoto),
+        AttachItem(Icons.Outlined.Image, "Photos", onPickImage),
+        AttachItem(Icons.Outlined.CameraAlt, "Camera", onTakePhoto),
         AttachItem(Icons.Filled.Videocam, "Video", onPickVideo),
-        AttachItem(Icons.Filled.Description, "Files", onPickFile),
-        AttachItem(Icons.Filled.LocationOn, "Location", onShareLocation),
-        AttachItem(Icons.Filled.NearMe, "Live location", onShareLiveLocation),
-        AttachItem(Icons.Filled.Person, "Contact card", onPickContact),
-        AttachItem(Icons.Filled.Audiotrack, "Music / audio", onPickAudio),
+        AttachItem(Icons.Outlined.Description, "Files", onPickFile),
+        AttachItem(Icons.Outlined.LocationOn, "Location", onShareLocation),
+        AttachItem(Icons.Outlined.NearMe, "Live location", onShareLiveLocation),
+        AttachItem(Icons.Outlined.Person, "Contact card", onPickContact),
+        AttachItem(Icons.Outlined.Audiotrack, "Music / audio", onPickAudio),
     )
     val actionOptions = listOf(
-        AttachItem(Icons.Filled.Poll, "Poll", onSendPoll),
-        AttachItem(Icons.Filled.Schedule, "Schedule", onScheduleClick),
+        AttachItem(Icons.Outlined.Poll, "Poll", onSendPoll),
+        AttachItem(Icons.Outlined.Schedule, "Schedule", onScheduleClick),
+        AttachItem(Icons.Outlined.Language, "Translate draft", onTranslateDraft),
     )
     // Money actions. Transfer / Split bill / History are wired to real server RPCs
     // and the authoritative ledger. Request / Gift coins are shown but disabled
     // ("Soon") because no backend exists yet — a disabled tile cannot fake success.
     val moneyOptions = listOf(
-        AttachItem(Icons.Filled.SwapHoriz, "Transfer", onTransferCoins),
-        AttachItem(Icons.AutoMirrored.Filled.ReceiptLong, "Split bill", onSplitBill),
-        AttachItem(Icons.Filled.History, "History", onOpenPaymentHistory),
-        AttachItem(Icons.Filled.RequestQuote, "Request", {}, enabled = false, badge = "Soon"),
-        AttachItem(Icons.Filled.CardGiftcard, "Gift coins", {}, enabled = false, badge = "Soon"),
+        AttachItem(Icons.Outlined.SwapHoriz, "Transfer", onTransferCoins),
+        AttachItem(Icons.AutoMirrored.Outlined.ReceiptLong, "Split bill", onSplitBill),
+        AttachItem(Icons.Outlined.History, "History", onOpenPaymentHistory),
     )
     BoxWithConstraints {
-        val columns = if (maxWidth < 360.dp || LocalDensity.current.fontScale > 1.2f) 3 else 4
+        val columns = when { LocalDensity.current.fontScale > 1.3f -> 2; maxWidth < 360.dp -> 3; else -> 4 }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -397,14 +394,7 @@ private fun AttachmentSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = GagaDimens.space16),
             )
-            HorizontalPager(state = attachmentPager, modifier = Modifier.fillMaxWidth()) { page ->
-                AttachGrid(options = mediaOptions.chunked(4)[page], columns = columns)
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                TextButton(enabled = attachmentPager.currentPage > 0, onClick = { attachmentScope.launch { attachmentPager.animateScrollToPage(0) } }) { Text("Previous") }
-                Text("${attachmentPager.currentPage + 1} / 2", style = MaterialTheme.typography.labelMedium)
-                TextButton(enabled = attachmentPager.currentPage < 1, onClick = { attachmentScope.launch { attachmentPager.animateScrollToPage(1) } }) { Text("More attachments") }
-            }
+            AttachGrid(options = mediaOptions, columns = columns)
             Text(
                 text = "Plan & organize",
                 style = MaterialTheme.typography.titleSmall,
@@ -481,7 +471,7 @@ private fun AttachOption(
             Box(
                 modifier = Modifier
                     .size(52.dp)
-                    .clip(CircleShape)
+                    .clip(MaterialTheme.shapes.medium)
                     .background(tileColor),
                 contentAlignment = Alignment.Center,
             ) {

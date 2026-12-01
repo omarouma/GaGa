@@ -22,18 +22,19 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Chat
-import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.automirrored.outlined.Chat
+import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Flag
-import androidx.compose.material.icons.filled.Link
-import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.filled.Payments
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PersonRemove
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.PersonRemove
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Videocam
@@ -43,6 +44,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -58,13 +60,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.gagachat.core.model.Message
+import app.gagachat.core.model.UserStatus
 import app.gagachat.feature.chat.presentation.components.MediaViewerOverlay
 import app.gagachat.feature.chat.presentation.components.rememberSignedMediaUrl
+import app.gagachat.core.ui.component.GagaConversationSettings
 import app.gagachat.core.ui.component.GagaAvatar
 import app.gagachat.core.ui.component.GagaSectionHeader
 import app.gagachat.core.ui.component.GagaScaffold
@@ -83,10 +88,12 @@ fun ChatInfoRoute(
     onStartCall: (conversationId: String, isVideo: Boolean) -> Unit,
     onOpenProfile: (userId: String) -> Unit,
     onSendMoney: () -> Unit,
+    onOpenGroupInfo: (groupId: String) -> Unit,
     viewModel: ChatInfoViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val notice by viewModel.notice.collectAsStateWithLifecycle()
+    val settingsBusy by viewModel.settingsBusy.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val uriHandler = LocalUriHandler.current
     val scope = rememberCoroutineScope()
@@ -123,63 +130,100 @@ fun ChatInfoRoute(
                 .padding(padding)
                 .verticalScroll(rememberScrollState()),
         ) {
-            // Identity header.
-            Column(
+            // Identity header — premium theme-aware card. Every value here is
+            // sourced from the live conversation (title, bio, presence, message
+            // count); nothing is inferred or fabricated. The avatar keeps its
+            // existing profile tap target.
+            Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = GagaDimens.space16),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                    .padding(horizontal = GagaDimens.space16, vertical = GagaDimens.space12),
+                shape = MaterialTheme.shapes.extraLarge,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
             ) {
-                GagaAvatar(
-                    imageUrl = state.avatarUrl,
-                    name = state.title,
-                    size = GagaDimens.avatarLarge,
-                    status = state.status,
-                    showStatus = true,
-                    modifier = Modifier.clickable {
-                        if (state.otherUserId.isNotBlank()) onOpenProfile(state.otherUserId)
-                    },
-                )
-                Spacer(Modifier.height(GagaDimens.space12))
-                Text(
-                    text = state.title,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                val bio = state.bio
-                if (!bio.isNullOrBlank()) {
-                    Spacer(Modifier.height(GagaDimens.space4))
-                    Text(
-                        text = bio,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Column(
+                    modifier = Modifier.padding(GagaDimens.space20),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    GagaAvatar(
+                        imageUrl = state.avatarUrl,
+                        name = state.title,
+                        size = 88.dp,
+                        status = state.status,
+                        showStatus = !state.isGroup,
+                        modifier = Modifier.clickable {
+                            if (state.otherUserId.isNotBlank()) onOpenProfile(state.otherUserId)
+                        },
                     )
+                    Spacer(Modifier.height(GagaDimens.space12))
+                    Text(
+                        text = state.title,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.Center,
+                    )
+                    val bio = state.bio
+                    if (!bio.isNullOrBlank()) {
+                        Spacer(Modifier.height(GagaDimens.space4))
+                        Text(
+                            text = bio,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                    Spacer(Modifier.height(GagaDimens.space12))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(GagaDimens.space8),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        InfoChip(if (state.isGroup) "Group chat" else statusLabel(state.status))
+                        if (state.messageCount > 0) {
+                            InfoChip(
+                                if (state.messageCount == 1) "1 message"
+                                else "${state.messageCount} messages",
+                            )
+                        }
+                    }
                 }
             }
 
-            // Quick actions.
-            Row(
+            // Quick actions — same card language as the identity header so the
+            // two surfaces read as one group rather than floating on the page.
+            Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = GagaDimens.space16),
-                horizontalArrangement = Arrangement.SpaceEvenly,
+                    .padding(horizontal = GagaDimens.space16, vertical = GagaDimens.space4),
+                shape = MaterialTheme.shapes.extraLarge,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
             ) {
-                InfoAction(Icons.Filled.Call, "Voice") {
-                    onStartCall(state.conversationId, false)
-                }
-                InfoAction(Icons.Filled.Videocam, "Video") {
-                    onStartCall(state.conversationId, true)
-                }
-                InfoAction(Icons.AutoMirrored.Filled.Chat, "Open chat") {
-                    onNavigateBack()
-                }
-                InfoAction(Icons.Filled.Person, "Profile") {
-                    val uid = state.otherUserId
-                    if (uid.isNotBlank()) onOpenProfile(uid)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = GagaDimens.space8),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                ) {
+                    if (state.isGroup) {
+                        InfoAction(Icons.Outlined.Groups, "Group members") { onOpenGroupInfo(state.conversationId) }
+                    } else if (state.otherUserId.isNotBlank()) {
+                        InfoAction(Icons.Filled.Call, "Voice") { onStartCall(state.conversationId, false) }
+                        InfoAction(Icons.Filled.Videocam, "Video") { onStartCall(state.conversationId, true) }
+                        InfoAction(Icons.Outlined.Person, "Profile") { onOpenProfile(state.otherUserId) }
+                    }
+                    InfoAction(Icons.AutoMirrored.Outlined.Chat, "Open chat") { onNavigateBack() }
                 }
             }
 
             Spacer(Modifier.height(GagaDimens.space16))
+
+            GagaSectionHeader("Chat settings")
+            GagaConversationSettings(
+                isPinned = state.isPinned,
+                isMuted = state.isMuted,
+                enabled = state.conversationLoaded && !settingsBusy,
+                onPinnedChange = viewModel::setPinned,
+                onMutedChange = viewModel::setMuted,
+            )
 
             // The gallery must use the same private-media URL resolver as the
             // chatroom. A raw private bucket URL can show a blank gray tile.
@@ -221,7 +265,7 @@ fun ChatInfoRoute(
                             .padding(horizontal = GagaDimens.space16, vertical = GagaDimens.space8),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(Icons.Filled.Description, contentDescription = null)
+                        Icon(Icons.Outlined.Description, contentDescription = null)
                         Spacer(Modifier.width(GagaDimens.space12))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
@@ -264,7 +308,7 @@ fun ChatInfoRoute(
                             .padding(horizontal = GagaDimens.space16, vertical = GagaDimens.space8),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(Icons.Filled.Link, contentDescription = null)
+                        Icon(Icons.Outlined.Link, contentDescription = null)
                         Spacer(Modifier.width(GagaDimens.space12))
                         Text(
                             text = link.url,
@@ -285,8 +329,8 @@ fun ChatInfoRoute(
                     .padding(horizontal = GagaDimens.space16, vertical = GagaDimens.space8),
                 horizontalArrangement = Arrangement.spacedBy(GagaDimens.space24),
             ) {
-                StatChip(Icons.Filled.Person, "${state.contactCount} contacts")
-                StatChip(Icons.Filled.LocationOn, "${state.locationCount} locations")
+                StatChip(Icons.Outlined.Person, "${state.contactCount} contacts")
+                StatChip(Icons.Outlined.LocationOn, "${state.locationCount} locations")
             }
             Text(
                 text = "${state.messageCount} messages in this conversation",
@@ -305,8 +349,9 @@ fun ChatInfoRoute(
                 description = "Remove this conversation's messages from this device.",
                 onClick = { pendingManagement = "clear" },
             )
+            if (state.otherUserId.isNotBlank()) {
             ManagementRow(
-                icon = Icons.Filled.PersonRemove,
+                icon = Icons.Outlined.PersonRemove,
                 label = "Remove Friend",
                 description = "Remove this contact from your friends list.",
                 onClick = { pendingManagement = "remove" },
@@ -319,12 +364,13 @@ fun ChatInfoRoute(
                 destructive = true,
             )
             ManagementRow(
-                icon = Icons.Filled.Flag,
+                icon = Icons.Outlined.Flag,
                 label = "Report User",
                 description = "Report this contact for review by our team.",
                 onClick = { showReport = true },
                 destructive = true,
             )
+            }
             Spacer(Modifier.height(GagaDimens.space24))
         }
     }
@@ -398,7 +444,7 @@ private fun SharedMediaThumbnail(
                 // display an endless loading spinner. The user can tap to try
                 // the authenticated in-app viewer.
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Filled.Image, contentDescription = null,
+                    Icon(Icons.Outlined.Image, contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(28.dp))
                     Text("Tap to view", style = MaterialTheme.typography.labelSmall,
@@ -519,6 +565,32 @@ private fun StatChip(
         Spacer(Modifier.width(GagaDimens.space4))
         Text(text = label, style = MaterialTheme.typography.bodySmall)
     }
+}
+
+@Composable
+private fun InfoChip(text: String) {
+    Surface(
+        shape = MaterialTheme.shapes.small,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+    ) {
+        Text(
+            text = text,
+            modifier = Modifier.padding(
+                horizontal = GagaDimens.space12,
+                vertical = GagaDimens.space8,
+            ),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            maxLines = 1,
+        )
+    }
+}
+
+private fun statusLabel(status: UserStatus): String = when (status) {
+    UserStatus.ONLINE -> "Online"
+    UserStatus.AWAY -> "Away"
+    UserStatus.BUSY -> "Busy"
+    UserStatus.OFFLINE -> "Offline"
 }
 
 @Composable

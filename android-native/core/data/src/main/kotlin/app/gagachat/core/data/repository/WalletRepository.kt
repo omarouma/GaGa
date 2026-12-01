@@ -38,6 +38,12 @@ interface WalletRepository {
     val wallet: StateFlow<Wallet?>
     val activity: StateFlow<List<CoinActivity>>
 
+    /** True while older ledger pages remain to be loaded. */
+    val hasMoreActivity: StateFlow<Boolean>
+
+    /** Appends the next page of older ledger entries. No-op when exhausted. */
+    suspend fun loadMoreActivity(): AppResult<Unit>
+
     suspend fun refresh(): AppResult<Unit>
 
     /** Ensure a wallet row exists for the current user. */
@@ -79,7 +85,14 @@ class DefaultWalletRepository @Inject constructor(
     private val _activity = MutableStateFlow<List<CoinActivity>>(emptyList())
     override val activity: StateFlow<List<CoinActivity>> = _activity.asStateFlow()
 
+    private val _hasMoreActivity = MutableStateFlow(false)
+    override val hasMoreActivity: StateFlow<Boolean> = _hasMoreActivity.asStateFlow()
+
     @Volatile private var accountEpoch = 0L
+
+    /** Guarded by [paginationLock]; only one page request may be in flight. */
+    private val paginationLock = Any()
+    private var loadedPages = 1
 
     init {
         applicationScope.launch(start = CoroutineStart.UNDISPATCHED) {
@@ -87,6 +100,8 @@ class DefaultWalletRepository @Inject constructor(
                 accountEpoch += 1
                 _activity.value = emptyList()
                 _wallet.value = null
+                _hasMoreActivity.value = false
+                synchronized(paginationLock) { loadedPages = 1 }
             }
         }
     }
@@ -191,18 +206,84 @@ class DefaultWalletRepository @Inject constructor(
     private suspend fun loadInto(me: String): Wallet {
         val epoch = accountEpoch
         val row = restApi.getWallet(me) ?: error("Wallet unavailable. Please refresh.")
-        val history = restApi.getWalletTransactions(me).map { it.toActivity() }
-            .sortedByDescending { it.createdAt }
+        val ledgerRows = restApi.getWalletTransactions(me)
         if (currentUserId != me || epoch != accountEpoch) throw CancellationException("Wallet account changed")
         check(row.userId == me) { "Wallet owner mismatch" }
+        // Display names are cosmetic enrichment of the authoritative ledger. A
+        // failed profile lookup must never hide real, already-posted activity,
+        // so it degrades to the generic label instead of failing the load.
+        val names = resolveCounterpartyNames(me, ledgerRows)
+        val history = ledgerRows.map { it.toActivity(names) }.sortedByDescending { it.createdAt }
         val wallet = row.toDomain()
+        synchronized(paginationLock) { loadedPages = 1 }
+        _hasMoreActivity.value = ledgerRows.size >= PAGE_SIZE
         // Publish only after both authoritative reads succeed. Never substitute
         // stale legacy JSON when the ledger cannot be loaded.
         _activity.value = history
         _wallet.value = wallet
         return wallet
     }
+
+    override suspend fun loadMoreActivity(): AppResult<Unit> = withContext(dispatchers.io) {
+        val me = currentUserId
+        if (me.isBlank()) return@withContext AppResult.Failure(AppError.Unauthorized("Not signed in"))
+        if (!_hasMoreActivity.value) return@withContext AppResult.Success(Unit)
+        val epoch = accountEpoch
+        val page = synchronized(paginationLock) { loadedPages }
+        try {
+            val rows = restApi.getWalletTransactions(me, limit = PAGE_SIZE, offset = page * PAGE_SIZE)
+            if (currentUserId != me || epoch != accountEpoch) {
+                throw CancellationException("Wallet account changed")
+            }
+            val names = resolveCounterpartyNames(me, rows)
+            val known = _activity.value.mapTo(HashSet()) { it.id }
+            val appended = rows.map { it.toActivity(names) }
+                .filter { known.add(it.id) }
+                .sortedByDescending { it.createdAt }
+            // Publish the union so a concurrent refresh cannot be clobbered by a
+            // stale page, and dedupe by ledger id in case a row shifted pages.
+            _activity.value = (_activity.value + appended).sortedByDescending { it.createdAt }
+            synchronized(paginationLock) { loadedPages = page + 1 }
+            _hasMoreActivity.value = rows.size >= PAGE_SIZE
+            AppResult.Success(Unit)
+        } catch (t: Throwable) {
+            if (t is CancellationException) throw t
+            AppResult.Failure(ErrorMapper.map(t))
+        }
+    }
+
+    /**
+     * Resolves the display label for every counterparty referenced by [rows].
+     *
+     * Reads go through the privacy-filtered `gaga_profiles` RPC, so hidden or
+     * deleted users simply resolve to no label. This is deliberately best-effort:
+     * names are presentation data, and the ledger stays authoritative even when
+     * the lookup is unavailable.
+     */
+    private suspend fun resolveCounterpartyNames(
+        me: String,
+        rows: List<WalletTransactionRow>,
+    ): Map<String, String> {
+        val ids = rows.mapNotNull { it.relatedUserId }
+            .filter { it.isNotBlank() && it != me }
+            .distinct()
+        if (ids.isEmpty()) return emptyMap()
+        return try {
+            restApi.getUsers(ids).mapNotNull { user ->
+                val label = user.displayName?.trim()?.takeIf { it.isNotEmpty() }
+                    ?: user.name?.trim()?.takeIf { it.isNotEmpty() }
+                    ?: user.username?.trim()?.takeIf { it.isNotEmpty() }
+                label?.let { user.id to it }
+            }.toMap()
+        } catch (t: Throwable) {
+            if (t is CancellationException) throw t
+            emptyMap()
+        }
+    }
 }
+
+/** Ledger page size for wallet activity; matches the server read limit. */
+private const val PAGE_SIZE = 100
 
 private fun WalletRow.toDomain(): Wallet = Wallet(
     id = id,
@@ -218,7 +299,9 @@ private fun WalletRow.toDomain(): Wallet = Wallet(
  * Ledger [WalletTransactionRow.amount] is always positive; the direction is
  * carried by the `type` string.
  */
-private fun WalletTransactionRow.toActivity(): CoinActivity = CoinActivity(
+private fun WalletTransactionRow.toActivity(
+    names: Map<String, String> = emptyMap(),
+): CoinActivity = CoinActivity(
     id = id,
     type = when (type) {
         "transfer_in" -> CoinActivityType.RECEIVED
@@ -232,9 +315,10 @@ private fun WalletTransactionRow.toActivity(): CoinActivity = CoinActivity(
     },
     amount = amount,
     counterpartyId = relatedUserId,
-    // The ledger stores the counterparty id, not the display name; the UI falls
-    // back to a generic "Sent"/"Received" label when the name is unknown.
-    counterpartyName = null,
+    // The ledger stores only the counterparty id. When the privacy-filtered
+    // profile lookup succeeds we attach the human label; otherwise the UI falls
+    // back to a generic "Sent"/"Received" label rather than inventing a name.
+    counterpartyName = relatedUserId?.let { names[it] },
     note = description,
     createdAt = createdAt ?: 0L,
 )

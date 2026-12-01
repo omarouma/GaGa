@@ -5,6 +5,8 @@ import app.gagachat.feature.chat.presentation.opensMediaViewer
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.border
+import android.provider.ContactsContract
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -28,6 +30,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CallEnd
@@ -35,23 +38,23 @@ import androidx.compose.material.icons.automirrored.filled.CallMade
 import androidx.compose.material.icons.automirrored.filled.CallMissed
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.filled.DoneAll
-import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.NearMe
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.NearMe
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Poll
+import androidx.compose.material.icons.outlined.Poll
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -74,6 +77,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -90,6 +96,7 @@ import androidx.compose.ui.unit.dp
 import app.gagachat.core.common.util.LinkDetector
 import app.gagachat.core.model.LinkPreview
 import app.gagachat.core.model.Message
+import app.gagachat.core.model.sharedContactAccountId
 import app.gagachat.core.model.MessageStatus
 import app.gagachat.core.model.MessageType
 import app.gagachat.core.ui.component.GagaAvatar
@@ -137,10 +144,15 @@ fun MessageBubble(
     leadingAvatarUrl: String? = null,
     /** Name used for the avatar's initials fallback. */
     senderName: String = "",
+    /** Draw the peer avatar on this row, even when only the initials are available. */
+    showLeadingAvatar: Boolean = leadingAvatarUrl != null,
     /** True when this message continues the previous sender's run. */
     grouped: Boolean = false,
     modifier: Modifier = Modifier,
+    onLongPressAt: ((Message, Rect) -> Unit)? = null,
+    onOpenContact: (Message) -> Unit = {},
 ) {
+    var actionBounds by remember(message.localId) { mutableStateOf<Rect?>(null) }
     val bubbleColor = if (isOutgoing) {
         GagaTheme.extraColors.outgoingBubble
     } else {
@@ -172,7 +184,7 @@ fun MessageBubble(
             // Incoming rows reserve a fixed avatar gutter so bubbles stay
             // left-aligned whether or not this row carries the avatar.
             if (!isOutgoing && !selectionMode) {
-                if (leadingAvatarUrl != null || senderName.isNotBlank()) {
+                if (showLeadingAvatar) {
                     GagaAvatar(
                         imageUrl = leadingAvatarUrl,
                         name = senderName,
@@ -193,6 +205,7 @@ fun MessageBubble(
                 Column(
                     modifier = Modifier
                         .widthIn(max = bubbleWidth)
+                        .onGloballyPositioned { actionBounds = it.boundsInWindow() }
                         .clip(shape)
                         .background(bubbleColor)
                         .combinedClickable(
@@ -206,7 +219,10 @@ fun MessageBubble(
                                 }
                             },
                             onLongClick = {
-                                if (selectionMode) onToggleSelect(message) else onLongPress(message)
+                                if (selectionMode) onToggleSelect(message) else {
+                                    val bounds = actionBounds
+                                    if (bounds != null && onLongPressAt != null) onLongPressAt(message, bounds) else onLongPress(message)
+                                }
                             },
                         )
                         .padding(horizontal = if (richCard) 4.dp else 10.dp, vertical = if (richCard) 4.dp else 6.dp),
@@ -226,7 +242,7 @@ fun MessageBubble(
                         Text(
                             text = "This message was deleted",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = contentColor.copy(alpha = 0.6f),
+                            color = contentColor.copy(alpha = 0.82f),
                             fontStyle = FontStyle.Italic,
                         )
                     } else {
@@ -240,6 +256,7 @@ fun MessageBubble(
                             onVotePoll = onVotePoll,
                             onStopLiveLocation = onStopLiveLocation,
                             onCallBack = onCallBack,
+                            onOpenContact = { if (selectionMode) onToggleSelect(it) else onOpenContact(it) },
                             linkPreview = linkPreview,
                             onRequestLinkPreview = onRequestLinkPreview,
                         )
@@ -287,16 +304,16 @@ private fun SelectionCheck(selected: Boolean) {
 private fun ForwardedLabel(contentColor: Color) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(
-            Icons.Filled.Share,
+            Icons.Outlined.Share,
             contentDescription = null,
-            tint = contentColor.copy(alpha = 0.7f),
+            tint = contentColor.copy(alpha = 0.85f),
             modifier = Modifier.size(12.dp),
         )
         Spacer(Modifier.width(GagaDimens.space4))
         Text(
             text = "Forwarded",
             style = MaterialTheme.typography.labelSmall,
-            color = contentColor.copy(alpha = 0.7f),
+            color = contentColor.copy(alpha = 0.85f),
             fontStyle = FontStyle.Italic,
         )
     }
@@ -323,7 +340,7 @@ private fun ReplyQuote(
                 .width(3.dp)
                 .height(32.dp)
                 .clip(RoundedCornerShape(2.dp))
-                .background(contentColor.copy(alpha = 0.6f)),
+                .background(contentColor.copy(alpha = 0.82f)),
         )
         Spacer(Modifier.width(GagaDimens.space8))
         Column(modifier = Modifier.weight(1f)) {
@@ -336,7 +353,7 @@ private fun ReplyQuote(
             Text(
                 text = replied.previewText(),
                 style = MaterialTheme.typography.bodySmall,
-                color = contentColor.copy(alpha = 0.7f),
+                color = contentColor.copy(alpha = 0.85f),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -396,6 +413,7 @@ private fun MessageContent(
     onCallBack: (Boolean) -> Unit,
     linkPreview: LinkPreview?,
     onRequestLinkPreview: (String) -> Unit,
+    onOpenContact: (Message) -> Unit,
 ) {
     if (message.isPoll) {
         PollContent(
@@ -447,7 +465,7 @@ private fun MessageContent(
             onRetry = onRetry,
         )
         MessageType.LOCATION -> LocationContent(message = message)
-        MessageType.CONTACT -> ContactContent(message = message, contentColor = contentColor)
+        MessageType.CONTACT -> ContactContent(message = message, onOpen = { onOpenContact(message) })
         MessageType.CALL_EVENT -> CallEventContent(
             message = message,
             contentColor = contentColor,
@@ -521,16 +539,16 @@ private fun LinkPreviewCard(preview: LinkPreview, contentColor: Color) {
         Column(modifier = Modifier.padding(GagaDimens.space8)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    Icons.Filled.Language,
+                    Icons.Outlined.Language,
                     contentDescription = null,
-                    tint = contentColor.copy(alpha = 0.7f),
+                    tint = contentColor.copy(alpha = 0.85f),
                     modifier = Modifier.size(12.dp),
                 )
                 Spacer(Modifier.width(GagaDimens.space4))
                 Text(
                     text = preview.siteName?.takeIf { it.isNotBlank() } ?: preview.displayHost,
                     style = MaterialTheme.typography.labelSmall,
-                    color = contentColor.copy(alpha = 0.7f),
+                    color = contentColor.copy(alpha = 0.85f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -609,7 +627,7 @@ private fun MediaDownloadPrompt(onClick: () -> Unit) {
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(
-                Icons.Filled.Download,
+                Icons.Outlined.Download,
                 contentDescription = null,
                 tint = Color.White,
                 modifier = Modifier.size(28.dp),
@@ -626,9 +644,9 @@ private fun MediaDownloadPrompt(onClick: () -> Unit) {
 
 /** The kind of attachment an unloaded media card stands in for. */
 private enum class MediaKind(val icon: ImageVector, val label: String) {
-    PHOTO(Icons.Filled.Image, "Photo"),
+    PHOTO(Icons.Outlined.Image, "Photo"),
     VIDEO(Icons.Filled.Videocam, "Video"),
-    FILE(Icons.Filled.Description, "Attachment"),
+    FILE(Icons.Outlined.Description, "Attachment"),
 }
 
 /**
@@ -752,7 +770,7 @@ private fun MediaPlaceholder(
             Text(
                 text = formatBytes(sizeBytes),
                 style = MaterialTheme.typography.labelSmall,
-                color = tint.copy(alpha = 0.55f),
+                color = tint.copy(alpha = 0.85f),
             )
         }
         if (status == MediaStatus.UPLOADING) {
@@ -775,7 +793,7 @@ private fun MediaPlaceholder(
 
 internal fun chatPhotoAspectRatio(width: Float, height: Float): Float =
     if (width.isFinite() && height.isFinite() && width > 0f && height > 0f)
-        (width / height).coerceIn(0.85f, 1.8f) else 4f / 3f
+        (width / height).coerceIn(0.7f, 1.8f) else 4f / 3f
 
 @Composable
 private fun MediaImage(
@@ -787,12 +805,14 @@ private fun MediaImage(
     val gate = rememberGatedRemoteUrl(message.localId, message.mediaUrl)
     val model = rememberExistingLocalMedia(message.localMediaPath) ?: gate.url
     var aspect by remember(model) { mutableFloatStateOf(4f / 3f) }
+    var loadFailed by remember(model) { mutableStateOf(false) }
     val hasPreview = model != null
     val status = mediaStatus(message, hasPreview = hasPreview, gated = gate.needsPrompt)
     Box(
         modifier = Modifier
-            .width(220.dp).aspectRatio(aspect)
-            .clip(RoundedCornerShape(12.dp))
+            .width(232.dp).aspectRatio(aspect)
+            .clip(RoundedCornerShape(16.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .clickable(enabled = hasPreview || gate.needsPrompt) {
                 if (gate.needsPrompt) gate.requestLoad() else onClick()
@@ -805,9 +825,15 @@ private fun MediaImage(
                 contentDescription = "Photo",
                 contentScale = ContentScale.Fit,
                 onState = { state ->
-                    if (state is AsyncImagePainter.State.Success) {
-                        val size = state.painter.intrinsicSize
-                        aspect = chatPhotoAspectRatio(size.width, size.height)
+                    when (state) {
+                        is AsyncImagePainter.State.Success -> {
+                            loadFailed = false
+                            val size = state.painter.intrinsicSize
+                            aspect = chatPhotoAspectRatio(size.width, size.height)
+                        }
+                        is AsyncImagePainter.State.Error -> loadFailed = true
+                        is AsyncImagePainter.State.Loading,
+                        is AsyncImagePainter.State.Empty -> loadFailed = false
                     }
                 },
                 modifier = Modifier.fillMaxSize(),
@@ -815,6 +841,21 @@ private fun MediaImage(
             // Drawn only over a real preview, so the upload lifecycle can never
             // collide with the placeholder card's own progress (the V3.0 defect).
             UploadStatusOverlay(status = status, progress = message.uploadProgress, onRetry = onRetry)
+            if (loadFailed) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MediaLabelScrim)
+                        .clickable { gate.requestLoad() }
+                        .padding(GagaDimens.space12),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Icon(Icons.Outlined.Refresh, contentDescription = "Retry loading photo", tint = Color.White)
+                    Text("Couldn't load photo · Tap to retry", color = Color.White,
+                        style = MaterialTheme.typography.labelMedium)
+                }
+            }
         } else {
             // One surface for every "no preview yet" state (uploading, failed,
             // gated, resolving) so the bubble is never an unexplained grey box and
@@ -898,23 +939,23 @@ private fun MultiImageGrid(message: Message, onRetry: () -> Unit, onClick: () ->
     val status = mediaStatus(message, hasPreview = hasPreview, gated = needsPrompt)
     Box(
         modifier = Modifier
-            .width(220.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .width(232.dp)
+            .clip(RoundedCornerShape(16.dp))
             .clickable {
                 if (needsPrompt) manualLoad = true else onClick()
             },
     ) {
         Column(
-            modifier = Modifier.width(220.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             shown.chunked(2).forEachIndexed { rowIndex, rowItems ->
-                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     rowItems.forEachIndexed { colIndex, url ->
                         val globalIndex = rowIndex * 2 + colIndex
                         Box(
                             modifier = Modifier
-                                .size(width = 109.dp, height = 109.dp)
+                                .weight(1f).aspectRatio(1f)
                                 .background(MaterialTheme.colorScheme.surfaceVariant),
                             contentAlignment = Alignment.Center,
                         ) {
@@ -937,8 +978,7 @@ private fun MultiImageGrid(message: Message, onRetry: () -> Unit, onClick: () ->
                             if (urls.size > 4 && globalIndex == 3) {
                                 Box(
                                     modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(109.dp)
+                                        .fillMaxSize()
                                         .background(MediaLabelScrim),
                                     contentAlignment = Alignment.Center,
                                 ) {
@@ -953,7 +993,7 @@ private fun MultiImageGrid(message: Message, onRetry: () -> Unit, onClick: () ->
                     }
                     // Pad an odd final row so tiles stay square.
                     if (rowItems.size == 1) {
-                        Spacer(Modifier.size(width = 109.dp, height = 109.dp))
+                        Spacer(Modifier.weight(1f).aspectRatio(1f))
                     }
                 }
             }
@@ -977,12 +1017,15 @@ private fun MediaVideo(message: Message, contentColor: Color, onRetry: () -> Uni
     val thumb = rememberExistingLocalMedia(message.thumbnailUrl)
         ?: gate.url
         ?: rememberExistingLocalMedia(message.localMediaPath)
+    var aspect by remember(thumb) { mutableFloatStateOf(16f / 10f) }
     val hasPreview = thumb != null
+    var loadFailed by remember(thumb) { mutableStateOf(false) }
     val status = mediaStatus(message, hasPreview = hasPreview, gated = gate.needsPrompt)
     Box(
         modifier = Modifier
-            .size(width = 220.dp, height = 160.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .width(232.dp).aspectRatio(aspect)
+            .clip(RoundedCornerShape(16.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .clickable {
                 if (gate.needsPrompt) gate.requestLoad() else onClick()
@@ -993,7 +1036,19 @@ private fun MediaVideo(message: Message, contentColor: Color, onRetry: () -> Uni
             AsyncImage(
                 model = thumb,
                 contentDescription = "Video",
-                contentScale = ContentScale.Crop,
+                contentScale = ContentScale.Fit,
+                onState = { state ->
+                    when (state) {
+                        is AsyncImagePainter.State.Success -> {
+                            loadFailed = false
+                            val size = state.painter.intrinsicSize
+                            aspect = chatPhotoAspectRatio(size.width, size.height)
+                        }
+                        is AsyncImagePainter.State.Error -> loadFailed = true
+                        is AsyncImagePainter.State.Loading,
+                        is AsyncImagePainter.State.Empty -> loadFailed = false
+                    }
+                },
                 modifier = Modifier.fillMaxSize(),
             )
             Box(
@@ -1029,7 +1084,7 @@ private fun MediaVideo(message: Message, contentColor: Color, onRetry: () -> Uni
         message.mediaDurationMs?.let { ms ->
             if (ms > 0) {
                 Surface(
-                    color = Color.Black.copy(alpha = 0.55f),
+                    color = MediaLabelScrim,
                     shape = RoundedCornerShape(6.dp),
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
@@ -1049,6 +1104,21 @@ private fun MediaVideo(message: Message, contentColor: Color, onRetry: () -> Uni
         // the exact double-label defect this change removes.
         if (hasPreview) {
             UploadStatusOverlay(status = status, progress = message.uploadProgress, onRetry = onRetry)
+        }
+        if (loadFailed) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MediaLabelScrim)
+                    .clickable { gate.requestLoad() }
+                    .padding(GagaDimens.space12),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Icon(Icons.Outlined.Refresh, contentDescription = "Retry loading video", tint = Color.White)
+                Text("Couldn't load video · Tap to retry", color = Color.White,
+                    style = MaterialTheme.typography.labelMedium)
+            }
         }
     }
 }
@@ -1086,7 +1156,7 @@ private fun AudioContent(message: Message, contentColor: Color) {
                     modifier = Modifier.size(40.dp),
                 ) {
                     Icon(
-                        Icons.Filled.Download,
+                        Icons.Outlined.Download,
                         contentDescription = "Tap to load voice message",
                         tint = contentColor,
                     )
@@ -1106,7 +1176,7 @@ private fun AudioContent(message: Message, contentColor: Color) {
                     modifier = Modifier.size(40.dp),
                 ) {
                     Icon(
-                        Icons.Filled.Refresh,
+                        Icons.Outlined.Refresh,
                         contentDescription = "Retry audio",
                         tint = MaterialTheme.colorScheme.error,
                     )
@@ -1214,7 +1284,7 @@ private fun FileContent(message: Message, contentColor: Color, onRetry: () -> Un
                     .background(contentColor.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Filled.Share, contentDescription = null, tint = contentColor)
+                Icon(Icons.Outlined.Share, contentDescription = null, tint = contentColor)
             }
             Spacer(Modifier.width(GagaDimens.space8))
             Column {
@@ -1229,7 +1299,7 @@ private fun FileContent(message: Message, contentColor: Color, onRetry: () -> Un
                     Text(
                         text = formatBytes(it),
                         style = MaterialTheme.typography.labelSmall,
-                        color = contentColor.copy(alpha = 0.7f),
+                        color = contentColor.copy(alpha = 0.85f),
                     )
                 }
             }
@@ -1351,7 +1421,7 @@ private fun CallEventContent(
         Icon(
             imageVector = if (parsed.isVideo) Icons.Filled.Videocam else Icons.Filled.Call,
             contentDescription = if (parsed.isVideo) "Video call back" else "Voice call back",
-            tint = contentColor.copy(alpha = 0.7f),
+            tint = contentColor.copy(alpha = 0.85f),
             modifier = Modifier.size(16.dp),
         )
     }
@@ -1381,9 +1451,15 @@ private fun LocationContent(message: Message) {
     }
     val largeText = maxOf(LocalDensity.current.fontScale,
         MaterialTheme.typography.bodyMedium.fontSize.value / 14f) > 1.4f
-    Column(Modifier.width(224.dp).clip(RoundedCornerShape(12.dp))
+    Column(Modifier.width(248.dp).clip(RoundedCornerShape(16.dp))
+        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
         .background(MaterialTheme.colorScheme.surface).testTag("chat-location-card")) {
-        Box(Modifier.fillMaxWidth().height(96.dp).clickable(enabled = hasCoords, onClick = openMap)) {
+        Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.primaryContainer).padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Icon(Icons.Outlined.LocationOn, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(18.dp))
+            Text("Shared place", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+        }
+        Box(Modifier.fillMaxWidth().height(120.dp).clickable(enabled = hasCoords, onClick = openMap)) {
             if (hasCoords) GagaTiledMap(lat!!, lng!!, 16, null, Modifier.fillMaxSize())
             else Text("Location unavailable", Modifier.padding(12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -1396,7 +1472,7 @@ private fun LocationContent(message: Message) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             IconButton(onClick = { clipboard.setText(AnnotatedString(coordsText)) }, enabled = hasCoords) {
-                Icon(Icons.Filled.ContentCopy, "Copy coordinates", modifier = Modifier.size(18.dp))
+                Icon(Icons.Outlined.ContentCopy, "Copy coordinates", modifier = Modifier.size(18.dp))
             }
         }
         if (largeText) {
@@ -1412,51 +1488,27 @@ private fun LocationContent(message: Message) {
     if (showMapDetails && hasCoords) LocationMapViewerDialog(placeLabel, lat!!, lng!!) { showMapDetails = false }
 }
 
-/** Contact-card bubble: avatar glyph, name and tappable phone number. */
+/** Shared identity opens a deliberate contact detail flow; never auto-adds anyone. */
 @Composable
-private fun ContactContent(message: Message, contentColor: Color) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val phone = message.contactPhone
-    val dial = {
-        if (!phone.isNullOrBlank()) {
-            val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${Uri.encode(phone)}")).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            runCatching { context.startActivity(intent) }
-        }
-        Unit
-    }
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(enabled = !phone.isNullOrBlank(), onClick = dial)
-            .padding(vertical = GagaDimens.space2, horizontal = GagaDimens.space2),
-    ) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(contentColor.copy(alpha = 0.12f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(Icons.Filled.Person, contentDescription = null, tint = contentColor)
-        }
-        Spacer(Modifier.width(GagaDimens.space8))
+private fun ContactContent(message: Message, onOpen: () -> Unit) {
+    val name = message.contactName?.takeIf { it.isNotBlank() } ?: "Contact"
+    Surface(onClick = onOpen, modifier = Modifier.widthIn(max = 260.dp),
+        shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface,
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
         Column {
-            Text(
-                text = message.contactName ?: "Contact",
-                style = MaterialTheme.typography.bodyMedium,
-                color = contentColor,
-                fontWeight = FontWeight.SemiBold,
-            )
-            if (!phone.isNullOrBlank()) {
-                Text(
-                    text = phone,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = contentColor.copy(alpha = 0.7f),
-                )
+            Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                GagaAvatar(imageUrl = message.thumbnailUrl?.takeIf { it.startsWith("https://") }, name = name, size = 48.dp)
+                Column(Modifier.weight(1f)) {
+                    Text(name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(if (message.sharedContactAccountId != null) "GaGa contact" else "Phone contact",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Icon(Icons.Outlined.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Text("View contact", modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
         }
     }
 }
@@ -1509,13 +1561,13 @@ private fun MessageMeta(
 private fun StatusTick(status: MessageStatus, onRetry: () -> Unit) {
     when (status) {
         MessageStatus.SCHEDULED -> Icon(
-            Icons.Filled.Schedule,
+            Icons.Outlined.Schedule,
             contentDescription = "Scheduled",
             modifier = Modifier.size(14.dp),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         MessageStatus.PENDING -> Icon(
-            Icons.Filled.Schedule,
+            Icons.Outlined.Schedule,
             contentDescription = "Sending",
             modifier = Modifier.size(14.dp),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1596,7 +1648,7 @@ private fun PollContent(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
-                Icons.Filled.Poll,
+                Icons.Outlined.Poll,
                 contentDescription = null,
                 tint = contentColor,
                 modifier = Modifier.size(18.dp),
@@ -1605,7 +1657,7 @@ private fun PollContent(
             Text(
                 text = "Poll",
                 style = MaterialTheme.typography.labelMedium,
-                color = contentColor.copy(alpha = 0.7f),
+                color = contentColor.copy(alpha = 0.85f),
                 fontWeight = FontWeight.SemiBold,
             )
         }
@@ -1646,7 +1698,7 @@ private fun PollContent(
                     Text(
                         text = count.toString(),
                         style = MaterialTheme.typography.labelMedium,
-                        color = contentColor.copy(alpha = 0.7f),
+                        color = contentColor.copy(alpha = 0.85f),
                     )
                 }
                 Spacer(Modifier.height(GagaDimens.space4))
@@ -1671,7 +1723,7 @@ private fun PollContent(
         Text(
             text = if (totalVotes == 1) "1 vote" else "$totalVotes votes",
             style = MaterialTheme.typography.labelSmall,
-            color = contentColor.copy(alpha = 0.7f),
+            color = contentColor.copy(alpha = 0.85f),
         )
     }
 }
@@ -1750,7 +1802,7 @@ private fun LiveLocationContent(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                Icons.Filled.NearMe,
+                Icons.Outlined.NearMe,
                 contentDescription = null,
                 tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(GagaDimens.iconSmall),

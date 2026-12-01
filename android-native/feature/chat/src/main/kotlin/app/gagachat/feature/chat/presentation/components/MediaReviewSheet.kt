@@ -35,8 +35,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Restore
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Switch
@@ -128,11 +128,17 @@ fun MediaReviewSheet(
                 .padding(horizontal = GagaDimens.space20),
         ) {
             Text(
-                text = "Review photos",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
+                text = "Send photos",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
             )
-            recipientName?.let { Text("To: $it", style = MaterialTheme.typography.bodyMedium) }
+            recipientName?.let { name ->
+                androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.secondaryContainer,
+                    shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                    Text("To: $name", style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.padding(12.dp))
+                }
+            }
             Spacer(Modifier.size(GagaDimens.space4))
             Text(
                 text = "${ordered.size}/10 selected · edit, reorder, restore originals or remove before sending",
@@ -141,7 +147,7 @@ fun MediaReviewSheet(
             )
             Spacer(Modifier.size(GagaDimens.space12))
             LazyVerticalGrid(
-                columns = GridCells.Fixed(3),
+                columns = GridCells.Adaptive(100.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(max = 340.dp),
@@ -190,7 +196,8 @@ fun MediaReviewSheet(
             OutlinedTextField(
                 value = caption,
                 onValueChange = { caption = it },
-                placeholder = { Text("Add a caption\u2026") },
+                label = { Text("Caption") },
+                placeholder = { Text("Add a message with your photos") },
                 modifier = Modifier.fillMaxWidth(),
                 maxLines = 3,
                 enabled = !viewOnce,
@@ -361,7 +368,7 @@ private fun ReviewTile(
                 color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.65f),
             ) {
                 Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.Edit, contentDescription = "Edit photo $position",
+                    Icon(Icons.Outlined.Edit, contentDescription = "Edit photo $position",
                         tint = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.size(20.dp))
                 }
@@ -375,7 +382,7 @@ private fun ReviewTile(
                 Surface(shape = CircleShape,
                     color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.65f)) {
                     Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Filled.Restore,
+                        Icon(Icons.Outlined.Restore,
                             contentDescription = "Restore original photo $position",
                             tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(20.dp))

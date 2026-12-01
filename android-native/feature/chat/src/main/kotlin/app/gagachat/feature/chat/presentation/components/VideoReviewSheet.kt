@@ -11,6 +11,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -101,10 +105,11 @@ fun VideoReviewSheet(uri: Uri, onDismiss: () -> Unit, onSend: (Uri, String) -> U
     ) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)
             .verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Edit video", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text("Send video", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text(if (exported != null) "Edited preview · ready to review" else "Original preview · export to see your edits",
                 style = MaterialTheme.typography.bodySmall)
-            AndroidView(factory = { videoView }, modifier = Modifier.fillMaxWidth().height(210.dp))
+            AndroidView(factory = { videoView }, modifier = Modifier.fillMaxWidth().height(240.dp)
+                .clip(RoundedCornerShape(16.dp)).background(Color.Black))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = {
                     invalidateExport(); history = history.undo()

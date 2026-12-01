@@ -24,9 +24,18 @@ data class SendCoinsUiState(
     val error: String? = null,
     /** True while the explicit "confirm this transfer" step is on screen. */
     val showConfirm: Boolean = false,
+    /**
+     * Live coin balance from the server-backed wallet record, or null while it
+     * has not loaded. Never synthesised: if it is null the UI shows nothing
+     * rather than a placeholder figure.
+     */
+    val availableCoins: Long? = null,
 ) {
     val amount: Long get() = amountText.toLongOrNull() ?: 0L
     val canSend: Boolean get() = selected != null && amount > 0 && !isSending
+
+    /** True only when a real balance is known and the amount exceeds it. */
+    val exceedsBalance: Boolean get() = availableCoins?.let { amount > it } == true
 }
 
 /** Send coins to a friend (Master Spec §C). */
@@ -44,6 +53,15 @@ class SendCoinsViewModel @Inject constructor(
         viewModelScope.launch {
             friendsRepository.friends.collect { friends ->
                 _state.update { it.copy(friends = friends) }
+            }
+        }
+        // Bind the real wallet record so the sender can see what they actually
+        // hold before confirming. The server remains authoritative for the
+        // transfer itself.
+        viewModelScope.launch { walletRepository.refresh() }
+        viewModelScope.launch {
+            walletRepository.wallet.collect { wallet ->
+                _state.update { it.copy(availableCoins = wallet?.coins) }
             }
         }
     }

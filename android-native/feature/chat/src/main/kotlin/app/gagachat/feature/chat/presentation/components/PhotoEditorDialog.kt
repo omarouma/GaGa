@@ -20,12 +20,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Redo
-import androidx.compose.material.icons.automirrored.filled.RotateRight
-import androidx.compose.material.icons.automirrored.filled.Undo
-import androidx.compose.material.icons.filled.Brush
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Flip
+import androidx.compose.material.icons.automirrored.outlined.Redo
+import androidx.compose.material.icons.automirrored.outlined.RotateRight
+import androidx.compose.material.icons.automirrored.outlined.Undo
+import androidx.compose.material.icons.outlined.Brush
+import androidx.compose.material.icons.outlined.Clear
+import androidx.compose.material.icons.outlined.Flip
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -195,13 +195,13 @@ fun PhotoEditorDialog(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { rotation = (rotation + 90) % 360 }, enabled = !busy,
                         modifier = Modifier.weight(1f)) {
-                        Icon(Icons.AutoMirrored.Filled.RotateRight, null, modifier = Modifier.size(18.dp))
+                        Icon(Icons.AutoMirrored.Outlined.RotateRight, null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(4.dp))
                         Text("Rotate")
                     }
                     OutlinedButton(onClick = { flipped = !flipped }, enabled = !busy,
                         modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Filled.Flip, null, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Outlined.Flip, null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(4.dp))
                         Text("Flip")
                     }
@@ -226,7 +226,7 @@ fun PhotoEditorDialog(
                         selected = tool == EditorTool.DOODLE,
                         enabled = !busy,
                         onClick = { tool = if (tool == EditorTool.DOODLE) EditorTool.NONE else EditorTool.DOODLE },
-                        leadingIcon = { Icon(Icons.Filled.Brush, null, modifier = Modifier.size(16.dp)) },
+                        leadingIcon = { Icon(Icons.Outlined.Brush, null, modifier = Modifier.size(16.dp)) },
                         label = { Text("Doodle") },
                     )
                     FilterChip(
@@ -283,19 +283,19 @@ fun PhotoEditorDialog(
                     verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = { history = history.undo() },
                         enabled = !busy && history.canUndo) {
-                        Icon(Icons.AutoMirrored.Filled.Undo, null, modifier = Modifier.size(18.dp))
+                        Icon(Icons.AutoMirrored.Outlined.Undo, null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(4.dp))
                         Text("Undo")
                     }
                     TextButton(onClick = { history = history.redo() },
                         enabled = !busy && history.canRedo) {
-                        Icon(Icons.AutoMirrored.Filled.Redo, null, modifier = Modifier.size(18.dp))
+                        Icon(Icons.AutoMirrored.Outlined.Redo, null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(4.dp))
                         Text("Redo")
                     }
                     TextButton(onClick = { history = history.change(PhotoAnnotations()) },
                         enabled = !busy && !annotations.isEmpty) {
-                        Icon(Icons.Filled.Clear, null, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Outlined.Clear, null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(4.dp))
                         Text("Clear")
                     }

@@ -43,8 +43,8 @@ android {
 
     defaultConfig {
         applicationId = "gagachat.app"
-        versionCode = 75
-        versionName = "2.8.20"
+        versionCode = 81
+        versionName = "2.8.26"
 
         // LiveKit ships its WebRTC native libraries for the two ABIs every real
         // Android phone uses (64-bit and 32-bit ARM). Restricting the set keeps
@@ -154,7 +154,6 @@ dependencies {
     implementation(project(":feature:groups"))
     implementation(project(":feature:qr"))
     implementation(project(":feature:wallet"))
-    implementation(project(":feature:dailylife"))
     implementation(project(":feature:calls"))
     implementation(project(":feature:profile"))
     implementation(project(":feature:settings"))
@@ -223,4 +222,17 @@ dependencies {
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.test.espresso)
+}
+
+
+// Mapping and native-symbol files reveal source identifiers. Candidate builds
+// retain them locally; uploading them to the private Firebase project requires
+// an explicit release-owner opt-in.
+val uploadPrivateCrashlyticsArtifacts = providers
+    .gradleProperty("gagaUploadCrashlyticsArtifacts")
+    .orElse("false")
+tasks.configureEach {
+    if (name.startsWith("uploadCrashlytics")) {
+        enabled = uploadPrivateCrashlyticsArtifacts.get() == "true"
+    }
 }

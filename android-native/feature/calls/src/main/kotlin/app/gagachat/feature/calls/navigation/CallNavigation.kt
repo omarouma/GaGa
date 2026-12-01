@@ -15,6 +15,11 @@ object CallRoutes {
     const val ARG_CONVERSATION_ID = "conversationId"
     const val ARG_VIDEO = "video"
     const val ARG_CALL_ID = "callId"
+    const val ARG_ACTION = "action"
+
+    /** Notification action values carried on the incoming-call deep link. */
+    const val ACTION_ACCEPT = "accept"
+    const val ACTION_DECLINE = "decline"
 
     /** Outgoing call: the surface places the call as soon as it composes. */
     const val ACTIVE_CALL =
@@ -27,14 +32,21 @@ object CallRoutes {
      */
     const val INCOMING_CALL =
         "call/incoming?$ARG_CONVERSATION_ID={$ARG_CONVERSATION_ID}" +
-            "&$ARG_CALL_ID={$ARG_CALL_ID}&$ARG_VIDEO={$ARG_VIDEO}"
+            "&$ARG_CALL_ID={$ARG_CALL_ID}&$ARG_VIDEO={$ARG_VIDEO}" +
+            "&$ARG_ACTION={$ARG_ACTION}"
 
     fun activeCall(conversationId: String, isVideo: Boolean): String =
         "call/active?$ARG_CONVERSATION_ID=${Uri.encode(conversationId)}&$ARG_VIDEO=$isVideo"
 
-    fun incomingCall(conversationId: String, callId: String?, isVideo: Boolean): String =
+    fun incomingCall(
+        conversationId: String,
+        callId: String?,
+        isVideo: Boolean,
+        action: String? = null,
+    ): String =
         "call/incoming?$ARG_CONVERSATION_ID=${Uri.encode(conversationId)}" +
-            "&$ARG_CALL_ID=${Uri.encode(callId.orEmpty())}&$ARG_VIDEO=$isVideo"
+            "&$ARG_CALL_ID=${Uri.encode(callId.orEmpty())}&$ARG_VIDEO=$isVideo" +
+            "&$ARG_ACTION=${Uri.encode(action.orEmpty())}"
 }
 
 fun NavGraphBuilder.callHistoryScreen(
@@ -102,12 +114,18 @@ fun NavGraphBuilder.incomingCallScreen(
                 type = NavType.BoolType
                 defaultValue = false
             },
+            navArgument(CallRoutes.ARG_ACTION) {
+                type = NavType.StringType
+                nullable = true
+                defaultValue = null
+            },
         ),
     ) { backStackEntry ->
         IncomingCallRoute(
             conversationId = backStackEntry.arguments?.getString(CallRoutes.ARG_CONVERSATION_ID),
             callId = backStackEntry.arguments?.getString(CallRoutes.ARG_CALL_ID),
             isVideo = backStackEntry.arguments?.getBoolean(CallRoutes.ARG_VIDEO) ?: false,
+            action = backStackEntry.arguments?.getString(CallRoutes.ARG_ACTION),
             onCallFinished = {
                 onCallFinished()
                 navController.popBackStack()

@@ -9,9 +9,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -144,7 +144,7 @@ fun InfoRow(
     GagaSettingsRow(
         title = title,
         subtitle = subtitle,
-        leadingIcon = icon ?: Icons.Filled.Info,
+        leadingIcon = icon ?: Icons.Outlined.Info,
         leadingIconTint = MaterialTheme.colorScheme.onSurfaceVariant,
         onClick = onClick,
     )
@@ -204,7 +204,7 @@ fun ComingSoonRow(title: String, subtitle: String? = null) {
     GagaSettingsRow(
         title = title,
         subtitle = subtitle,
-        leadingIcon = Icons.Filled.Schedule,
+        leadingIcon = Icons.Outlined.Schedule,
         leadingIconTint = MaterialTheme.colorScheme.onSurfaceVariant,
         onClick = { open = true },
         trailing = {
@@ -248,7 +248,7 @@ fun EarlyAccessToggle(
             },
             checked = checked,
             onCheckedChange = onCheckedChange,
-            icon = Icons.Filled.NotificationsActive,
+            icon = Icons.Outlined.NotificationsActive,
         )
     }
 }
@@ -280,7 +280,7 @@ fun SettingsBanner(text: String, tint: Color = MaterialTheme.colorScheme.primary
     ) {
         Row(modifier = Modifier.padding(GagaDimens.space12)) {
             Icon(
-                imageVector = Icons.Filled.Info,
+                imageVector = Icons.Outlined.Info,
                 contentDescription = null,
                 tint = tint,
             )

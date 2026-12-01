@@ -1,6 +1,7 @@
 package app.gagachat.feature.auth.presentation.register
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,15 +12,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,6 +51,13 @@ fun RegisterRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val legalLinks = LocalUriHandler.current
+    val scope = rememberCoroutineScope()
+    fun openLegal(url: String) {
+        if (runCatching { legalLinks.openUri(url) }.isFailure) scope.launch {
+            snackbarHostState.showSnackbar("Could not open the link. Visit gagachat.app for our policies.")
+        }
+    }
 
     LaunchedEffect(state.isAuthenticated) {
         if (state.isAuthenticated) onAuthenticated()
@@ -75,8 +86,8 @@ fun RegisterRoute(
         ) {
             Spacer(Modifier.height(GagaDimens.space16))
             GagaBrandHeader(
-                logoSize = 84.dp,
-                tagline = "Chat freely, stay connected",
+                logoSize = 72.dp,
+                tagline = "Chat. Organize. Get things done.",
             )
             Spacer(Modifier.height(GagaDimens.space32))
 
@@ -88,7 +99,7 @@ fun RegisterRoute(
             )
             Spacer(Modifier.height(GagaDimens.space4))
             Text(
-                text = "Join GaGa Chat in a few seconds — all you need is an email.",
+                text = "Use an email you can access. Your profile can be completed after sign-up.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth(),
@@ -99,7 +110,7 @@ fun RegisterRoute(
                 value = state.displayName,
                 onValueChange = viewModel::onDisplayNameChange,
                 label = "Display name",
-                leadingIcon = Icons.Filled.Person,
+                leadingIcon = Icons.Outlined.Person,
                 isError = state.displayNameError != null,
                 errorText = state.displayNameError,
                 imeAction = ImeAction.Next,
@@ -110,7 +121,7 @@ fun RegisterRoute(
                 value = state.identifier,
                 onValueChange = viewModel::onIdentifierChange,
                 label = "Email address",
-                leadingIcon = Icons.Filled.Email,
+                leadingIcon = Icons.Outlined.Email,
                 isError = state.identifierError != null,
                 errorText = state.identifierError,
                 keyboardType = KeyboardType.Email,
@@ -121,8 +132,8 @@ fun RegisterRoute(
             GagaPasswordField(
                 value = state.password,
                 onValueChange = viewModel::onPasswordChange,
-                label = "Password",
-                leadingIcon = Icons.Filled.Lock,
+                label = "Password (at least 8 characters)",
+                leadingIcon = Icons.Outlined.Lock,
                 isError = state.passwordError != null,
                 errorText = state.passwordError,
                 imeAction = ImeAction.Next,
@@ -133,7 +144,7 @@ fun RegisterRoute(
                 value = state.confirmPassword,
                 onValueChange = viewModel::onConfirmPasswordChange,
                 label = "Confirm password",
-                leadingIcon = Icons.Filled.Lock,
+                leadingIcon = Icons.Outlined.Lock,
                 isError = state.confirmPasswordError != null,
                 errorText = state.confirmPasswordError,
                 imeAction = ImeAction.Done,
@@ -159,6 +170,10 @@ fun RegisterRoute(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
             )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                GagaTextButton(text = "Terms", onClick = { openLegal("https://gagachat.app/terms") })
+                GagaTextButton(text = "Privacy", onClick = { openLegal("https://gagachat.app/privacy") })
+            }
             Spacer(Modifier.height(GagaDimens.space8))
         }
     }

@@ -26,30 +26,30 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material.icons.outlined.CameraAlt
+import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.automirrored.filled.HelpOutline
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Link
-import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.QrCode2
+import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.filled.Videocam
-import androidx.compose.material.icons.filled.WorkspacePremium
+import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material3.Icon
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -68,6 +68,10 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -83,6 +87,9 @@ import app.gagachat.core.ui.component.GagaLoading
 import app.gagachat.core.ui.component.GagaScaffold
 import app.gagachat.core.ui.component.GagaSectionHeader
 import app.gagachat.core.ui.component.GagaSettingsRow
+import app.gagachat.core.ui.theme.GagaTheme
+import app.gagachat.core.ui.theme.GagaGoldFill
+import app.gagachat.core.ui.theme.GagaOnGold
 import app.gagachat.core.ui.theme.GagaDimens
 import app.gagachat.core.ui.theme.MediaLabelScrim
 import app.gagachat.core.ui.theme.GagaGreen
@@ -131,18 +138,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** Warm gold used for the avatar ring + PRO badge (reference 173846). */
-private val ProfileGold = Color(0xFFF5A623)
+private val ProfileGold = GagaGoldFill
 
 /** A cover tapped for full-screen viewing, tagged with whether it is a video. */
 private data class CoverViewer(val url: String, val isVideo: Boolean)
 
 // Coloured leading icons for the Personal Hub / Account rows (reference 173846).
-private val HubPurple = Color(0xFF7E57C2)
-private val HubTeal = Color(0xFF008577)
-private val HubAmber = Color(0xFF9A6700)
-private val HubBlue = Color(0xFF2F80ED)
-private val HubGreen = Color(0xFF00A651)
-private val HubRed = Color(0xFFEB5757)
+// Hues come from the shared accent ramp so "QR = violet", "wallet = amber",
+// "settings = slate" stay identical to More and Settings.
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -206,7 +209,7 @@ fun ProfileRoute(
             // so a single Settings shortcut is all that belongs here.
             if (state.isSelf) {
                 IconButton(onClick = onOpenSettings) {
-                    Icon(Icons.Filled.Settings, contentDescription = "Settings")
+                    Icon(Icons.Outlined.Settings, contentDescription = "Settings")
                 }
             }
         },
@@ -248,20 +251,20 @@ fun ProfileRoute(
             ProfileActionGroup {
                 if (state.isSelf) {
                     ProfileActionButton(
-                        icon = Icons.Filled.Edit,
+                        icon = Icons.Outlined.Edit,
                         label = "Edit Profile",
                         primary = true,
                         onClick = onEditProfile,
                         modifier = Modifier.weight(1f),
                     )
                     ProfileActionButton(
-                        icon = Icons.Filled.Lock,
+                        icon = Icons.Outlined.Lock,
                         label = "Privacy",
                         onClick = onOpenPrivacy,
                         modifier = Modifier.weight(1f),
                     )
                     ProfileActionButton(
-                        icon = Icons.Filled.Share,
+                        icon = Icons.Outlined.Share,
                         label = "Share",
                         onClick = {
                             onShare("https://gagachat.app/u/${user?.username ?: user?.id.orEmpty()}")
@@ -270,7 +273,7 @@ fun ProfileRoute(
                     )
                 } else {
                     ProfileActionButton(
-                        icon = Icons.AutoMirrored.Filled.Chat,
+                        icon = Icons.AutoMirrored.Outlined.Chat,
                         label = "Message",
                         primary = true,
                         onClick = { viewModel.openChat(onOpenConversation) },
@@ -340,9 +343,9 @@ fun ProfileRoute(
                 GagaSettingsRow(
                     title = "My QR Code",
                     subtitle = "Let others add you instantly",
-                    leadingIcon = Icons.Filled.QrCode2,
-                    leadingIconTint = HubPurple,
-                    leadingIconContainerColor = HubPurple.copy(alpha = 0.14f),
+                    leadingIcon = Icons.Outlined.QrCode2,
+                    leadingIconTint = GagaTheme.accents.violet,
+                    leadingIconContainerColor = GagaTheme.accents.violet.copy(alpha = 0.14f),
                     trailing = { ChevronRight() },
                     onClick = onOpenMyQr,
                 )
@@ -350,9 +353,9 @@ fun ProfileRoute(
                 GagaSettingsRow(
                     title = "GaGa Wallet",
                     subtitle = "Coins and activity • top-up availability varies",
-                    leadingIcon = Icons.Filled.AccountBalanceWallet,
-                    leadingIconTint = HubAmber,
-                    leadingIconContainerColor = HubAmber.copy(alpha = 0.14f),
+                    leadingIcon = Icons.Outlined.AccountBalanceWallet,
+                    leadingIconTint = GagaTheme.accents.amber,
+                    leadingIconContainerColor = GagaTheme.accents.amber.copy(alpha = 0.14f),
                     trailing = { ChevronRight() },
                     onClick = onOpenWallet,
                 )
@@ -361,8 +364,8 @@ fun ProfileRoute(
                     title = "Saved Messages",
                     subtitle = "Your private notes and bookmarks",
                     leadingIcon = Icons.Filled.Bookmark,
-                    leadingIconTint = HubBlue,
-                    leadingIconContainerColor = HubBlue.copy(alpha = 0.14f),
+                    leadingIconTint = GagaTheme.accents.ocean,
+                    leadingIconContainerColor = GagaTheme.accents.ocean.copy(alpha = 0.14f),
                     trailing = { ChevronRight() },
                     onClick = onOpenSavedMessages,
                 )
@@ -370,9 +373,9 @@ fun ProfileRoute(
                 GagaSettingsRow(
                     title = "Settings",
                     subtitle = "Privacy, security, notifications, data & more",
-                    leadingIcon = Icons.Filled.Settings,
-                    leadingIconTint = HubTeal,
-                    leadingIconContainerColor = HubTeal.copy(alpha = 0.14f),
+                    leadingIcon = Icons.Outlined.Settings,
+                    leadingIconTint = GagaTheme.accents.slate,
+                    leadingIconContainerColor = GagaTheme.accents.slate.copy(alpha = 0.14f),
                     trailing = { ChevronRight() },
                     onClick = onOpenSettings,
                 )
@@ -382,18 +385,18 @@ fun ProfileRoute(
                 GagaSettingsRow(
                     title = "Help & Support",
                     subtitle = "FAQs, guides and contact",
-                    leadingIcon = Icons.AutoMirrored.Filled.HelpOutline,
-                    leadingIconTint = HubGreen,
-                    leadingIconContainerColor = HubGreen.copy(alpha = 0.14f),
+                    leadingIcon = Icons.AutoMirrored.Outlined.HelpOutline,
+                    leadingIconTint = GagaTheme.accents.brand,
+                    leadingIconContainerColor = GagaTheme.accents.brand.copy(alpha = 0.14f),
                     trailing = { ChevronRight() },
                     onClick = onOpenHelp,
                 )
                 GagaDivider()
                 GagaSettingsRow(
                     title = "About GaGa",
-                    leadingIcon = Icons.Filled.Info,
-                    leadingIconTint = HubPurple,
-                    leadingIconContainerColor = HubPurple.copy(alpha = 0.14f),
+                    leadingIcon = Icons.Outlined.Info,
+                    leadingIconTint = GagaTheme.accents.violet,
+                    leadingIconContainerColor = GagaTheme.accents.violet.copy(alpha = 0.14f),
                     trailing = { ChevronRight() },
                     onClick = onOpenAbout,
                 )
@@ -430,8 +433,10 @@ internal fun ProfileHeader(
     onOpenAvatar: (String) -> Unit,
     onEditPhoto: () -> Unit,
 ) {
+    val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
     val hasCover = !user?.coverImage.isNullOrBlank() || !user?.coverVideo.isNullOrBlank()
-    val coverHeight = if (hasCover) 128.dp else 88.dp
+    val coverHeight = if (hasCover) 144.dp else 96.dp
     Box(modifier = Modifier.fillMaxWidth().height(coverHeight)) {
         // Cover banner: renders the user's cover media (photo or video) when set,
         // otherwise the brand mint fallback.
@@ -471,7 +476,7 @@ internal fun ProfileHeader(
             Box(Modifier.align(Alignment.TopEnd).padding(8.dp)) {
                 IconButton(onClick = { coverMenu = true }, modifier = Modifier.size(48.dp)) {
                     Box(Modifier.size(32.dp).clip(CircleShape).background(MediaLabelScrim), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.CameraAlt, "Change cover", tint = Color.White, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Outlined.CameraAlt, "Change cover", tint = Color.White, modifier = Modifier.size(18.dp))
                     }
                 }
                 DropdownMenu(expanded = coverMenu, onDismissRequest = { coverMenu = false }) {
@@ -509,7 +514,7 @@ internal fun ProfileHeader(
                 GagaAvatar(
                     imageUrl = user?.avatar,
                     name = user?.displayLabel,
-                    size = 80.dp,
+                    size = 88.dp,
                     status = user?.status,
                     showStatus = false,
                 )
@@ -519,7 +524,7 @@ internal fun ProfileHeader(
                     Box(Modifier.size(32.dp).clip(CircleShape)
                         .background(MaterialTheme.colorScheme.primary)
                         .border(2.dp, MaterialTheme.colorScheme.surface, CircleShape), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Filled.CameraAlt, "Change photo", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Outlined.CameraAlt, "Change photo", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(16.dp))
                     }
                 }
             } else if (user?.isVerified == true) {
@@ -562,7 +567,7 @@ internal fun ProfileHeader(
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
                 text = user?.displayLabel ?: "GaGa User",
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
@@ -579,33 +584,43 @@ internal fun ProfileHeader(
                 ProBadge()
             }
         }
-        user?.username?.let {
-            Spacer(Modifier.height(GagaDimens.space2))
-            Text(
-                text = "@$it",
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        user?.username?.takeIf { it.isNotBlank() }?.let { username ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                Text("@$username", maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f, fill = false))
+                IconButton(onClick = {
+                    clipboard.setText(AnnotatedString(username))
+                    android.widget.Toast.makeText(context, "Username copied", android.widget.Toast.LENGTH_SHORT).show()
+                }, modifier = Modifier.size(48.dp)) {
+                    Icon(Icons.Outlined.ContentCopy, "Copy username", modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                }
+            }
         }
-        // Presence / status line (e.g. "GaGa Appears"), then the bio.
-        val presence = user?.statusMessage?.takeIf { it.isNotBlank() }
-            ?: user?.bio?.takeIf { it.isNotBlank() }
-        presence?.let {
-            Spacer(Modifier.height(GagaDimens.space8))
-            Text(
-                text = it,
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center,
-            )
+        user?.statusMessage?.takeIf { it.isNotBlank() }?.let { status ->
+            androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(12.dp)) {
+                Text(status, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    color = MaterialTheme.colorScheme.onSecondaryContainer, style = MaterialTheme.typography.labelLarge,
+                    textAlign = TextAlign.Center)
+            }
+        }
+        user?.bio?.takeIf { it.isNotBlank() && it != user?.statusMessage }?.let { bio ->
+            Spacer(Modifier.height(10.dp))
+            Text(bio, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         user?.website?.takeIf { it.isNotBlank() }?.let { site ->
             Spacer(Modifier.height(GagaDimens.space4))
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier
+                .heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button, onClickLabel = "Open website") {
+                    val candidate = if (site.contains("://")) site else "https://$site"
+                    val uri = Uri.parse(candidate)
+                    val opened = uri.scheme in listOf("https", "http") && !uri.host.isNullOrBlank() &&
+                        runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, uri)) }.isSuccess
+                    if (!opened) android.widget.Toast.makeText(context, "Website could not be opened", android.widget.Toast.LENGTH_SHORT).show()
+                }.padding(horizontal = 8.dp)) {
                 Icon(
-                    Icons.Filled.Link,
+                    Icons.Outlined.Link,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(GagaDimens.iconSmall),
@@ -641,7 +656,7 @@ private fun ProfileStatsCard(
             .padding(horizontal = GagaDimens.space16)
             .clip(RoundedCornerShape(16.dp))
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
             .padding(vertical = GagaDimens.space16),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
@@ -694,11 +709,11 @@ internal fun ProfileActionButton(
     modifier: Modifier = Modifier,
     primary: Boolean = false,
 ) {
-    val container = if (primary) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
-    val content = if (primary) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+    val container = if (primary) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh
+    val content = if (primary) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
     Column(
         modifier = modifier
-            .heightIn(min = 56.dp)
+            .heightIn(min = 64.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(container)
             .clickable(role = Role.Button, onClick = onClick)
@@ -760,7 +775,7 @@ private fun CoverBanner(
             .height(height)
             .clipToBounds()
             .testTag("profile-cover")
-            .background(MaterialTheme.colorScheme.primaryContainer),
+            .background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.surfaceContainerHigh))),
     ) {
         // A dedicated cover *video* always wins; otherwise fall back to the photo.
         // We also tolerate legacy rows where a video URL was previously written
@@ -1108,16 +1123,16 @@ private fun ProBadge() {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            Icons.Filled.WorkspacePremium,
+            Icons.Outlined.WorkspacePremium,
             contentDescription = null,
-            tint = Color(0xFF4A2B00),
+            tint = GagaOnGold,
             modifier = Modifier.size(14.dp),
         )
         Spacer(Modifier.width(2.dp))
         Text(
             text = "PRO",
             style = MaterialTheme.typography.labelSmall,
-            color = Color(0xFF4A2B00),
+            color = GagaOnGold,
             fontWeight = FontWeight.Bold,
         )
     }

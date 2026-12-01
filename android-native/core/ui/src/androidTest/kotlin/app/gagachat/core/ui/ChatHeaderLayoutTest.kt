@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.ui.Modifier
@@ -61,7 +61,7 @@ class ChatHeaderLayoutTest {
                                 Icon(Icons.Default.Add, "Create chat or group")
                             }
                             IconButton(onClick = { scanned = true }) {
-                                Icon(Icons.Default.QrCodeScanner, "Scan QR code")
+                                Icon(Icons.Outlined.QrCodeScanner, "Scan QR code")
                             }
                         },
                     )

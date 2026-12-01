@@ -7,8 +7,8 @@ import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -28,11 +28,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.PersonAdd
-import androidx.compose.material.icons.filled.QrCode2
-import androidx.compose.material.icons.filled.QrCodeScanner
-import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.PersonAdd
+import androidx.compose.material.icons.outlined.QrCode2
+import androidx.compose.material.icons.outlined.QrCodeScanner
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -112,12 +112,12 @@ fun MyQrScreen(
     }
 
     GagaScaffold(title = "My QR Code", onBack = onBack, snackbarHostState = snackbar,
-        actions = { IconButton(onClick = viewModel::refresh) { Icon(Icons.Filled.Refresh, "Refresh profile") } }) { padding ->
+        actions = { IconButton(onClick = viewModel::refresh) { Icon(Icons.Outlined.Refresh, "Refresh profile") } }) { padding ->
         GagaStateHost(
             state = state,
             modifier = Modifier.fillMaxSize().padding(padding),
             onRetry = viewModel::refresh,
-            emptyIcon = Icons.Filled.QrCode2,
+            emptyIcon = Icons.Outlined.QrCode2,
             emptyTitle = "Sign in to share your profile",
             emptyDescription = "Your QR code becomes available after signing in.",
         ) { ui ->
@@ -169,20 +169,20 @@ fun MyQrScreen(
                     GagaPrimaryButton(
                         text = "Share Profile",
                         onClick = { shareLink(ui.qrPayload, name) },
-                        leadingIcon = Icons.Filled.Share,
+                        leadingIcon = Icons.Outlined.Share,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     GagaSecondaryButton(
                         text = "Copy Link",
                         onClick = { copyLink(ui.qrPayload) },
-                        leadingIcon = Icons.Filled.ContentCopy,
+                        leadingIcon = Icons.Outlined.ContentCopy,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
                 GagaSecondaryButton(
                     text = if (exporting) "Preparing QR image..." else "Share QR Image",
                     enabled = !exporting,
-                    leadingIcon = Icons.Filled.Share,
+                    leadingIcon = Icons.Outlined.Share,
                     modifier = Modifier.fillMaxWidth(),
                     onClick = {
                         exporting = true
@@ -207,16 +207,16 @@ fun MyQrScreen(
                     },
                 )
                 GagaSecondaryButton(text = "Save QR Image", enabled = !exporting,
-                    leadingIcon = Icons.Filled.Download, modifier = Modifier.fillMaxWidth(),
+                    leadingIcon = Icons.Outlined.Download, modifier = Modifier.fillMaxWidth(),
                     onClick = { saveQr.launch("GaGa-profile-QR.png") })
                 GagaSecondaryButton(
                     text = "Scan Friend's QR",
                     onClick = onScan,
-                    leadingIcon = Icons.Filled.QrCodeScanner,
+                    leadingIcon = Icons.Outlined.QrCodeScanner,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.PersonAdd, contentDescription = null,
+                    Icon(Icons.Outlined.PersonAdd, contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.height(4.dp))
                     Text(

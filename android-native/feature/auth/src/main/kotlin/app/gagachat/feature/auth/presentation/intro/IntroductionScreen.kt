@@ -18,8 +18,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.ChatBubble
-import androidx.compose.material.icons.automirrored.filled.EventNote
+import androidx.compose.material.icons.outlined.ChatBubble
+import androidx.compose.material.icons.automirrored.outlined.EventNote
 import androidx.compose.material.icons.filled.TaskAlt
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.gagachat.core.ui.component.GagaPrimaryButton
 import app.gagachat.core.ui.component.GagaTextButton
+import app.gagachat.core.ui.theme.GagaTheme
 import app.gagachat.core.ui.theme.GagaDimens
 import app.gagachat.core.ui.theme.GagaGreen
 import app.gagachat.core.ui.theme.GagaTeal
@@ -72,14 +73,14 @@ fun IntroductionRoute(
 ) {
     val pages = listOf(
         IntroPage(
-            icon = Icons.Filled.ChatBubble,
+            icon = Icons.Outlined.ChatBubble,
             tint = GagaGreen,
             eyebrow = "Connect with People",
             title = "Real-time chat & calls",
             description = "Message friends, start group chats, make HD voice and video calls, and share photos, videos and files — instantly and securely.",
         ),
         IntroPage(
-            icon = Icons.AutoMirrored.Filled.EventNote,
+            icon = Icons.AutoMirrored.Outlined.EventNote,
             tint = GagaTeal,
             eyebrow = "Organize Daily Life",
             title = "Your day, from your chats",
@@ -87,7 +88,7 @@ fun IntroductionRoute(
         ),
         IntroPage(
             icon = Icons.Filled.TaskAlt,
-            tint = Color(0xFF7E57C2),
+            tint = GagaTheme.accents.violet,
             eyebrow = "Get Things Done",
             title = "Everything in one app",
             description = "Split bills with friends, share your live location, check in safe, and track goals — without ever leaving the conversation.",

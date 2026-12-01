@@ -5,11 +5,13 @@ import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
+import android.media.RingtoneManager
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import app.gagachat.core.common.util.AppLogger
+import app.gagachat.core.data.preferences.CallToneStyle
 import app.gagachat.core.data.preferences.SettingsPreferences
 import app.gagachat.feature.calls.R
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -130,6 +132,8 @@ class CallSoundPlayer @Inject constructor(
             .getOrDefault(true)
         val vibrationEnabled = runCatching { settingsPreferences.callVibrationEnabled.first() }
             .getOrDefault(true)
+        val toneStyle = runCatching { settingsPreferences.callToneStyle.first() }
+            .getOrDefault(CallToneStyle.GTA)
 
         // Preferences suspend: an answer or cancellation may have arrived meanwhile.
         if (active != tone || generation.get() != request) return
@@ -145,28 +149,48 @@ class CallSoundPlayer @Inject constructor(
         if (soundsEnabled && audible) {
             // LiveKit already owns communication focus after outgoing connect.
             if (tone == CallTone.INCOMING) requestAudioFocus()
-            startMediaPlayer(tone)
+            startMediaPlayer(tone, toneStyle)
         }
         if (tone == CallTone.INCOMING && vibrationEnabled && !silent && !dnd) {
             startVibration()
         }
     }
 
-    private fun startMediaPlayer(tone: CallTone) {
+    private fun startMediaPlayer(tone: CallTone, style: CallToneStyle) {
         runCatching {
-            val resId = if (tone == CallTone.INCOMING) R.raw.gaga_ringtone else R.raw.gaga_ringback
             val attrs = AudioAttributes.Builder()
                 .setUsage(if (tone == CallTone.INCOMING)
                     AudioAttributes.USAGE_NOTIFICATION_RINGTONE
                     else AudioAttributes.USAGE_VOICE_COMMUNICATION_SIGNALLING)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build()
-            val mp = MediaPlayer.create(
-                context,
-                resId,
-                attrs,
-                AudioManager.AUDIO_SESSION_ID_GENERATE,
-            ) ?: return
+            // Incoming: the selected bundled ringtone, or the device ringtone
+            // when the user chose "Device ringtone". Outgoing: always a bundled
+            // ringback because Android has no system ringback tone.
+            val mp = if (tone == CallTone.INCOMING && style == CallToneStyle.SYSTEM) {
+                // MediaPlayer.create() has no (Context, Uri, AudioAttributes, Int)
+                // overload, so the device ringtone is prepared by hand to keep
+                // the ringtone usage attributes that route it to the ringer.
+                val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+                MediaPlayer().apply {
+                    setAudioAttributes(attrs)
+                    setAudioSessionId(AudioManager.AUDIO_SESSION_ID_GENERATE)
+                    setDataSource(context, uri)
+                    prepare()
+                }
+            } else {
+                val resId = if (tone == CallTone.INCOMING) {
+                    CallToneAssets.ringtoneRes(style) ?: R.raw.gaga_ringtone_gta
+                } else {
+                    CallToneAssets.ringbackRes(style)
+                }
+                MediaPlayer.create(
+                    context,
+                    resId,
+                    attrs,
+                    AudioManager.AUDIO_SESSION_ID_GENERATE,
+                )
+            } ?: return
             // Retain ownership before configuring/starting so every failure can release it.
             player = mp
             mp.isLooping = true

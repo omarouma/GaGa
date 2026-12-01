@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -70,7 +70,7 @@ fun GagaAvatarPicker(
                 )
             } else {
                 Icon(
-                    imageVector = Icons.Filled.PhotoCamera,
+                    imageVector = Icons.Outlined.PhotoCamera,
                     contentDescription = "Change photo",
                     tint = Color.White,
                     modifier = Modifier.size(size * 0.18f),

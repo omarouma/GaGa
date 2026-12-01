@@ -1,0 +1,35 @@
+{
+  "$comment": "Canonical GaGa signing identities. Every artifact that reaches a user MUST be signed by the single active production identity below. Certificates observed on throwaway sandbox builds are recorded so they can never be mistaken for production again. This file contains public certificate fingerprints only; no private key material.",
+  "package": "gagachat.app",
+  "active_channel": "production",
+  "channels": {
+    "production": {
+      "alias": "gaga",
+      "sha256": "dd6b6f166100e0db29a3f58af7439f5065c0148632d78ca5cd1d1a585a19af13",
+      "sha1": "cd2f9de5f1932c836d79573726e1033de44bedf9",
+      "distinguished_name": "CN=GaGa Chat, OU=Mobile, O=GaGa, L=Dhaka, ST=Dhaka, C=BD",
+      "not_before": "2026-10-14T01:34:21Z",
+      "not_after": "2054-03-01T01:34:21Z",
+      "status": "verified",
+      "applies_to": ["direct_apk", "play_upload"],
+      "evidence": "Byte-verified from the live production APK https://fcjgbbmfqdkucfpqjxae.supabase.co/storage/v1/object/public/gaga-app-releases/2.8.20/GaGa-2.8.20-release.apk (2.8.20 / versionCode 75) and matching android-native/ci/direct-apk-signing-public.json. The SHA-1 is also registered as an Android OAuth client in ci/backend-public.json, which is what makes Google Sign-In work."
+    }
+  },
+  "rejected_candidates": [
+    {
+      "sha256": "4f23340f7a22cb6c26e4efda653fa57c1af2d976b6f830d1927848c4c2806230",
+      "sha1": "5314f8008144a255b2e8dd4e3bbab83b9f61e795",
+      "distinguished_name": "CN=GaGa Chat, OU=Mobile, O=GaGa, L=Kampala, ST=Kampala, C=UG",
+      "artifact": "GaGa-2.8.22-release.apk",
+      "reason": "Throwaway sandbox keystore generated 2026-11-14. Not the production key; cannot upgrade-install over 2.8.20 and its SHA-1 is not registered with Firebase, so Google Sign-In fails. Documented in the 2.8.22 RELEASE_REPORT.md."
+    },
+    {
+      "sha256": "1fcdeb9fc47a0642a794232f78e84696936b3ebac472046d57f480d284fa60a3",
+      "sha1": "0ac2e2398393eba5419416f920d262698be81c67",
+      "distinguished_name": "CN=GaGa, OU=Mobile, O=GaGa, L=Dubai, C=AE",
+      "artifact": "GaGa-2.8.24-release.apk",
+      "reason": "Throwaway sandbox keystore generated 2026-11-25. Does not match the production pin, the 2.8.22 candidate, or any Firebase OAuth client. Upgrade install and Google Sign-In both fail; Play would reject the AAB."
+    }
+  ],
+  "notes": "A previous pin of a51b9841... never signed any shipped artifact and has been removed as a phantom identity. Do not add a channel here without byte-verifying a real published artifact."
+}

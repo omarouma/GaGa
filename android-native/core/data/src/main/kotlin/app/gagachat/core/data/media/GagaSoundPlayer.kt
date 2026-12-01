@@ -2,6 +2,7 @@ package app.gagachat.core.data.media
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.MediaPlayer
 import android.media.Ringtone
 import android.media.RingtoneManager
 import android.media.AudioManager
@@ -26,6 +27,12 @@ import javax.inject.Singleton
  * The user's "Message sounds" preference is honoured on every call, and the tone
  * is played on the notification audio stream so it respects the device's silent /
  * vibrate / DND state.
+ *
+ * The tone is GaGa's own bundled chime (`res/raw/gaga_message.ogg`) rather than
+ * the device's generic system notification sound, so the brand is recognisable
+ * and consistent across every phone. If the resource is somehow missing the
+ * player degrades gracefully to the system notification tone instead of
+ * throwing or playing nothing.
  */
 @Singleton
 class GagaSoundPlayer @Inject constructor(
@@ -33,7 +40,8 @@ class GagaSoundPlayer @Inject constructor(
     private val settingsPreferences: SettingsPreferences,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private var current: Ringtone? = null
+    private var current: MediaPlayer? = null
+    private var currentRingtone: Ringtone? = null
     private var lastToneAt = 0L
 
     fun playMessageSound() = playTone(forcePreview = false)
@@ -52,16 +60,56 @@ class GagaSoundPlayer @Inject constructor(
                 val now = SystemClock.elapsedRealtime()
                 if (lastToneAt != 0L && now - lastToneAt < 800L) return@runCatching
                 lastToneAt = now
-                current?.stop()
-                val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-                val ringtone = RingtoneManager.getRingtone(context, uri) ?: return@runCatching
-                ringtone.audioAttributes = AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_NOTIFICATION)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build()
-                current = ringtone
-                ringtone.play()
+                stopCurrent()
+                if (!playBundledChime()) playSystemFallback()
             }
         }
+    }
+
+    /** Returns true when GaGa's own chime started playing. */
+    private fun playBundledChime(): Boolean {
+        val resId = context.resources.getIdentifier("gaga_message", "raw", context.packageName)
+        if (resId == 0) return false
+        return runCatching {
+            val player = MediaPlayer()
+            context.resources.openRawResourceFd(resId).use { afd ->
+                player.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+            }
+            player.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build(),
+            )
+            player.setOnCompletionListener { it.release() }
+            player.setOnErrorListener { mp, _, _ -> mp.release(); true }
+            player.prepare()
+            player.start()
+            current = player
+            true
+        }.getOrDefault(false)
+    }
+
+    private fun playSystemFallback() {
+        runCatching {
+            val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+            val ringtone = RingtoneManager.getRingtone(context, uri) ?: return@runCatching
+            ringtone.audioAttributes = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+            currentRingtone = ringtone
+            ringtone.play()
+        }
+    }
+
+    private fun stopCurrent() {
+        current?.let { mp ->
+            runCatching { if (mp.isPlaying) mp.stop() }
+            runCatching { mp.release() }
+        }
+        current = null
+        currentRingtone?.let { runCatching { it.stop() } }
+        currentRingtone = null
     }
 }

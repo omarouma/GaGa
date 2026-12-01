@@ -5,9 +5,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.People
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
@@ -35,9 +35,9 @@ class RedesignVisualTest {
                         Text("Your space. Your choices.", Modifier.padding(16.dp), style = MaterialTheme.typography.headlineMedium)
                         GagaSearchBar(query = "", onQueryChange = {}, placeholder = "Find a setting")
                         GagaSectionHeader("Privacy & communication")
-                        GagaSettingsRow("Privacy", subtitle = "Choose who can reach you", leadingIcon = Icons.Default.Lock, onClick = { opened = true })
-                        GagaSettingsRow("Notifications", subtitle = "Messages, people and plans", leadingIcon = Icons.Default.Notifications)
-                        GagaSettingsRow("Circles", subtitle = "Family, friends, class and work", leadingIcon = Icons.Default.People)
+                        GagaSettingsRow("Privacy", subtitle = "Choose who can reach you", leadingIcon = Icons.Outlined.Lock, onClick = { opened = true })
+                        GagaSettingsRow("Notifications", subtitle = "Messages, people and plans", leadingIcon = Icons.Outlined.Notifications)
+                        GagaSettingsRow("Circles", subtitle = "Family, friends, class and work", leadingIcon = Icons.Outlined.People)
                         GagaSectionHeader("Conversation preview")
                         GagaListRow("Sample conversation", subtitle = "A preview using sample text", avatar = { GagaAvatar(name = "Sample", imageUrl = null) })
                     }

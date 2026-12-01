@@ -4,7 +4,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Navigation labels may collapse, but no tab is removed on 320dp devices. */
+/** The five primary destinations remain available on compact Android screens. */
 class BottomNavigationSizingTest {
     @Test fun smallPhonesUseCompactLabels() {
         assertTrue(useCompactBottomLabels(320f, 1f))
@@ -17,23 +17,26 @@ class BottomNavigationSizingTest {
         assertTrue(useCompactBottomLabels(600f, 2f))
         assertFalse(useCompactBottomLabels(412f, 1.15f))
     }
-    @Test fun explicitProfilesAreDetailsRatherThanTheMeTab() {
-        val profile = app.gagachat.feature.profile.navigation.ProfileRoutes.PROFILE
-        assertTrue(shouldShowBottomTabs(profile, false))
-        assertTrue(shouldShowBottomTabs(profile, false, ""))
-        assertFalse(shouldShowBottomTabs(profile, false, "another-user"))
-        assertFalse(shouldShowBottomTabs(profile, false, "explicit-self-profile"))
-        assertFalse(shouldShowBottomTabs(null, false))
-    }
-    @Test fun keyboardSuppressesOnlyPrimaryBottomTabs() {
+
+    @Test fun fivePrimaryDestinationsShowBottomNavigation() {
         assertTrue(shouldShowBottomTabs(app.gagachat.feature.home.navigation.HomeRoutes.HOME, false))
-        assertTrue(shouldShowBottomTabs(app.gagachat.feature.dailylife.DailyRoutes.HOME, false))
-        assertFalse(shouldShowBottomTabs(app.gagachat.feature.home.navigation.HomeRoutes.HOME, true))
-        assertFalse(shouldShowBottomTabs("chat/room/123", false))
-    }
-    @org.junit.Test fun requestNotificationDestinationKeepsPeopleNavigationAvailable() {
-        assertTrue(shouldShowBottomTabs("people/requests", false))
-        assertFalse(shouldShowBottomTabs("people/requests", true))
+        assertTrue(shouldShowBottomTabs(app.gagachat.feature.groups.GroupsRoutes.GROUPS, false))
+        assertTrue(shouldShowBottomTabs(app.gagachat.feature.calls.navigation.CallRoutes.CALL_HISTORY, false))
+        assertTrue(shouldShowBottomTabs(app.gagachat.feature.wallet.WalletRoutes.WALLET, false))
+        assertTrue(shouldShowBottomTabs(app.gagachat.feature.settings.navigation.SettingsRoutes.SECURITY_HUB, false))
     }
 
+    @Test fun todayAndProfileAreNotPrimaryTabs() {
+        assertFalse(shouldShowBottomTabs("today/home", false))
+        assertFalse(shouldShowBottomTabs(app.gagachat.feature.profile.navigation.ProfileRoutes.PROFILE, false))
+        assertFalse(shouldShowBottomTabs(app.gagachat.feature.profile.navigation.ProfileRoutes.profile("another-user"), false))
+    }
+
+    @Test fun keyboardAndDetailRoutesHideBottomNavigation() {
+        assertTrue(shouldShowBottomTabs(app.gagachat.feature.home.navigation.HomeRoutes.HOME, false))
+        assertFalse(shouldShowBottomTabs(app.gagachat.feature.home.navigation.HomeRoutes.HOME, true))
+        assertFalse(shouldShowBottomTabs("chat/room/123", false))
+        assertFalse(shouldShowBottomTabs("people/requests", false))
+        assertFalse(shouldShowBottomTabs("people/requests", true))
+    }
 }

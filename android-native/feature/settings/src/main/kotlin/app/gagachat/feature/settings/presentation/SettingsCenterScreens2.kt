@@ -8,12 +8,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.filled.Business
-import androidx.compose.material.icons.filled.Dashboard
+import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.filled.LocalShipping
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.Widgets
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,7 +45,7 @@ fun WidgetsShortcutsSettingsScreen(
         ) {
             SettingsBanner("Widgets never reveal private messages, balances or sensitive reminders unless you allow it below.")
             SettingsGroup("WIDGETS") {
-                ToggleRow("Today widget", s.toggle("widgets.today", false), { vm.setToggle("widgets.today", it) }, icon = Icons.Filled.Widgets)
+                ToggleRow("Today widget", s.toggle("widgets.today", false), { vm.setToggle("widgets.today", it) }, icon = Icons.Outlined.Widgets)
                 ToggleRow("Upcoming reminders widget", s.toggle("widgets.reminders", false), { vm.setToggle("widgets.reminders", it) })
                 ToggleRow("Task checklist widget", s.toggle("widgets.tasks", false), { vm.setToggle("widgets.tasks", it) })
             }
@@ -114,7 +114,7 @@ fun AntiSpamTrustSettingsScreen(
         ) {
             SettingsBanner("Core safety protections stay active where legally or operationally required, even if optional AI features are turned off.")
             SettingsGroup("FILTERING") {
-                ToggleRow("Spam filtering for unknown senders", s.toggle("trust.spamFilter", true), { vm.setToggle("trust.spamFilter", it) }, icon = Icons.Filled.Shield)
+                ToggleRow("Spam filtering for unknown senders", s.toggle("trust.spamFilter", true), { vm.setToggle("trust.spamFilter", it) }, icon = Icons.Outlined.Shield)
                 ToggleRow("Suspected scam warnings", s.toggle("trust.scamWarnings", true), { vm.setToggle("trust.scamWarnings", it) })
                 ToggleRow("Suspicious link warnings", s.toggle("trust.urlWarnings", true), { vm.setToggle("trust.urlWarnings", it) })
                 ToggleRow("Message-request filtering", s.toggle("trust.messageRequests", true), { vm.setToggle("trust.messageRequests", it) })
@@ -210,7 +210,7 @@ fun PersonalDashboardSettingsScreen(
         ) {
             SettingsNote("These preferences shape the whole GaGa experience, not just Today.")
             SettingsGroup("NAVIGATION") {
-                ChoiceRow("Default opening tab", listOf("Chats", "Today"), s.choice("dashboard.defaultTab", "Chats"), { vm.setChoice("dashboard.defaultTab", it) }, icon = Icons.Filled.Dashboard)
+                ChoiceRow("Default opening tab", listOf("Chats", "Today"), s.choice("dashboard.defaultTab", "Chats"), { vm.setChoice("dashboard.defaultTab", it) }, icon = Icons.Outlined.Dashboard)
                 ChoiceRow("View density", listOf("Compact", "Comfortable"), s.choice("dashboard.density", "Comfortable"), { vm.setChoice("dashboard.density", it) })
                 ToggleRow("Remember last Today filter", s.toggle("dashboard.rememberFilter", true), { vm.setToggle("dashboard.rememberFilter", it) })
                 ToggleRow("Show recommended actions", s.toggle("dashboard.recommended", true), { vm.setToggle("dashboard.recommended", it) })
@@ -248,7 +248,7 @@ fun AdvancedTroubleshootingSettingsScreen(
         ) {
             SettingsBanner("Diagnostic reports never include API keys, access tokens or private message contents.")
             SettingsGroup("STATUS") {
-                InfoRow("App version", version, icon = Icons.Filled.Build)
+                InfoRow("App version", version, icon = Icons.Outlined.Build)
                 InfoRow("Backend connection", "Not tested — verify via authenticated API")
                 InfoRow("Authentication session", "Not checked on this screen")
                 InfoRow("Notification delivery", "Not verified — test on device")

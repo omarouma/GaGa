@@ -26,15 +26,15 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Chat
-import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.automirrored.outlined.Chat
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.Group
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.PersonAdd
-import androidx.compose.material.icons.filled.PersonAddAlt1
+import androidx.compose.material.icons.outlined.Group
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.PersonAdd
+import androidx.compose.material.icons.outlined.PersonAddAlt1
 import androidx.compose.material.icons.filled.VerifiedUser
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -112,7 +112,7 @@ fun NotificationInboxScreen(
         snackbarHostState = snackbar,
         onBack = onBack,
         actions = {
-            IconButton(onClick = { viewModel.refresh() }, enabled = !busy) { Icon(Icons.Filled.Refresh, "Refresh notifications") }
+            IconButton(onClick = { viewModel.refresh() }, enabled = !busy) { Icon(Icons.Outlined.Refresh, "Refresh notifications") }
             IconButton(onClick = { viewModel.markAllRead() }, enabled = !busy && unread > 0) { Icon(Icons.Filled.DoneAll, "Mark all notifications read") }
         },
     ) { padding ->
@@ -153,7 +153,7 @@ fun NotificationInboxScreen(
             state = state,
             modifier = Modifier.fillMaxSize(),
             onRetry = viewModel::refresh,
-            emptyIcon = Icons.Filled.Notifications,
+            emptyIcon = Icons.Outlined.Notifications,
             emptyTitle = "No notifications",
             emptyDescription = "Messages, friend requests and calls will show up here.",
         ) { items ->
@@ -250,12 +250,12 @@ private fun NotificationRowItem(notification: AppNotification, onClick: (() -> U
 }
 
 private fun iconFor(type: NotificationType): ImageVector = when (type) {
-    NotificationType.MESSAGE -> Icons.AutoMirrored.Filled.Chat
-    NotificationType.FRIEND_REQUEST -> Icons.Filled.PersonAdd
-    NotificationType.FRIEND_ACCEPTED -> Icons.Filled.PersonAddAlt1
+    NotificationType.MESSAGE -> Icons.AutoMirrored.Outlined.Chat
+    NotificationType.FRIEND_REQUEST -> Icons.Outlined.PersonAdd
+    NotificationType.FRIEND_ACCEPTED -> Icons.Outlined.PersonAddAlt1
     NotificationType.CALL -> Icons.Filled.Call
-    NotificationType.GROUP_INVITE -> Icons.Filled.Group
-    NotificationType.WALLET -> Icons.Filled.AccountBalanceWallet
+    NotificationType.GROUP_INVITE -> Icons.Outlined.Group
+    NotificationType.WALLET -> Icons.Outlined.AccountBalanceWallet
     NotificationType.SYSTEM -> Icons.Filled.VerifiedUser
 }
 

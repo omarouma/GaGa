@@ -9,7 +9,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
+import app.gagachat.core.ui.component.GagaAvatar
 
 /**
  * A contact card can expose a third person's phone number.
@@ -32,7 +35,7 @@ fun ContactCardConfirmDialog(
                 Text("Send to this chat", style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Surface(
-                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
                     shape = RoundedCornerShape(16.dp),
                 ) {
                     Row(
@@ -40,13 +43,12 @@ fun ContactCardConfirmDialog(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Icon(Icons.Default.Person, contentDescription = null, modifier = Modifier.size(36.dp),
-                            tint = MaterialTheme.colorScheme.primary)
+                        GagaAvatar(imageUrl = contact.avatar, name = contact.name, size = 48.dp)
                         Column(Modifier.weight(1f)) {
                             Text(contact.name, fontWeight = FontWeight.SemiBold)
                             Text(
                                 if (hasPhone && sharePhone) contact.phone.orEmpty()
-                                else "Contact name only",
+                                else if (contact.userId != null) "GaGa profile · phone number hidden" else "Contact name only",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -55,7 +57,8 @@ fun ContactCardConfirmDialog(
                 }
                 if (hasPhone) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = sharePhone, onCheckedChange = { sharePhone = it })
+                        Checkbox(checked = sharePhone, onCheckedChange = { sharePhone = it },
+                            modifier = Modifier.semantics { contentDescription = "Include phone number" })
                         Text("Include phone number", style = MaterialTheme.typography.bodyMedium)
                     }
                     Text("The recipient can save or call this number if you include it.",

@@ -10,10 +10,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AlternateEmail
-import androidx.compose.material.icons.filled.Badge
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.outlined.AlternateEmail
+import androidx.compose.material.icons.outlined.Badge
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -70,7 +70,7 @@ fun EditProfileScreen(
                 value = state.displayName,
                 onValueChange = viewModel::onDisplayNameChange,
                 label = "Display name",
-                leadingIcon = Icons.Filled.Badge,
+                leadingIcon = Icons.Outlined.Badge,
                 imeAction = ImeAction.Next,
             )
             Spacer(Modifier.height(GagaDimens.space12))
@@ -78,7 +78,7 @@ fun EditProfileScreen(
                 value = state.username,
                 onValueChange = viewModel::onUsernameChange,
                 label = "Username",
-                leadingIcon = Icons.Filled.AlternateEmail,
+                leadingIcon = Icons.Outlined.AlternateEmail,
                 imeAction = ImeAction.Next,
                 isError = state.usernameAvailable == false,
                 errorText = when {
@@ -109,7 +109,7 @@ fun EditProfileScreen(
                 value = state.statusMessage,
                 onValueChange = viewModel::onStatusMessageChange,
                 label = "Status",
-                leadingIcon = Icons.Filled.Info,
+                leadingIcon = Icons.Outlined.Info,
                 imeAction = ImeAction.Next,
             )
             Spacer(Modifier.height(GagaDimens.space12))
@@ -117,7 +117,7 @@ fun EditProfileScreen(
                 value = state.website,
                 onValueChange = viewModel::onWebsiteChange,
                 label = "Website",
-                leadingIcon = Icons.Filled.Link,
+                leadingIcon = Icons.Outlined.Link,
                 keyboardType = KeyboardType.Uri,
                 imeAction = ImeAction.Done,
             )

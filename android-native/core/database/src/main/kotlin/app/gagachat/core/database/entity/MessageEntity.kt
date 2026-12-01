@@ -57,6 +57,7 @@ data class MessageEntity(
     val forwardedFrom: String? = null,
     val contactName: String? = null,
     val contactPhone: String? = null,
+    val contactUserId: String? = null,
     /**
      * "Delete for me" \u2014 hides this row from this device only without touching the
      * server copy (added in schema v5). Defaults to false so existing rows render.

@@ -37,6 +37,7 @@ import app.gagachat.feature.settings.presentation.SafeLocationSettingsScreen
 import app.gagachat.feature.settings.presentation.SavedMessagesScreen
 import app.gagachat.feature.settings.presentation.SearchDiscoverySettingsScreen
 import app.gagachat.feature.settings.presentation.SecuritySettingsScreen
+import app.gagachat.feature.settings.presentation.SecurityPrivacyHubScreen
 import app.gagachat.feature.settings.presentation.SettingsRoute
 import app.gagachat.feature.settings.presentation.StorageSettingsScreen
 import app.gagachat.feature.settings.presentation.WidgetsShortcutsSettingsScreen
@@ -57,6 +58,7 @@ object SettingsRoutes {
     const val APP_UPDATE = "settings/app-update"
     const val PERMISSIONS = "settings/permissions"
     const val SECURITY = "settings/security"
+    const val SECURITY_HUB = "settings/security-privacy"
     const val ACCESSIBILITY = "settings/accessibility"
     const val LANGUAGE = "settings/language"
     const val DELETE_ACCOUNT = "settings/delete-account"
@@ -95,7 +97,6 @@ fun NavGraphBuilder.settingsScreen(
     onOpenPeople: () -> Unit,
     onOpenCalls: () -> Unit,
     onOpenRequests: () -> Unit,
-    onOpenToday: () -> Unit,
 ) {
     composable(SettingsRoutes.SETTINGS) {
         SettingsRoute(
@@ -121,7 +122,9 @@ fun NavGraphBuilder.settingsScreen(
                 is NotificationTarget.Chat -> onOpenChat(target.id)
                 NotificationTarget.People -> onOpenPeople()
                 NotificationTarget.Requests -> onOpenRequests()
-                NotificationTarget.Today -> onOpenToday()
+                // Today was retired from the initial release; keep legacy task
+                // notifications harmless rather than navigating to a removed module.
+                NotificationTarget.Today -> Unit
                 NotificationTarget.Calls -> onOpenCalls()
                 null -> Unit
             }
@@ -166,6 +169,17 @@ fun NavGraphBuilder.settingsScreen(
     }
     composable(SettingsRoutes.PERMISSIONS) {
         AppPermissionsScreen(onBack = { navController.popBackStack() })
+    }
+    composable(SettingsRoutes.SECURITY_HUB) {
+        SecurityPrivacyHubScreen(
+            onBack = { navController.popBackStack() },
+            onOpenSecurity = { navController.navigate(SettingsRoutes.SECURITY) },
+            onOpenPrivacy = { navController.navigate(SettingsRoutes.PRIVACY) },
+            onOpenBlocked = { navController.navigate(SettingsRoutes.BLOCKED) },
+            onOpenTrust = { navController.navigate(SettingsRoutes.TRUST) },
+            onOpenDevices = { navController.navigate(SettingsRoutes.DEVICES) },
+            onOpenSettings = { navController.navigate(SettingsRoutes.SETTINGS) },
+        )
     }
     composable(SettingsRoutes.SECURITY) {
         SecuritySettingsScreen(
