@@ -17,7 +17,10 @@ Tracked against PR #190 (draft) on `design/gaga-premium-final-ui-2026-12-01`.
        — calls 9, chat 66 unit tests pass; full suite 267/267 across 11 modules.
        Groups has no unit tests. Instrumented integration tests need a device.
 5. [ ] Wallet production architecture and verified providers
-6. [ ] Security testing and release-readiness checks
+6. [~] Security testing and release-readiness checks
+       — static gates all pass; manifest, credentials, logging, network and
+       backup policy audited (docs/SECURITY_AUDIT_2.8.26.md). Outstanding:
+       device/instrumented security testing and a dependency CVE sweep.
 7. [ ] Signed APK/AAB + certificate verification + physical devices
        — blocked: production keystore is only in GitHub Actions secrets.
 8. [ ] Play Store release preparation
