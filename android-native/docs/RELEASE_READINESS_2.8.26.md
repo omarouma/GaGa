@@ -64,6 +64,47 @@ fixed, and the exact commands that produce the signed artifact on CI.
    the Gradle 8.11.1 invocation CI actually uses, plus a note on generating the
    wrapper locally.
 
+## Open blocker that needs `workflows` permission to fix
+
+**The build pins `buildToolsVersion = "36.0.0"` but every Android workflow only
+installs `build-tools;35.0.0`.**
+
+Both convention plugins set it explicitly:
+
+- `build-logic/convention/src/main/kotlin/AndroidApplicationConventionPlugin.kt:22`
+- `build-logic/convention/src/main/kotlin/AndroidLibraryConventionPlugin.kt:21`
+
+All six Android workflows install only `build-tools;35.0.0`:
+`build-signed-candidate.yml`, `android-repair.yml`, `android-visual-check.yml`,
+`validate-groups.yml`, `gaga-play-ownership-verification.yml`,
+`publish-signed-android.yml`.
+
+AGP will normally try to auto-download the missing revision because
+`android.builder.sdkDownload` defaults to true and `setup-android` accepts
+licenses, so this is a fragility rather than a guaranteed hard failure. If the
+download is blocked, rate-limited or the license is not accepted, the compile
+stops with `Failed to find Build Tools revision 36.0.0`. It also makes every
+Android run slower and non-deterministic.
+
+The one-line fix, per workflow:
+
+```bash
+sed -i "s|build-tools;35.0.0'|build-tools;35.0.0 build-tools;36.0.0'|" \
+  .github/workflows/build-signed-candidate.yml \
+  .github/workflows/android-repair.yml \
+  .github/workflows/android-visual-check.yml \
+  .github/workflows/validate-groups.yml \
+  .github/workflows/gaga-play-ownership-verification.yml \
+  .github/workflows/publish-signed-android.yml
+```
+
+This cannot be applied from the automation token: pushing a change under
+`.github/workflows/` is rejected with *"refusing to allow a GitHub App to create
+or update workflow … without `workflows` permission"*. It must be applied by a
+human or a token that has the `workflow` scope. Keep `build-tools;35.0.0`
+installed as well — the signature-verification steps hardcode
+`$ANDROID_HOME/build-tools/35.0.0/apksigner` and `aapt`.
+
 ## Deliberately not changed
 
 The public download redirects in `firebase.json` still point at **2.8.20**
