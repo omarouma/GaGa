@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.gagachat.core.ui.component.GagaAvatar
+import app.gagachat.core.ui.component.GagaEmptyState
 import app.gagachat.core.ui.component.GagaListRow
 import app.gagachat.core.ui.component.GagaPrimaryButton
 import app.gagachat.core.ui.component.GagaScaffold
@@ -53,6 +54,28 @@ fun SendCoinsScreen(
                     keyboardType = KeyboardType.Number,
                     imeAction = ImeAction.Next,
                 )
+                // Only rendered once the real wallet record has loaded, so the
+                // figure is always the server-backed balance.
+                state.availableCoins?.let { coins ->
+                    Spacer(Modifier.height(GagaDimens.space8))
+                    Text(
+                        text = "Available: %,d coins".format(coins),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = GagaDimens.space4),
+                    )
+                }
+                if (state.exceedsBalance) {
+                    Spacer(Modifier.height(GagaDimens.space4))
+                    Text(
+                        // The client balance can lag the ledger, so this warns
+                        // rather than blocks; the server still decides.
+                        text = "This is more than your last known balance. The transfer will fail if your balance has not changed.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(start = GagaDimens.space4),
+                    )
+                }
                 Spacer(Modifier.height(GagaDimens.space12))
                 GagaTextField(
                     value = state.note,
@@ -80,11 +103,11 @@ fun SendCoinsScreen(
                 }
                 if (state.friends.isEmpty()) {
                     item {
-                        Text(
-                            text = "You have no friends to send coins to yet.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(GagaDimens.space16),
+                        GagaEmptyState(
+                            icon = Icons.Filled.Person,
+                            title = "No friends to send to",
+                            description = "Add a friend first, then you can send them GaGa Coins.",
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
                 }
@@ -128,6 +151,16 @@ fun SendCoinsScreen(
                             Spacer(Modifier.height(GagaDimens.space8))
                             Text(
                                 text = "Note: ${state.note}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        // Only shown when the real balance is known, so the
+                        // projection is never based on a placeholder figure.
+                        state.availableCoins?.let { coins ->
+                            Spacer(Modifier.height(GagaDimens.space12))
+                            Text(
+                                text = "Balance after sending: %,d coins".format((coins - state.amount).coerceAtLeast(0L)),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

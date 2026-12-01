@@ -139,10 +139,11 @@ Navigation requirements:
 - Incoming call: focused identity panel with an explicit voice/video call-type pill and an encryption assurance shown only when the call layer actually reports it; decline stays a circular control while accept is a wide labelled pill; permission flow retained.
 - Active call: hang-up is a wide labelled pill so the destructive primary action reads distinctly from the equal-weight mute/speaker/camera/share toggles; all existing controls, sheets, reactions and PiP behaviour retained.
 - Wallet: quick actions now use adaptive Material 3 surface and primary-container colors for consistent Light/Dark rendering; existing wallet balance, ledger, receipt, receive and external-wallet availability states retained.
+- Wallet transfer: the send-coins surface now shows the sender's real server-backed balance once the wallet record loads, warns (without blocking) when the amount exceeds that last known balance, projects the post-transfer balance in the confirmation dialog, and uses a proper empty state when there is no friend to send to. No balance is ever synthesised — the figure is hidden until the real record arrives, and the server remains authoritative for the transfer.
 - Navigation regression tests and this specification.
 
 ### Still required before production
-- Complete screen-by-screen visual pass for the chat room message list/composer, group details/admin, active-call controls, wallet detail/transfer, and the remaining Security & Privacy screens.
+- Complete the on-device visual pass for the chat room message list/composer, group details/admin, active-call controls, wallet detail/transfer, and the remaining Security & Privacy screens. The code-level hierarchy pass for these surfaces is done; what remains is rendering them on a device or emulator in Light, Dark and System modes.
 - Review and resolve Android build, unit-test and emulator UI results for the latest branch head.
 - Test Light, Dark and System modes on physical Android devices, including small screens and large font scales.
 - Verify real backend/provider behavior. The current wallet UI explicitly distinguishes GaGa Coins and USD account records from unconnected USDT/USDC external wallets; no unsupported deposit, withdrawal or exchange capability is represented as live.
