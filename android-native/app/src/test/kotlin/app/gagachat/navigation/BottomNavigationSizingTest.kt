@@ -27,7 +27,7 @@ class BottomNavigationSizingTest {
     }
 
     @Test fun todayAndProfileAreNotPrimaryTabs() {
-        assertFalse(shouldShowBottomTabs(app.gagachat.feature.dailylife.DailyRoutes.HOME, false))
+        assertFalse(shouldShowBottomTabs("today/home", false))
         assertFalse(shouldShowBottomTabs(app.gagachat.feature.profile.navigation.ProfileRoutes.PROFILE, false))
         assertFalse(shouldShowBottomTabs(app.gagachat.feature.profile.navigation.ProfileRoutes.profile("another-user"), false))
     }
