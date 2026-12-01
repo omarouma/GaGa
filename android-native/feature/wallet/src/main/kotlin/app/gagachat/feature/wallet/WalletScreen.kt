@@ -39,6 +39,7 @@ import app.gagachat.core.ui.state.ScreenState
 import app.gagachat.core.ui.theme.GagaDimens
 import app.gagachat.core.ui.theme.GagaGreen
 import app.gagachat.core.ui.theme.GagaGreenDeep
+import app.gagachat.core.ui.theme.GagaGreenContainer
 import java.text.DateFormat
 import java.util.Calendar
 import java.util.Date
