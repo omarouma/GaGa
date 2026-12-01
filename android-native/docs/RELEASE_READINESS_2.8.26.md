@@ -58,6 +58,57 @@ Artifacts (unsigned):
 - `app/build/outputs/bundle/release/app-release.aab` — 40,104,048 bytes, zip
   integrity OK.
 
+### Final clean rebuild (post-CVE-fix)
+
+A full clean rebuild was run after the Guava bump, from an empty `app/build`,
+to confirm the shipped tree builds end to end rather than only incrementally.
+
+| Task | Result |
+| --- | --- |
+| `testReleaseUnitTest` (clean) | BUILD SUCCESSFUL, 2m 8s — 267 tests, 0 failures, 0 errors, 0 skipped, 11 modules |
+| `:app:assembleRelease` (clean) | BUILD SUCCESSFUL, 19m 6s — R8 + resource shrinking |
+| `:app:bundleRelease` | BUILD SUCCESSFUL, 21m 30s |
+| 7 static gate suites | all PASS |
+
+Final artifact digests:
+
+```
+f3710481c91a1ac2e5a348fc8889b47a4ecdad0da2d4963215ef36408c048bb4  app-release-unsigned.apk
+a11cd91f2281e688b1dc0098db8f548c22bf3e3e10c6e78d41217c2f5004c381  app-release.aab
+c9f06cbb4f6a4390c28cf2453fc9c04023c506b11e3f0424fc4150b0ca59ce25  mapping.txt
+```
+
+`mapping.txt` is byte-identical across the two builds, so the R8 output is
+deterministic. The APK and AAB digests differ only because zip entries carry
+build timestamps; the payload is the same.
+
+Merged-manifest re-check on the final APK: `allowBackup=false`, no
+`debuggable`, no `testOnly`, `networkSecurityConfig` present with
+`cleartextTrafficPermitted="false"` and system trust anchors only. 41 components
+declare `exported` explicitly; the only app-owned one that is exported is
+`app.gagachat.MainActivity` (required for the launcher). The other seven
+exported components are library-provided (Firebase Auth `GenericIdpActivity` /
+`RecaptchaActivity`, FCM `FirebaseInstanceIdReceiver`, GMS
+`RevocationBoundService`, WorkManager `SystemJobService` /
+`DiagnosticsReceiver`, `ProfileInstallReceiver`).
+
+### Build resource notes
+
+This sandbox has 8.8 GB disk and 3.9 GB RAM, which is below what the project's
+`gradle.properties` assumes (2560 MB Gradle daemon **plus** a 1024 MB Kotlin
+daemon). A clean build therefore needs:
+
+- `-Pkotlin.compiler.execution.strategy=in-process` so there is one JVM instead
+  of two, and
+- `-Dorg.gradle.jvmargs="-Xmx2300m -XX:MaxMetaspaceSize=768m
+  -XX:ReservedCodeCacheSize=64m -XX:+UseSerialGC"`.
+
+With the stock `daemon` strategy the Gradle daemon is OOM-killed at R8 on this
+box. `-Xmx1024m`/`-Xmx1536m` fail R8 outright with `OutOfMemoryError: Java heap
+space`; 2300 MB with 768 MB metaspace succeeds. Disk must also be cleared
+between variants — R8 alone needs ~250 MB of headroom while writing dex output.
+None of this affects CI, which has more memory.
+
 R8 / resource-shrinking spot checks against the built APK:
 
 - `drawable/ic_call_status` present with flags `0x0` (kept, not stripped).

@@ -9,6 +9,8 @@ Tracked against PR #190 (draft) on `design/gaga-premium-final-ui-2026-12-01`.
        — `:core:model:test`, `:feature:calls:testReleaseUnitTest`,
        `:app:assembleRelease` (R8 + shrinking), `:app:bundleRelease` all pass.
        Unsigned APK and AAB produced and validated.
+       Final clean rebuild after the Guava CVE fix: 267 tests / 0 failures,
+       assembleRelease 19m6s, bundleRelease 21m30s, all 7 static gates pass.
    [ ] Emulator visual tests — no emulator/AVD/adb device in this sandbox.
 3. [x] Fix compile/runtime failures before more UI work
        — fixed missing `TextAlign` import that broke `:feature:chat` release
