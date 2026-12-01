@@ -134,6 +134,7 @@ Navigation requirements:
 - Chats: clearer inbox content heading with a live conversation count; existing filters, search, unread badges and conversation actions retained.
 - Chat Info: premium theme-aware identity card (avatar, name, bio, presence or group label, live message count) and a matching quick-action card replacing the bare header; profile tap target, actions, settings and shared-media galleries retained.
 - Groups: premium overview surface with live group count and aggregate membership count; existing group list, group detail navigation and create action retained.
+- Group detail: the identity card now also states the viewer's real role (Owner or Admin) derived from `GroupAccess`, and "Open group chat" is promoted from a text button to the surface's single primary action per §5; member search, add/remove, leave, delete, edit and all confirmations retained.
 - Calls: compact live summary for total, missed and scheduled calls; existing search, filters, scheduling, history, detail, delete and call actions retained.
 - Incoming call: focused identity panel with an explicit voice/video call-type pill and an encryption assurance shown only when the call layer actually reports it; decline stays a circular control while accept is a wide labelled pill; permission flow retained.
 - Active call: hang-up is a wide labelled pill so the destructive primary action reads distinctly from the equal-weight mute/speaker/camera/share toggles; all existing controls, sheets, reactions and PiP behaviour retained.
