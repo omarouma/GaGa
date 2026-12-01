@@ -425,37 +425,54 @@ private fun EditGroupDialog(
 
 @Composable
 private fun GroupHeader(group: Group) {
-    Column(
+    androidx.compose.material3.Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(GagaDimens.space24),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .padding(horizontal = GagaDimens.space16, vertical = GagaDimens.space12),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
-        GagaAvatar(imageUrl = group.avatar, name = group.name, size = 96.dp)
-        Spacer(Modifier.height(GagaDimens.space12))
-        Text(text = group.name, style = MaterialTheme.typography.titleLarge)
-        if (!group.description.isNullOrBlank()) {
-            Spacer(Modifier.height(GagaDimens.space4))
+        Column(
+            modifier = Modifier.padding(GagaDimens.space20),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            GagaAvatar(imageUrl = group.avatar, name = group.name, size = 88.dp)
+            Spacer(Modifier.height(GagaDimens.space12))
             Text(
-                text = group.description!!,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = group.name,
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface,
             )
-        }
-        // GaGa Circles: the purpose and the structured tools it surfaces.
-        Spacer(Modifier.height(GagaDimens.space8))
-        Text(
-            text = "${group.circleType.label} circle",
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-        )
-        if (group.circleType.tools.isNotEmpty()) {
-            Spacer(Modifier.height(GagaDimens.space4))
-            Text(
-                text = group.circleType.tools.joinToString("  \u00b7  ") { it.label },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            if (!group.description.isNullOrBlank()) {
+                Spacer(Modifier.height(GagaDimens.space4))
+                Text(
+                    text = group.description!!,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Spacer(Modifier.height(GagaDimens.space12))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(GagaDimens.space8),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                androidx.compose.material3.AssistChip(
+                    onClick = {},
+                    label = { Text("${group.circleType.label} circle") },
+                )
+                androidx.compose.material3.AssistChip(
+                    onClick = {},
+                    label = { Text("${group.memberCount} members") },
+                )
+            }
+            if (group.circleType.tools.isNotEmpty()) {
+                Spacer(Modifier.height(GagaDimens.space8))
+                Text(
+                    text = group.circleType.tools.joinToString("  ·  ") { it.label },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
