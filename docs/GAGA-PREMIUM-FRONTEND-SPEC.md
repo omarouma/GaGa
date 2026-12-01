@@ -132,13 +132,15 @@ Navigation requirements:
 - Dedicated Security & Privacy hub linked to existing security, privacy, blocked-account, trust and device screens.
 - Today removed from the primary navigation and Today-only entries removed from the initial settings entry list.
 - Chats: clearer inbox content heading with a live conversation count; existing filters, search, unread badges and conversation actions retained.
+- Chat Info: premium theme-aware identity card (avatar, name, bio, presence or group label, live message count) replacing the bare header; profile tap target, quick actions, settings and shared-media galleries retained.
 - Groups: premium overview surface with live group count and aggregate membership count; existing group list, group detail navigation and create action retained.
 - Calls: compact live summary for total, missed and scheduled calls; existing search, filters, scheduling, history, detail, delete and call actions retained.
+- Incoming call: focused identity panel with an explicit voice/video call-type pill and an encryption assurance shown only when the call layer actually reports it; accept/decline controls and permission flow retained.
 - Wallet: quick actions now use adaptive Material 3 surface and primary-container colors for consistent Light/Dark rendering; existing wallet balance, ledger, receipt, receive and external-wallet availability states retained.
 - Navigation regression tests and this specification.
 
 ### Still required before production
-- Complete screen-by-screen visual pass for chat room, group details/admin, active/incoming call, wallet detail/transfer, and the remaining Security & Privacy screens.
+- Complete screen-by-screen visual pass for the chat room message list/composer, group details/admin, active-call controls, wallet detail/transfer, and the remaining Security & Privacy screens.
 - Review and resolve Android build, unit-test and emulator UI results for the latest branch head.
 - Test Light, Dark and System modes on physical Android devices, including small screens and large font scales.
 - Verify real backend/provider behavior. The current wallet UI explicitly distinguishes GaGa Coins and USD account records from unconnected USDT/USDC external wallets; no unsupported deposit, withdrawal or exchange capability is represented as live.

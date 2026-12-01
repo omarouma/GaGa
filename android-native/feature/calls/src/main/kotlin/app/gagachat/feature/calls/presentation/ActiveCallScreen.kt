@@ -66,6 +66,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -1334,35 +1335,87 @@ private fun IncomingCallSurface(
     ) {
         PeerPortrait(state = state, peer = state.primaryPeer)
 
-        Text(
-            text = if (state.isVideoCall) "Incoming video call" else "Incoming voice call",
-            color = Color.White.copy(alpha = 0.85f),
-            style = MaterialTheme.typography.titleMedium,
+        // Call-type pill: states plainly whether this is a voice or video call
+        // so the answer decision is unambiguous before accepting.
+        Surface(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = 64.dp),
-        )
+                .padding(top = 56.dp),
+            shape = RoundedCornerShape(50),
+            color = Color.White.copy(alpha = 0.12f),
+        ) {
+            Row(
+                modifier = Modifier.padding(
+                    horizontal = GagaDimens.space16,
+                    vertical = GagaDimens.space8,
+                ),
+                horizontalArrangement = Arrangement.spacedBy(GagaDimens.space8),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = if (state.isVideoCall) Icons.Filled.Videocam else Icons.Filled.Call,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(16.dp),
+                )
+                Text(
+                    text = if (state.isVideoCall) "Incoming video call" else "Incoming voice call",
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                )
+            }
+        }
 
-        Row(
+        Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .padding(bottom = 56.dp, start = GagaDimens.space32, end = GagaDimens.space32),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
+                .navigationBarsPadding()
+                .padding(bottom = 40.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            CallControlButton(
-                icon = Icons.Filled.CallEnd,
-                label = "Decline",
-                danger = true,
-                onClick = onDecline,
-            )
-            CallControlButton(
-                icon = Icons.Filled.Call,
-                label = "Accept",
-                accept = true,
-                onClick = onAccept,
-            )
+            // Only shown when the call layer actually reports encryption; we
+            // never assert protection that has not been negotiated.
+            if (state.isEncrypted) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(GagaDimens.space6),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Lock,
+                        contentDescription = null,
+                        tint = GagaGreenLight,
+                        modifier = Modifier.size(14.dp),
+                    )
+                    Text(
+                        text = "End-to-end encrypted",
+                        color = GagaGreenLight,
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
+                Spacer(Modifier.height(GagaDimens.space20))
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = GagaDimens.space32, end = GagaDimens.space32),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CallControlButton(
+                    icon = Icons.Filled.CallEnd,
+                    label = "Decline",
+                    danger = true,
+                    onClick = onDecline,
+                )
+                CallControlButton(
+                    icon = Icons.Filled.Call,
+                    label = "Accept",
+                    accept = true,
+                    onClick = onAccept,
+                )
+            }
         }
     }
 }
