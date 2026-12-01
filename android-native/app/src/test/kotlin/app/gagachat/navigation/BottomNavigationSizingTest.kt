@@ -32,11 +32,11 @@ class BottomNavigationSizingTest {
         assertFalse(shouldShowBottomTabs(app.gagachat.feature.profile.navigation.ProfileRoutes.profile("another-user"), false))
     }
 
-    @Test fun keyboardHidesBottomNavigationAndPeopleRequestsKeepContextNavigation() {
+    @Test fun keyboardAndDetailRoutesHideBottomNavigation() {
         assertTrue(shouldShowBottomTabs(app.gagachat.feature.home.navigation.HomeRoutes.HOME, false))
         assertFalse(shouldShowBottomTabs(app.gagachat.feature.home.navigation.HomeRoutes.HOME, true))
         assertFalse(shouldShowBottomTabs("chat/room/123", false))
-        assertTrue(shouldShowBottomTabs("people/requests", false))
+        assertFalse(shouldShowBottomTabs("people/requests", false))
         assertFalse(shouldShowBottomTabs("people/requests", true))
     }
 }
