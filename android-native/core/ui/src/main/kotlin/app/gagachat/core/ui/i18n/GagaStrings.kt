@@ -38,8 +38,6 @@ data class GagaStrings(
     val navGroups: String,
     val navWallet: String,
     val navSecurity: String,
-    val navToday: String,
-    val navMe: String,
 
     // Settings hub
     val settingsTitle: String,
@@ -159,8 +157,6 @@ val EnglishStrings = GagaStrings(
     navGroups = "Groups",
     navWallet = "Wallet",
     navSecurity = "Security",
-    navToday = "Today",
-    navMe = "Me",
 
     settingsTitle = "Settings",
     settingsSearchPlaceholder = "Search settings",
@@ -263,8 +259,6 @@ val BengaliStrings = GagaStrings(
     navGroups = "গ্রুপ",
     navWallet = "ওয়ালেট",
     navSecurity = "নিরাপত্তা",
-    navToday = "আজ",
-    navMe = "আমি",
 
     settingsTitle = "সেটিংস",
     settingsSearchPlaceholder = "সেটিংস খুঁজুন",
@@ -367,8 +361,6 @@ val ChineseStrings = GagaStrings(
     navGroups = "群组",
     navWallet = "钱包",
     navSecurity = "安全",
-    navToday = "今天",
-    navMe = "我",
 
     settingsTitle = "设置",
     settingsSearchPlaceholder = "搜索设置",
