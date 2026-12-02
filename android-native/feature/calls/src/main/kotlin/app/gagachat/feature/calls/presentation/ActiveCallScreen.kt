@@ -343,7 +343,7 @@ fun IncomingCallRoute(
 // ---- The call surface ------------------------------------------------------
 
 /** Near-black canvas so the video and the controls always read clearly. */
-private val CallBackground = Color(0xFF0B141A)
+private val CallBackground = Color(0xFF07120C)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -756,7 +756,7 @@ private fun GroupCallTile(peer: CallPeer, viewModel: CallViewModel) {
             .fillMaxWidth()
             .aspectRatio(0.80f)
             .clip(RoundedCornerShape(GagaDimens.space16))
-            .background(Color(0xFF1B1B1D)),
+            .background(Color(0xFF14211A)),
     ) {
         if (peer.videoTrackReady) {
             AndroidView(

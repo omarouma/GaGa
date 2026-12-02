@@ -11,6 +11,21 @@ palettes, gradient primary actions, and a recoloured launcher/Play identity —
 with every existing layout and screen composition preserved.**
 
 ### Added
+- **First-launch notification permission prompt.** Android 13+ does not grant
+  `POST_NOTIFICATIONS` at install time, so every message and incoming-call
+  notification was being dropped silently until the user found the toggle in
+  Settings. `NotificationPermissionGate` (shown once, over the root graph) now
+  presents a themed rationale dialog the first time the app opens, then the real
+  system permission dialog. The answer is persisted in
+  `NotificationPromptPreferences` so a returning user is never nagged; a
+  permanent denial switches the dialog to an **Open settings** action. New
+  helpers live in `core/common/system/NotificationPermission.kt`.
+- **Notifications settings banner.** `NotificationsSettingsScreen` now shows a
+  prominent `errorContainer` banner with an **Enable** action whenever the OS
+  will not deliver notifications, instead of burying the state in a row.
+- **`docs/FRONTEND_THEME_AUDIT.md`** \u2014 a screen-by-screen record of how every
+  screen gets its colours, the few justified literal-colour exceptions (media
+  viewer, call canvas, map tiles), and the standing rules for new screens.
 - **Call reliability & production monitoring.** Four failure modes that were
   previously invisible are now instrumented end to end:
   * **ANR monitoring** — `AnrWatchdog` (`core/common/diagnostics`) posts a ping
@@ -52,6 +67,15 @@ with every existing layout and screen composition preserved.**
   chat metadata at 78% alpha.
 
 ### Changed
+- **Call canvas re-tinted to Emerald.** `ActiveCallScreen` used a hardcoded
+  WhatsApp-style teal (`#0B141A`) for its always-dark background and
+  (`#1B1B1D`) for group tiles. These are now Emerald near-black (`#07120C`) and
+  (`#14211A`), so the call screen reads as part of the same app as every other
+  screen while keeping the dark canvas that video needs.
+- **Permissions screen refresh-on-resume.** The onboarding permissions screen
+  re-reads every runtime permission when the app resumes, so returning from
+  Settings updates the "N of M allowed" counter and the Allow buttons instead of
+  showing a stale state.
 - **New app identity.** The brand accent is rebuilt on **deep emerald
   #0B6B45**, with green-tinted paper neutrals (#F7FBF8), a deep-forest dark
   theme (#08120D), soft emerald outgoing bubbles and a gold/ocean supporting

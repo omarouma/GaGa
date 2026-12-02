@@ -152,6 +152,9 @@ fun PermissionsScreen(
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 batteryExempt = BatteryOptimization.isIgnoring(context)
+                // Re-read runtime permissions too: the user may have changed them
+                // in Settings, and a stale "Allow" button would be misleading.
+                grantedMap = entries.associate { it.permission to isGranted(it.permission) }
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
