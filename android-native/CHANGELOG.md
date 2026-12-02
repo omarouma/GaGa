@@ -39,6 +39,12 @@ with every existing layout and screen composition preserved.**
   "this is the action".
 - **Bottom navigation** gains a hairline emerald-gradient separator and tonal
   elevation; the brand wordmark in the top bar uses the gradient.
+- **Three-tab bottom bar: Chats · Calls · Me.** Groups and People are no longer
+  top-level tabs — they now live *inside* the Chats screen as the two shortcut
+  cards above the inbox ("Groups / N group chats" and "People / Find and add
+  friends"). Wallet and Security moved onto the Me hub, which gains a
+  **Security** row (passkeys, sessions, app lock). The Me tab is the profile
+  screen itself, with a working Share sheet.
 - **Launcher icon** uses a gradient adaptive background
   (`drawable/ic_launcher_background.xml`) instead of a flat colour, and the
   Play icon/feature graphic are recoloured to match.

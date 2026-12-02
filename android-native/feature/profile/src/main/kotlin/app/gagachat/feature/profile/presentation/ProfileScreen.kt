@@ -161,6 +161,7 @@ fun ProfileRoute(
     onOpenMyQr: () -> Unit = {},
     onOpenSavedMessages: () -> Unit = {},
     onOpenWallet: () -> Unit = {},
+    onOpenSecurity: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     onOpenBlocked: () -> Unit = {},
     onOpenLanguage: () -> Unit = {},
@@ -358,6 +359,16 @@ fun ProfileRoute(
                     leadingIconContainerColor = GagaTheme.accents.amber.copy(alpha = 0.14f),
                     trailing = { ChevronRight() },
                     onClick = onOpenWallet,
+                )
+                GagaDivider()
+                GagaSettingsRow(
+                    title = "Security",
+                    subtitle = "Passkeys, sessions and app lock",
+                    leadingIcon = Icons.Filled.Security,
+                    leadingIconTint = GagaTheme.accents.rose,
+                    leadingIconContainerColor = GagaTheme.accents.rose.copy(alpha = 0.14f),
+                    trailing = { ChevronRight() },
+                    onClick = onOpenSecurity,
                 )
                 GagaDivider()
                 GagaSettingsRow(

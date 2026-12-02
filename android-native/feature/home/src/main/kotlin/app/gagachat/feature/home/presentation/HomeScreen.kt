@@ -1,5 +1,6 @@
 package app.gagachat.feature.home.presentation
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
@@ -9,6 +10,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -18,6 +21,7 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.QrCode
 import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material.icons.outlined.Archive
@@ -37,6 +41,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -48,7 +53,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.gagachat.core.model.Conversation
@@ -57,6 +67,7 @@ import app.gagachat.core.ui.component.GagaLoading
 import app.gagachat.core.ui.component.GagaScaffold
 import app.gagachat.core.ui.component.GagaSearchBar
 import app.gagachat.core.ui.theme.GagaDimens
+import app.gagachat.core.ui.theme.GagaTheme
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
@@ -89,12 +100,107 @@ internal fun filterInboxConversations(
     }
 }
 
+/**
+ * Two tappable shortcuts that sit directly under the inbox search field, exactly
+ * where the design places them: Groups and People live *inside* Chats now that
+ * the bottom bar only carries Chats, Calls and Me. Each card is a compact,
+ * tinted tile with a one-line subtitle so the two entry points stay scannable.
+ */
+@Composable
+private fun InboxShortcutCards(
+    groupCount: Int,
+    onOpenGroups: () -> Unit,
+    onOpenPeople: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = GagaDimens.space16, vertical = GagaDimens.space8),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        InboxShortcutCard(
+            modifier = Modifier.weight(1f),
+            title = "Groups",
+            subtitle = if (groupCount == 1) "1 group chat" else "$groupCount group chats",
+            icon = Icons.Outlined.Groups,
+            tint = GagaTheme.accents.brand,
+            onClick = onOpenGroups,
+        )
+        InboxShortcutCard(
+            modifier = Modifier.weight(1f),
+            title = "People",
+            subtitle = "Find and add friends",
+            icon = Icons.Outlined.PersonAdd,
+            tint = GagaTheme.accents.ocean,
+            onClick = onOpenPeople,
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun InboxShortcutCard(
+    title: String,
+    subtitle: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    tint: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier,
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 1.dp,
+        shadowElevation = 1.dp,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .clip(RoundedCornerShape(13.dp))
+                    .background(tint.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = tint,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeRoute(
     onOpenConversation: (conversationId: String) -> Unit,
     onOpenNewChat: () -> Unit,
     onOpenNewGroup: () -> Unit,
+    onOpenGroups: () -> Unit,
     onOpenQrScan: () -> Unit,
     onOpenMyQr: () -> Unit,
     onOpenNotifications: () -> Unit = {},
@@ -247,6 +353,13 @@ fun HomeRoute(
                 query = state.query,
                 onQueryChange = viewModel::onQueryChange,
                 placeholder = "Search chats and recent previews",
+            )
+            InboxShortcutCards(
+                groupCount = activeConversations.count {
+                    it.type != app.gagachat.core.model.ConversationType.DIRECT
+                },
+                onOpenGroups = onOpenGroups,
+                onOpenPeople = onOpenNewChat,
             )
             Row(
                 modifier = Modifier
