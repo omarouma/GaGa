@@ -4,6 +4,8 @@ import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -431,6 +433,7 @@ private fun EditGroupDialog(
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun GroupHeader(group: Group, access: GroupAccess) {
     androidx.compose.material3.Surface(
@@ -467,9 +470,13 @@ private fun GroupHeader(group: Group, access: GroupAccess) {
                 )
             }
             Spacer(Modifier.height(GagaDimens.space12))
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(GagaDimens.space8),
-                verticalAlignment = Alignment.CenterVertically,
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(
+                    GagaDimens.space8,
+                    Alignment.CenterHorizontally,
+                ),
+                verticalArrangement = Arrangement.spacedBy(GagaDimens.space8),
             ) {
                 androidx.compose.material3.Surface(
                     shape = MaterialTheme.shapes.small,
