@@ -3,6 +3,11 @@ concurrency:
   group: android-visual-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 on:
+  # Run the emulator visual suite on every commit in the isolated redesign
+  # branch as well as on pull requests that touch UI modules.
+  push:
+    branches:
+      - 'feature/premium-frontend-rebuild-dec-2026'
   pull_request:
     paths:
       - 'android-native/core/ui/**'
