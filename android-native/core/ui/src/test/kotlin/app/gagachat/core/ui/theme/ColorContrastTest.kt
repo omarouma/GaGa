@@ -46,6 +46,47 @@ class ColorContrastTest {
         readable(DarkExtraColors.warning, DarkColors.surface)
     }
 
+    /**
+     * v3 gate: every user-selectable palette must clear the same 4.5:1 bar in
+     * both themes. This is what lets Appearance offer four identities without
+     * shipping an unreadable combination.
+     */
+    @Test fun everyPalettePassesInBothThemes() {
+        for (palette in GagaPalette.entries) {
+            for (dark in listOf(false, true)) {
+                val label = "${'$'}{palette.label} dark=${'$'}dark"
+                val scheme = colorSchemeFor(palette, dark)
+                with(scheme) {
+                    readable(onPrimary, primary)
+                    readable(onPrimaryContainer, primaryContainer)
+                    readable(onSecondary, secondary)
+                    readable(onSecondaryContainer, secondaryContainer)
+                    readable(onTertiary, tertiary)
+                    readable(onTertiaryContainer, tertiaryContainer)
+                    readable(onSurface, surface)
+                    readable(onBackground, background)
+                    readable(onSurfaceVariant, surfaceVariant)
+                    readable(onSurfaceVariant, surfaceContainerHighest)
+                    readable(primary, surfaceContainerHighest)
+                    readable(secondary, surfaceContainerHighest)
+                    readable(tertiary, surfaceContainerHighest)
+                    readable(onError, error)
+                    readable(onErrorContainer, errorContainer)
+                    readable(inverseOnSurface, inverseSurface)
+                    readable(inversePrimary, inverseSurface)
+                }
+                val extra = extraColorsFor(palette, dark)
+                readable(extra.onOutgoingBubble, extra.outgoingBubble)
+                readable(extra.onIncomingBubble, extra.incomingBubble)
+                readable(extra.success, scheme.surfaceContainerHighest)
+                readable(extra.warning, scheme.surface)
+                assertTrue("${'$'}label metadata", contrastRatio(
+                    extra.onIncomingBubble.copy(alpha = .78f), extra.incomingBubble,
+                ) >= 4.5)
+            }
+        }
+    }
+
     @Test fun paleToolIconsAndDarkModeAccentsAreAdjustedOnTheirActualContainer() {
         val accents = listOf(Color(0xFFDE8E48), Color(0xFFC4962C), Color(0xFF559A91), GagaGreen, Color(0xFF5268B5))
         for (scheme in listOf(LightColors, DarkColors)) {

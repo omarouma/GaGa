@@ -17,6 +17,7 @@ import app.gagachat.core.data.preferences.SettingsPreferences
 import app.gagachat.core.data.preferences.AppLanguage
 import app.gagachat.core.data.preferences.TextScale
 import app.gagachat.core.data.preferences.ThemeMode
+import app.gagachat.core.ui.theme.GagaPalette
 import app.gagachat.core.ui.theme.GagaTheme
 import app.gagachat.diagnostics.CrashReportGate
 import app.gagachat.feature.calls.call.CallPipController
@@ -74,7 +75,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val themeMode by settingsPreferences.themeMode
-                .collectAsStateWithLifecycle(initialValue = ThemeMode.SYSTEM)
+                .collectAsStateWithLifecycle(initialValue = ThemeMode.LIGHT)
             val layoutSize by settingsPreferences.layoutSize
                 .collectAsStateWithLifecycle(initialValue = app.gagachat.core.model.LayoutSize.COMPACT)
             val textScale by settingsPreferences.textScale
@@ -83,6 +84,8 @@ class MainActivity : ComponentActivity() {
                 .collectAsStateWithLifecycle(initialValue = AppLanguage.ENGLISH)
             val appLockEnabled by settingsPreferences.appLockEnabled
                 .collectAsStateWithLifecycle(initialValue = false)
+            val paletteId by settingsPreferences.themePalette
+                .collectAsStateWithLifecycle(initialValue = GagaPalette.EMERALD.id)
             val session by appViewModel.session.collectAsStateWithLifecycle()
 
             val darkTheme = when (themeMode) {
@@ -91,7 +94,13 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
             }
 
-            GagaTheme(darkTheme = darkTheme, textScale = textScale.factor(), languageCode = language.code, layoutSize = layoutSize) {
+            GagaTheme(
+                darkTheme = darkTheme,
+                textScale = textScale.factor(),
+                languageCode = language.code,
+                layoutSize = layoutSize,
+                palette = GagaPalette.fromId(paletteId),
+            ) {
                 ready = true
                 // Surface the previous run's crash (if any) so the exact stack
                 // trace can be copied/screenshotted even when we cannot attach a

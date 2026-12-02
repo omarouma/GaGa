@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.gagachat.core.model.UserStatus
 import app.gagachat.core.ui.theme.GagaDimens
+import app.gagachat.core.ui.theme.GagaTheme
 
 /**
  * The standard GaGa top bar. On secondary screens it can show a two-line
@@ -135,10 +136,20 @@ fun GagaTopAppBar(
                         Text(
                             text = highlightedTitle,
                             modifier = Modifier.weight(1f),
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = if (brandMark) FontWeight.ExtraBold else FontWeight.Bold,
+                            style = if (brandMark && titleHighlight == null) {
+                                // The wordmark carries the v3 iris gradient; every
+                                // other header title stays a flat on-surface colour.
+                                MaterialTheme.typography.titleLarge.copy(
+                                    brush = GagaTheme.brandGradient,
+                                    fontWeight = FontWeight.ExtraBold,
+                                )
+                            } else {
+                                MaterialTheme.typography.titleLarge.copy(
+                                    fontWeight = if (brandMark) FontWeight.ExtraBold else FontWeight.Bold,
+                                )
+                            },
                             color = if (brandMark && titleHighlight == null) {
-                                MaterialTheme.colorScheme.primary
+                                Color.Unspecified
                             } else {
                                 MaterialTheme.colorScheme.onSurface
                             },

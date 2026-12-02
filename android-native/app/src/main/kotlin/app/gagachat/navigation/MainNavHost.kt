@@ -2,6 +2,7 @@ package app.gagachat.navigation
 
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -46,6 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextOverflow
 import app.gagachat.core.ui.theme.GagaDimens
+import app.gagachat.core.ui.theme.GagaTheme
 import app.gagachat.core.ui.i18n.GagaStrings
 import app.gagachat.core.ui.i18n.LocalGagaStrings
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -322,16 +324,20 @@ private fun GagaBottomBar(
         val compactLabels = useCompactBottomLabels(maxWidth.value, effectiveTextScale) ||
             app.gagachat.core.ui.theme.LocalGagaLayoutSize.current == app.gagachat.core.model.LayoutSize.COMPACT
     Column {
-        HorizontalDivider(
-            thickness = GagaDimens.hairline,
-            color = MaterialTheme.colorScheme.outlineVariant,
+        // A hairline iris gradient replaces the flat divider: it ties the
+        // navigation bar to the v3 brand without adding visual weight.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.5.dp)
+                .background(GagaTheme.brandGradient),
         )
         val layoutSize = app.gagachat.core.ui.theme.LocalGagaLayoutSize.current
         val labelHeight = with(LocalDensity.current) {
             (if (compactLabels) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium).lineHeight.toDp()
         }
         val barHeight = (labelHeight + 34.dp).coerceAtLeast(layoutSize.navigationDp.dp)
-        Surface(color = MaterialTheme.colorScheme.surface) {
+        Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 3.dp) {
         Row(
             modifier = Modifier.windowInsetsPadding(NavigationBarDefaults.windowInsets)
                 .height(barHeight).selectableGroup(),

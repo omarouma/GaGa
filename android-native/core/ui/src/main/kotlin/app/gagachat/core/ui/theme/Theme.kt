@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -20,82 +21,9 @@ import app.gagachat.core.ui.i18n.GagaLanguages
 import app.gagachat.core.ui.i18n.LocalGagaStrings
 import app.gagachat.core.ui.i18n.gagaStringsFor
 
-internal val LightColors = lightColorScheme(
-    primary = GagaGreenDark,
-    onPrimary = Color.White,
-    primaryContainer = GagaGreenContainer,
-    onPrimaryContainer = Color(0xFF04472A),
-    secondary = Color(0xFF006B52),
-    onSecondary = Color.White,
-    secondaryContainer = Color(0xFFD1EFE5),
-    onSecondaryContainer = Color(0xFF04473A),
-    // Tertiary is the app's second brand hue: a deep indigo used for
-    // informational/secondary emphasis so the UI is not mono-green.
-    tertiary = Color(0xFF3F4CB8),
-    onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFE0E2FF),
-    onTertiaryContainer = Color(0xFF12185C),
-    inverseSurface = Color(0xFF1E3128),
-    inverseOnSurface = Color(0xFFEDF6F0),
-    inversePrimary = Color(0xFF7BDCA9),
-    background = LightBackground,
-    onBackground = LightOnSurface,
-    surface = LightSurface,
-    onSurface = LightOnSurface,
-    surfaceVariant = LightSurfaceVariant,
-    onSurfaceVariant = LightOnSurfaceVariant,
-    outline = LightOutlineStrong,
-    outlineVariant = LightOutline,
-    surfaceTint = GagaGreen,
-    surfaceContainerLowest = LightSurfaceLowest,
-    surfaceContainerLow = LightSurfaceLow,
-    surfaceContainer = LightSurfaceContainer,
-    surfaceContainerHigh = LightSurfaceHigh,
-    surfaceContainerHighest = LightSurfaceHighest,
-    errorContainer = Color(0xFFF9DEDC),
-    onErrorContainer = Color(0xFF410E0B),
-    error = ErrorRed,
-    onError = Color.White,
-)
-
-internal val DarkColors = darkColorScheme(
-    primary = GagaGreenLight,
-    onPrimary = Color(0xFF00391F),
-    primaryContainer = GagaGreenDeep,
-    onPrimaryContainer = Color(0xFFB9F2D2),
-    secondary = Color(0xFF5FD8B8),
-    onSecondary = Color(0xFF00382B),
-    secondaryContainer = Color(0xFF0F4A3D),
-    onSecondaryContainer = Color(0xFFB7F0DE),
-    tertiary = Color(0xFFB9C2FF),
-    onTertiary = Color(0xFF1B226B),
-    tertiaryContainer = Color(0xFF2B3487),
-    onTertiaryContainer = Color(0xFFDDE0FF),
-    inverseSurface = Color(0xFFDDE5E0),
-    inverseOnSurface = Color(0xFF1A2B22),
-    inversePrimary = GagaGreenDeep,
-    background = DarkBackground,
-    onBackground = DarkOnSurface,
-    surface = DarkSurface,
-    onSurface = DarkOnSurface,
-    surfaceVariant = DarkSurfaceVariant,
-    onSurfaceVariant = DarkOnSurfaceVariant,
-    outline = DarkOutlineStrong,
-    outlineVariant = DarkOutline,
-    surfaceTint = GagaGreenLight,
-    surfaceContainerLowest = DarkSurfaceLowest,
-    surfaceContainerLow = DarkSurfaceLow,
-    surfaceContainer = DarkSurfaceContainer,
-    surfaceContainerHigh = DarkSurfaceHigh,
-    surfaceContainerHighest = DarkSurfaceHighest,
-    errorContainer = Color(0xFF93000A),
-    onErrorContainer = Color(0xFFFFDAD6),
-    error = Color(0xFFFFB4AB),
-    onError = Color(0xFF690005),
-)
-
 /**
- * The app's supporting accent ramp. Ten semantic hues, resolved per theme.
+ * The app's supporting accent ramp. Ten semantic hues, resolved per theme and
+ * per [GagaPalette].
  *
  * Screens must read these through [GagaTheme.accents] instead of hard-coding a
  * hex value, so a single edit re-tints every surface that shares the job
@@ -142,8 +70,9 @@ internal val DarkAccents = GagaAccents(
 
 /**
  * Extra semantic colors that Material 3 does not model directly (chat bubbles,
- * presence dots, the accent ramp). Exposed through a CompositionLocal so
- * components can read them without hard-coding light/dark branches.
+ * presence dots, the accent ramp, the v3 gradients). Exposed through a
+ * CompositionLocal so components can read them without hard-coding
+ * light/dark branches.
  */
 data class GagaExtraColors(
     val outgoingBubble: Color,
@@ -157,35 +86,18 @@ data class GagaExtraColors(
     val success: Color,
     val warning: Color,
     val accents: GagaAccents,
+    /** Diagonal iris ramp for primary actions and the selected nav pill. */
+    val brandGradientStart: Color,
+    val brandGradientEnd: Color,
+    /** Three-stop signature ramp, reserved for hero surfaces. */
+    val auroraGradient: List<Color>,
 )
 
-internal val LightExtraColors = GagaExtraColors(
-    outgoingBubble = OutgoingBubbleLight,
-    incomingBubble = IncomingBubbleLight,
-    onOutgoingBubble = Color(0xFF0E2A1C),
-    onIncomingBubble = LightOnSurface,
-    statusOnline = StatusOnline,
-    statusAway = StatusAway,
-    statusBusy = StatusBusy,
-    statusOffline = StatusOffline,
-    success = SuccessGreen,
-    warning = Color(0xFF8C5000),
-    accents = LightAccents,
-)
-
-internal val DarkExtraColors = GagaExtraColors(
-    outgoingBubble = OutgoingBubbleDark,
-    incomingBubble = IncomingBubbleDark,
-    onOutgoingBubble = DarkOnSurface,
-    onIncomingBubble = DarkOnSurface,
-    statusOnline = GagaGreenLight,
-    statusAway = Color(0xFFFFCE84),
-    statusBusy = Color(0xFFFFB4AB),
-    statusOffline = DarkOnSurfaceVariant,
-    success = GagaGreenLight,
-    warning = Color(0xFFFFCE84),
-    accents = DarkAccents,
-)
+/** Emerald is the shipped baseline; other palettes resolve in [Palette.kt]. */
+internal val LightColors = colorSchemeFor(GagaPalette.EMERALD, dark = false)
+internal val DarkColors = colorSchemeFor(GagaPalette.EMERALD, dark = true)
+internal val LightExtraColors = extraColorsFor(GagaPalette.EMERALD, dark = false)
+internal val DarkExtraColors = extraColorsFor(GagaPalette.EMERALD, dark = true)
 
 val LocalGagaExtraColors = staticCompositionLocalOf { LightExtraColors }
 
@@ -196,6 +108,19 @@ object GagaTheme {
     /** The ten-hue supporting accent ramp for the current theme. */
     val accents: GagaAccents
         @Composable get() = LocalGagaExtraColors.current.accents
+
+    /** Iris gradient used by primary buttons and the selected navigation pill. */
+    val brandGradient: Brush
+        @Composable get() = Brush.linearGradient(
+            listOf(
+                LocalGagaExtraColors.current.brandGradientStart,
+                LocalGagaExtraColors.current.brandGradientEnd,
+            ),
+        )
+
+    /** Three-stop aurora gradient reserved for hero surfaces. */
+    val auroraGradient: Brush
+        @Composable get() = Brush.linearGradient(LocalGagaExtraColors.current.auroraGradient)
 }
 
 val LocalGagaLayoutSize = androidx.compose.runtime.staticCompositionLocalOf { app.gagachat.core.model.LayoutSize.COMPACT }
@@ -207,6 +132,7 @@ fun GagaTheme(
     textScale: Float = 1f,
     languageCode: String = GagaLanguages.ENGLISH,
     layoutSize: app.gagachat.core.model.LayoutSize = app.gagachat.core.model.LayoutSize.COMPACT,
+    palette: GagaPalette = GagaPalette.EMERALD,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -214,10 +140,9 @@ fun GagaTheme(
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
-        darkTheme -> DarkColors
-        else -> LightColors
+        else -> colorSchemeFor(palette, darkTheme)
     }
-    val extraColors = if (darkTheme) DarkExtraColors else LightExtraColors
+    val extraColors = extraColorsFor(palette, darkTheme)
     // Resolved from the persisted language so switching it re-renders every
     // surface that reads LocalGagaStrings without a resource re-resolve.
     val strings = gagaStringsFor(languageCode)

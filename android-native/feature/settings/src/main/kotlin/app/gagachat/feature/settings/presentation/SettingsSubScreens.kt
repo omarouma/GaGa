@@ -14,6 +14,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -100,6 +101,8 @@ import app.gagachat.core.ui.component.GagaSectionHeader
 import app.gagachat.core.ui.component.GagaPasswordField
 import app.gagachat.core.ui.component.GagaSettingsRow
 import app.gagachat.core.ui.theme.GagaGreen
+import app.gagachat.core.ui.theme.GagaPalette
+import app.gagachat.core.ui.theme.previewSwatches
 import app.gagachat.core.ui.theme.GagaDimens
 import kotlinx.coroutines.launch
 
@@ -422,6 +425,57 @@ fun AppearanceSettingsScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                    }
+                }
+            }
+            GagaDivider()
+
+            GagaSectionHeader("COLOUR THEME")
+            Text(
+                text = "Recolours every screen, icon and button. Layout stays exactly the same.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = GagaDimens.space16, vertical = GagaDimens.space4),
+            )
+            GagaPalette.entries.forEach { palette ->
+                val selected = state.themePalette == palette
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .selectable(
+                            selected = selected,
+                            onClick = { viewModel.setThemePalette(palette) },
+                        )
+                        .padding(horizontal = GagaDimens.space16, vertical = GagaDimens.space12),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(
+                        selected = selected,
+                        onClick = { viewModel.setThemePalette(palette) },
+                    )
+                    Spacer(Modifier.width(GagaDimens.space8))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = palette.label,
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                        )
+                        Text(
+                            text = palette.description,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(GagaDimens.space4)) {
+                        palette.previewSwatches.forEach { swatch ->
+                            Box(
+                                modifier = Modifier
+                                    .size(GagaDimens.iconMedium)
+                                    .clip(CircleShape)
+                                    .background(swatch)
+                                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
+                            )
+                        }
                     }
                 }
             }
