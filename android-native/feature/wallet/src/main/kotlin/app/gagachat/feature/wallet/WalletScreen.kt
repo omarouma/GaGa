@@ -429,9 +429,13 @@ private fun QuickAction(
 ) {
     Column(
         modifier = modifier
+            .heightIn(min = 88.dp)
             .clip(MaterialTheme.shapes.medium)
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .clickable(onClick = onClick)
+            .clickable(
+                role = androidx.compose.ui.semantics.Role.Button,
+                onClick = onClick,
+            )
             .padding(horizontal = GagaDimens.space4, vertical = GagaDimens.space12),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(GagaDimens.space8),
