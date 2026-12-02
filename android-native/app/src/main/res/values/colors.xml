@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="gaga_green">#077A48</color>
+    <color name="gaga_green">#5B4BE8</color>
     <color name="white">#FFFFFFFF</color>
 
     <!-- Window colour shown before Compose draws its first frame. Kept in sync
          with LightBackground in core/ui/theme/Color.kt. -->
-    <color name="gaga_window_background">#F8FCFA</color>
-    <!-- Splash background: brand green reads correctly on both themes. -->
-    <color name="gaga_splash_background">#077A48</color>
+    <color name="gaga_window_background">#FBFAFF</color>
+    <!-- Splash background: iris reads correctly on both themes. -->
+    <color name="gaga_splash_background">#4A2FD6</color>
 </resources>

@@ -158,6 +158,7 @@ class SettingsPreferences @Inject constructor(
     private val readReceiptsKey = booleanPreferencesKey("read_receipts")
     private val lastSeenKey = booleanPreferencesKey("share_last_seen")
     private val themeKey = stringPreferencesKey("theme_mode")
+    private val themePaletteKey = stringPreferencesKey("theme_palette")
     private val mediaPolicyKey = stringPreferencesKey("media_policy")
     private val autoDownloadKey = booleanPreferencesKey("auto_download_media")
     private val appLockKey = booleanPreferencesKey("app_lock_enabled")
@@ -282,6 +283,17 @@ class SettingsPreferences @Inject constructor(
 
     suspend fun setThemeMode(value: ThemeMode) =
         context.settingsDataStore.edit { it[themeKey] = value.name }
+
+    /**
+     * The selected colour identity (design system v3). Stored as the palette id
+     * rather than an enum ordinal so new palettes can be added without
+     * invalidating an existing choice.
+     */
+    val themePalette: Flow<String> =
+        context.settingsDataStore.data.map { prefs -> prefs[themePaletteKey] ?: "aurora" }
+
+    suspend fun setThemePalette(value: String) =
+        context.settingsDataStore.edit { it[themePaletteKey] = value }
 
     suspend fun setMediaPolicy(value: MediaDownloadPolicy) =
         context.settingsDataStore.edit { it[mediaPolicyKey] = value.name }

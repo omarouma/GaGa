@@ -10,6 +10,7 @@ import app.gagachat.core.data.preferences.MediaDownloadPolicy
 import app.gagachat.core.data.preferences.SettingsPreferences
 import app.gagachat.core.data.preferences.TextScale
 import app.gagachat.core.data.preferences.ThemeMode
+import app.gagachat.core.ui.theme.GagaPalette
 import app.gagachat.core.data.repository.AuthRepository
 import app.gagachat.core.common.result.AppResult
 import app.gagachat.core.data.repository.UserRepository
@@ -59,6 +60,7 @@ data class SettingsUiState(
     val readReceiptsEnabled: Boolean = true,
     val shareLastSeenEnabled: Boolean = true,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val themePalette: GagaPalette = GagaPalette.AURORA,
     val chatBackground: ChatBackground = ChatBackground.DEFAULT,
     val mediaPolicy: MediaDownloadPolicy = MediaDownloadPolicy.WIFI,
     val autoDownloadEnabled: Boolean = true,
@@ -185,6 +187,11 @@ class SettingsViewModel @Inject constructor(
             settingsPreferences.themeMode.collect { v -> _state.update { it.copy(themeMode = v) } }
         }
         viewModelScope.launch {
+            settingsPreferences.themePalette.collect { id ->
+                _state.update { it.copy(themePalette = GagaPalette.fromId(id)) }
+            }
+        }
+        viewModelScope.launch {
             settingsPreferences.chatBackground.collect { v ->
                 _state.update { it.copy(chatBackground = v) }
             }
@@ -303,6 +310,9 @@ class SettingsViewModel @Inject constructor(
 
     fun setThemeMode(mode: ThemeMode) =
         viewModelScope.launch { settingsPreferences.setThemeMode(mode) }
+
+    fun setThemePalette(palette: GagaPalette) =
+        viewModelScope.launch { settingsPreferences.setThemePalette(palette.id) }
 
     fun setChatBackground(background: ChatBackground) =
         viewModelScope.launch { settingsPreferences.setChatBackground(background) }
