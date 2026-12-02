@@ -45,6 +45,22 @@ class RegistryTests(unittest.TestCase):
         self.assertIn(
             "4f23340f7a22cb6c26e4efda653fa57c1af2d976b6f830d1927848c4c2806230", rejected
         )
+        # The supplied 2.8.26 / versionCode 81 APK used a fourth throwaway key
+        # that reuses the production Dhaka distinguished name. It must stay
+        # recorded as rejected so it is never mistaken for the release identity.
+        self.assertIn(
+            "1b7c2dc75dbcdd5a9b10330cf4b1f54363bda94a8e3e8237f7d4787811edaf9a", rejected
+        )
+
+    def test_supplied_2_8_26_apk_identity_is_not_production(self) -> None:
+        active = gate._norm(gate.active_identity(self.registry)["sha256"])
+        supplied = "1b7c2dc75dbcdd5a9b10330cf4b1f54363bda94a8e3e8237f7d4787811edaf9a"
+        self.assertNotEqual(active, supplied)
+        # Its SHA-1 must not be registered with Firebase; that is exactly why
+        # Google Sign-In fails on that build.
+        self.assertNotIn(
+            "fc5b1e8fbdaa1c088524f001e8fa14d460bdb713", gate.firebase_oauth_sha1s()
+        )
 
     def test_phantom_pin_is_gone(self) -> None:
         pin = gate.load_json(gate.RELEASE_PIN)
@@ -53,6 +69,22 @@ class RegistryTests(unittest.TestCase):
     def test_unverified_active_channel_is_rejected(self) -> None:
         broken = json.loads(json.dumps(self.registry))
         broken["channels"]["production"]["status"] = "pending"
+        with self.assertRaises(gate.IdentityError):
+            gate.active_identity(broken)
+
+    def test_pending_play_upload_key_can_never_be_active(self) -> None:
+        # The replacement Play upload key is documented but unverified. It must
+        # never be selectable as the signing identity until Play accepts it.
+        pending = self.registry["channels"].get("play_upload_pending")
+        self.assertIsNotNone(pending, "play_upload_pending channel must stay documented")
+        self.assertEqual(pending["status"], "pending")
+        self.assertNotIn(
+            gate._norm(pending["sha256"]),
+            {gate._norm(c["sha256"]) for c in self.registry["rejected_candidates"]},
+            "a pending upload key is not a rejected throwaway; keep the two lists distinct",
+        )
+        broken = json.loads(json.dumps(self.registry))
+        broken["active_channel"] = "play_upload_pending"
         with self.assertRaises(gate.IdentityError):
             gate.active_identity(broken)
 

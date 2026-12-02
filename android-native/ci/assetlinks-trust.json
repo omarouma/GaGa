@@ -1,0 +1,67 @@
+{
+  "$comment": "Trust registry for hosting/public/.well-known/assetlinks.json. Every SHA-256 served there must appear here with a status, so no signing certificate can silently gain the right to handle https://gagachat.app links. Statuses: production (the verified release identity), superseded (a real historical key kept for upgrade continuity), unattributed-legacy (unproven, pending removal), rejected (must never be served). Public fingerprints only.",
+  "package": "gagachat.app",
+  "relation": "delegate_permission/common.handle_all_urls",
+  "fingerprints": [
+    {
+      "sha256": "74:9D:24:75:E3:F7:99:95:66:91:0D:F9:47:F4:3A:B9:14:61:CA:AD:48:14:9D:35:98:31:46:5F:CF:AF:03:B2",
+      "status": "superseded",
+      "reason": "2.8.14 release certificate (OU=Release, SHA-1 0b22642a...f6cc), documented in android-native/docs/GLOBAL_PUBLISH_AUDIT_2.8.14.md. Retained so App Links keep verifying for installs that predate the production pin."
+    },
+    {
+      "sha256": "DD:6B:6F:16:61:00:E0:DB:29:A3:F5:8A:F7:43:9F:50:65:C0:14:86:32:D7:8C:A5:CD:1D:1A:58:5A:19:AF:13",
+      "status": "production",
+      "reason": "Canonical verified production identity; matches ci/release-signing-public.json and is registered as a Firebase Android OAuth client."
+    },
+    {
+      "sha256": "19:A6:8B:96:15:BE:F4:96:7A:5A:D0:B1:F3:2D:DB:91:91:00:14:05:2F:EA:5B:8F:D3:53:D4:4A:06:5B:88:F8",
+      "status": "unattributed-legacy",
+      "reason": "Predates the 2.8.14 audit and is not attributable to any artifact published by this repository. Retained only for App Link continuity; remove after the next Play release confirms no live install depends on it."
+    },
+    {
+      "sha256": "19:D2:59:B9:1E:CF:CD:6B:95:9B:D6:9E:4A:3D:B8:0F:3B:19:29:7D:FC:A6:44:1C:E6:2E:69:BF:9C:06:21:F6",
+      "status": "unattributed-legacy",
+      "reason": "Predates the 2.8.14 audit and is not attributable to any artifact published by this repository. Retained only for App Link continuity; remove after the next Play release confirms no live install depends on it."
+    },
+    {
+      "sha256": "BD:95:B2:98:A3:E6:43:14:F3:13:55:79:C3:B8:27:E9:82:C0:33:55:64:72:69:3A:59:47:2D:C8:EB:F6:C8:9A",
+      "status": "unattributed-legacy",
+      "reason": "Predates the 2.8.14 audit and is not attributable to any artifact published by this repository. Retained only for App Link continuity; remove after the next Play release confirms no live install depends on it."
+    },
+    {
+      "sha256": "18:4D:65:C3:8F:BA:E4:3E:FE:F7:A8:47:43:16:92:0E:36:96:D7:6F:44:B4:E8:CD:46:87:A9:A2:35:3F:89:13",
+      "status": "unattributed-legacy",
+      "reason": "Predates the 2.8.14 audit and is not attributable to any artifact published by this repository. Retained only for App Link continuity; remove after the next Play release confirms no live install depends on it."
+    },
+    {
+      "sha256": "5C:6F:DA:53:E7:F4:68:AD:AC:EE:39:CB:4F:04:3F:57:CA:DA:31:F4:D0:59:18:BC:5A:71:6F:41:99:5C:0A:39",
+      "status": "unattributed-legacy",
+      "reason": "Predates the 2.8.14 audit and is not attributable to any artifact published by this repository. Retained only for App Link continuity; remove after the next Play release confirms no live install depends on it."
+    },
+    {
+      "sha256": "C0:6F:D3:CC:B3:A7:E6:6E:56:E6:A7:BE:8A:72:53:DB:1B:54:AF:AB:66:66:47:D6:3C:4E:4D:6D:E5:16:1C:57",
+      "status": "unattributed-legacy",
+      "reason": "Predates the 2.8.14 audit and is not attributable to any artifact published by this repository. Retained only for App Link continuity; remove after the next Play release confirms no live install depends on it."
+    },
+    {
+      "sha256": "49:8C:4B:16:75:E7:32:5F:1D:47:59:AC:93:9A:50:E3:F8:E4:A3:A6:10:5F:6E:51:66:8A:1E:DE:0F:34:54:37",
+      "status": "unattributed-legacy",
+      "reason": "Predates the 2.8.14 audit and is not attributable to any artifact published by this repository. Retained only for App Link continuity; remove after the next Play release confirms no live install depends on it."
+    },
+    {
+      "sha256": "F8:F4:C1:14:2A:DA:2F:40:2A:A7:69:4E:C4:8C:E5:29:36:07:AC:7D:3B:07:C2:E4:3F:82:73:EF:F1:DD:68:CE",
+      "status": "unattributed-legacy",
+      "reason": "Predates the 2.8.14 audit and is not attributable to any artifact published by this repository. Retained only for App Link continuity; remove after the next Play release confirms no live install depends on it."
+    },
+    {
+      "sha256": "A8:7B:AF:20:86:63:E4:AD:B9:73:14:E2:52:26:52:03:B9:B1:67:B4:CB:1B:D0:40:BD:0E:9D:36:1D:98:49:DE",
+      "status": "unattributed-legacy",
+      "reason": "Predates the 2.8.14 audit and is not attributable to any artifact published by this repository. Retained only for App Link continuity; remove after the next Play release confirms no live install depends on it."
+    },
+    {
+      "sha256": "EA:47:AD:DA:46:BF:C3:03:EE:BA:BF:73:53:BC:64:14:97:FD:B3:68:EA:A3:8B:14:00:B1:53:DD:E2:06:4A:40",
+      "status": "unattributed-legacy",
+      "reason": "Predates the 2.8.14 audit and is not attributable to any artifact published by this repository. Retained only for App Link continuity; remove after the next Play release confirms no live install depends on it."
+    }
+  ]
+}

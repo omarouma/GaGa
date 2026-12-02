@@ -1,6 +1,7 @@
 """Ensure Google Services includes only approved PUBLIC client config."""
 from pathlib import Path
 import json
+import subprocess
 import sys
 import unittest
 
@@ -10,6 +11,22 @@ sys.path.insert(0, str(ROOT / "ci"))
 # the already-enabled Android CI public-Firebase-config test gate.
 sys.path.insert(0, str(ROOT.parent / "firebase" / "tests"))
 from test_firestore_security_rules import FirebaseRulesHardeningTests  # noqa: F401
+
+
+def setUpModule() -> None:
+    """Generate the public Firebase config if the checkout is clean.
+
+    `app/google-services.json` is gitignored and produced by `ci/prepare.py`.
+    CI runs prepare first, but a bare `python3 -m unittest discover -s ci` used
+    to fail with FileNotFoundError instead of exercising the real assertions.
+    Generating it here keeps the gate meaningful and order-independent.
+    """
+    if not (ROOT / "app/google-services.json").is_file():
+        subprocess.run(
+            [sys.executable, str(ROOT / "ci/prepare.py")],
+            check=True,
+            stdout=subprocess.DEVNULL,
+        )
 
 class FirebaseClientConfigTest(unittest.TestCase):
     def test_android_oauth_certificate_matches_public_manifest(self):
