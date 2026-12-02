@@ -74,8 +74,8 @@ fun SecurityPrivacyHubScreen(
                     )
                     Column(verticalArrangement = Arrangement.spacedBy(GagaDimens.space4)) {
                         Text(
-                            "Control your privacy",
-                            style = MaterialTheme.typography.titleMedium,
+                            "Your account, protected",
+                            style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
                         )
