@@ -48,9 +48,9 @@ Website: https://gagachat.app/
 **Accuracy notes for Play review:** Do not claim end-to-end encryption, guaranteed HD quality, background location collection, money transfers, or worldwide reliability unless separately implemented, tested and disclosed. Wallet and China Direct previews are not advertised as available financial or e-commerce services.
 
 ## What's new (version 2.9.0, versionCode 82)
-• A completely new colour identity: deep iris and violet replace the old green, across every screen, button, icon and bubble.
-• Four colour themes to choose from — Aurora, Emerald, Midnight and Sunset — each with a matching light and dark version.
-• Gradient action buttons, a gradient brand wordmark and a subtle gradient accent above the bottom bar.
+• A completely new colour identity: deep emerald with warm gold accents, across every screen, button, icon and bubble.
+• Four colour themes to choose from — Emerald (the new default), Aurora, Midnight and Sunset — each with a matching light and dark version.
+• Gradient action buttons, a gradient brand wordmark and a subtle emerald gradient accent above the bottom bar.
 • Every theme is contrast-checked against WCAG AA, so text stays readable in light and dark mode.
 • A refreshed launcher icon, splash screen and Play Store artwork to match the new look.
 • Group calls with a participant grid, raised hands and emoji reactions.

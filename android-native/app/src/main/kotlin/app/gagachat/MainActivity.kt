@@ -75,7 +75,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val themeMode by settingsPreferences.themeMode
-                .collectAsStateWithLifecycle(initialValue = ThemeMode.SYSTEM)
+                .collectAsStateWithLifecycle(initialValue = ThemeMode.LIGHT)
             val layoutSize by settingsPreferences.layoutSize
                 .collectAsStateWithLifecycle(initialValue = app.gagachat.core.model.LayoutSize.COMPACT)
             val textScale by settingsPreferences.textScale
@@ -85,7 +85,7 @@ class MainActivity : ComponentActivity() {
             val appLockEnabled by settingsPreferences.appLockEnabled
                 .collectAsStateWithLifecycle(initialValue = false)
             val paletteId by settingsPreferences.themePalette
-                .collectAsStateWithLifecycle(initialValue = GagaPalette.AURORA.id)
+                .collectAsStateWithLifecycle(initialValue = GagaPalette.EMERALD.id)
             val session by appViewModel.session.collectAsStateWithLifecycle()
 
             val darkTheme = when (themeMode) {

@@ -60,7 +60,7 @@ data class SettingsUiState(
     val readReceiptsEnabled: Boolean = true,
     val shareLastSeenEnabled: Boolean = true,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val themePalette: GagaPalette = GagaPalette.AURORA,
+    val themePalette: GagaPalette = GagaPalette.EMERALD,
     val chatBackground: ChatBackground = ChatBackground.DEFAULT,
     val mediaPolicy: MediaDownloadPolicy = MediaDownloadPolicy.WIFI,
     val autoDownloadEnabled: Boolean = true,

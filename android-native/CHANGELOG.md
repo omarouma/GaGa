@@ -6,41 +6,43 @@ the project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [2.9.0] — versionCode 82
 
-**Design system v3 ("Aurora"): a new colour identity, four user-selectable
+**Design system v3 ("Emerald"): a new colour identity, four user-selectable
 palettes, gradient primary actions, and a recoloured launcher/Play identity —
 with every existing layout and screen composition preserved.**
 
 ### Added
 - **Four colour themes.** Settings → Appearance → *Colour theme* offers
-  **Aurora** (default, iris violet + aurora teal + rose), **Emerald** (deep
-  green + gold), **Midnight** (ocean blue + cyan) and **Sunset** (terracotta +
-  rose). The choice persists in DataStore and applies instantly across every
+  **Emerald** (default, deep emerald + warm gold + ocean blue), **Aurora** (iris
+  violet + aurora teal + rose), **Midnight** (ocean blue + cyan) and **Sunset**
+  (terracotta + rose). The choice persists in DataStore and applies instantly across every
   screen, dialog, icon tint and button; layout, spacing and navigation are
   untouched.
 - **`GagaPalette` / `PaletteSpec`** (`core/ui/theme/Palette.kt`): a single
   source of truth for each palette's Material 3 scheme, chat bubbles, presence
   dots, ten-hue accent ramp and gradients. `GagaTheme(palette = …)` resolves it.
 - **Gradient tokens** (`GagaTheme.brandGradient`, `GagaTheme.auroraGradient`)
-  so brand surfaces share one diagonal iris ramp.
+  so brand surfaces share one diagonal emerald ramp.
 - **Contrast gate for every palette.** `ColorContrastTest.everyPalettePassesInBothThemes`
   checks all four palettes × light/dark against the 4.5:1 WCAG bar, including
   chat metadata at 78% alpha.
 
 ### Changed
-- **New app identity.** The brand accent moves from green to **iris violet
-  #5B4BE8**, with violet-tinted paper neutrals, a near-black plum dark theme,
-  lavender outgoing bubbles and a teal/rose supporting ramp. Legacy token names
-  (`GagaGreen`, `LightBackground`, …) are retained as aliases so all 180
-  feature files re-tint without a single screen rewrite.
-- **Primary buttons** now paint the iris gradient with a soft elevation; the
+- **New app identity.** The brand accent is rebuilt on **deep emerald
+  #0B6B45**, with green-tinted paper neutrals (#F7FBF8), a deep-forest dark
+  theme (#08120D), soft emerald outgoing bubbles and a gold/ocean supporting
+  ramp. Legacy token names (`GagaGreen`, `LightBackground`, …) are retained as
+  aliases so all 180 feature files re-tint without a single screen rewrite.
+- **Emerald Light is the shipped default.** A fresh install opens in the
+  Emerald palette in light mode; Dark and Follow-system remain one tap away.
+- **Primary buttons** now paint the emerald gradient with a soft elevation; the
   disabled state falls back to a flat tonal fill so the gradient always means
   "this is the action".
-- **Bottom navigation** gains a hairline iris-gradient separator and tonal
+- **Bottom navigation** gains a hairline emerald-gradient separator and tonal
   elevation; the brand wordmark in the top bar uses the gradient.
 - **Launcher icon** uses a gradient adaptive background
   (`drawable/ic_launcher_background.xml`) instead of a flat colour, and the
   Play icon/feature graphic are recoloured to match.
-- Splash and pre-first-frame window colours updated to the iris palette in both
+- Splash and pre-first-frame window colours updated to the emerald palette in both
   light and dark resources.
 
 ### Fixed

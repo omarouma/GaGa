@@ -10,7 +10,7 @@ import androidx.compose.ui.graphics.Color
  *
  * The palette only changes colour — never layout, spacing or component
  * structure — so every screen keeps its existing composition while the whole
- * app re-tints. [AURORA] is the default and the identity the app ships with.
+ * app re-tints. [EMERALD] is the default and the identity the app ships with.
  */
 enum class GagaPalette(
     val id: String,
@@ -41,7 +41,7 @@ enum class GagaPalette(
 
     companion object {
         fun fromId(id: String?): GagaPalette =
-            entries.firstOrNull { it.id == id } ?: AURORA
+            entries.firstOrNull { it.id == id } ?: EMERALD
     }
 }
 

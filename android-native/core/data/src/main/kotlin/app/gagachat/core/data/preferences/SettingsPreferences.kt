@@ -207,7 +207,10 @@ class SettingsPreferences @Inject constructor(
             when (prefs[themeKey]) {
                 ThemeMode.LIGHT.name -> ThemeMode.LIGHT
                 ThemeMode.DARK.name -> ThemeMode.DARK
-                else -> ThemeMode.SYSTEM
+                ThemeMode.SYSTEM.name -> ThemeMode.SYSTEM
+                // Fresh installs ship the Emerald Light identity; the user can
+                // still switch to Dark or Follow-system in Appearance.
+                else -> ThemeMode.LIGHT
             }
         }
     val mediaPolicy: Flow<MediaDownloadPolicy> =
@@ -290,7 +293,7 @@ class SettingsPreferences @Inject constructor(
      * invalidating an existing choice.
      */
     val themePalette: Flow<String> =
-        context.settingsDataStore.data.map { prefs -> prefs[themePaletteKey] ?: "aurora" }
+        context.settingsDataStore.data.map { prefs -> prefs[themePaletteKey] ?: "emerald" }
 
     suspend fun setThemePalette(value: String) =
         context.settingsDataStore.edit { it[themePaletteKey] = value }
