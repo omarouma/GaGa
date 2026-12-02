@@ -450,6 +450,10 @@ private fun GroupHeader(group: Group, access: GroupAccess) {
                 text = group.name,
                 style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
             if (!group.description.isNullOrBlank()) {
                 Spacer(Modifier.height(GagaDimens.space4))
@@ -457,6 +461,9 @@ private fun GroupHeader(group: Group, access: GroupAccess) {
                     text = group.description!!,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             Spacer(Modifier.height(GagaDimens.space12))
