@@ -158,8 +158,9 @@ fun MessageComposer(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
-        tonalElevation = 0.dp,
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        tonalElevation = 1.dp,
+        shadowElevation = 6.dp,
     ) {
         Column(
             modifier = Modifier
