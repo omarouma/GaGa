@@ -350,15 +350,7 @@ fun ProfileRoute(
                     onClick = onOpenMyQr,
                 )
                 GagaDivider()
-                GagaSettingsRow(
-                    title = "GaGa Wallet",
-                    subtitle = "Coins and activity • top-up availability varies",
-                    leadingIcon = Icons.Outlined.AccountBalanceWallet,
-                    leadingIconTint = GagaTheme.accents.amber,
-                    leadingIconContainerColor = GagaTheme.accents.amber.copy(alpha = 0.14f),
-                    trailing = { ChevronRight() },
-                    onClick = onOpenWallet,
-                )
+                ProfileWalletCard(onClick = onOpenWallet)
                 GagaDivider()
                 GagaSettingsRow(
                     title = "Saved Messages",
@@ -1215,6 +1207,66 @@ private fun StatusTag(label: String, onClick: () -> Unit) {
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onPrimaryContainer,
             modifier = Modifier.weight(1f, fill = false),
+        )
+    }
+}
+
+/**
+ * Featured Wallet entry in the signed-in user's profile hub.
+ * This is a navigation surface only; balances and transaction data remain
+ * owned by the existing Wallet route and ViewModel.
+ */
+@Composable
+private fun ProfileWalletCard(onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = GagaDimens.space16, vertical = GagaDimens.space8)
+            .clip(RoundedCornerShape(22.dp))
+            .background(Brush.linearGradient(listOf(GagaGreen, app.gagachat.core.ui.theme.GagaGreenDeep)))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = GagaDimens.space16, vertical = GagaDimens.space16),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(GagaDimens.space12),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color.White.copy(alpha = 0.16f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                Icons.Outlined.AccountBalanceWallet,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(25.dp),
+            )
+        }
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(
+                text = "GaGa Wallet",
+                style = MaterialTheme.typography.titleMedium,
+                color = Color.White,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                text = "Your coins, balance and transaction activity",
+                style = MaterialTheme.typography.bodySmall,
+                color = Color.White.copy(alpha = 0.88f),
+            )
+            Text(
+                text = "OPEN WALLET",
+                style = MaterialTheme.typography.labelSmall,
+                color = Color.White,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+        Icon(
+            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = "Open GaGa Wallet",
+            tint = Color.White,
+            modifier = Modifier.size(26.dp),
         )
     }
 }
