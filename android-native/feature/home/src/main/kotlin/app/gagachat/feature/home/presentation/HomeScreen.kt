@@ -236,7 +236,11 @@ fun HomeRoute(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
             ) {
-                Text("Messages", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Messages",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                )
                 Text(
                     "${activeConversations.size} conversations",
                     style = MaterialTheme.typography.labelMedium,
