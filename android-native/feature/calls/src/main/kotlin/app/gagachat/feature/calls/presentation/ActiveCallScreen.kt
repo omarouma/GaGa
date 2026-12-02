@@ -963,24 +963,36 @@ private fun PeerPortrait(state: CallUiState, peer: CallPeer?) {
 private fun CallHeader(state: CallUiState, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
-            .fillMaxWidth()
-            .padding(top = 56.dp, start = GagaDimens.space24, end = GagaDimens.space24),
+            .fillMaxWidth(0.88f)
+            .padding(top = 56.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(Color.White.copy(alpha = 0.075f))
+            .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(24.dp))
+            .padding(horizontal = GagaDimens.space20, vertical = GagaDimens.space16),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
             text = state.peerName ?: "GaGa call",
             color = Color.White,
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         Spacer(Modifier.height(GagaDimens.space6))
-        Text(
-            text = statusText(state),
-            color = Color.White.copy(alpha = 0.8f),
-            style = MaterialTheme.typography.bodyMedium,
-        )
+        Surface(
+            color = Color.White.copy(alpha = 0.10f),
+            contentColor = Color.White,
+            shape = RoundedCornerShape(50),
+        ) {
+            Text(
+                text = statusText(state),
+                modifier = Modifier.padding(horizontal = GagaDimens.space12, vertical = GagaDimens.space6),
+                style = MaterialTheme.typography.labelMedium,
+                textAlign = TextAlign.Center,
+            )
+        }
         if (state.isEncrypted || state.isGroupCall) {
             Spacer(Modifier.height(GagaDimens.space4))
             Row(
