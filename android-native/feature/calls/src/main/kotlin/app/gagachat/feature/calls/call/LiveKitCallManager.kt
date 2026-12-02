@@ -5,6 +5,8 @@ import android.content.Intent
 import androidx.core.content.ContextCompat
 import android.os.SystemClock
 import app.gagachat.core.common.BuildConfig
+import app.gagachat.core.common.diagnostics.BackgroundFailureMonitor
+import app.gagachat.core.common.network.NetworkMonitor
 import app.gagachat.core.common.util.AppLogger
 import app.gagachat.core.network.rest.SupabaseRestApi
 import com.twilio.audioswitch.AudioDevice
@@ -151,6 +153,7 @@ class LiveKitCallManager @Inject constructor(
     @ApplicationContext private val context: Context,
     private val logger: AppLogger,
     private val restApi: SupabaseRestApi,
+    private val networkMonitor: NetworkMonitor,
 ) {
 
     private val connectMutex = Mutex()
@@ -186,6 +189,19 @@ class LiveKitCallManager @Inject constructor(
 
     /** Monotonic count of successful LiveKit reconnects for this call. */
     private var reconnectCount = 0
+
+    /** Watches connectivity for the lifetime of the call. */
+    private var networkJob: Job? = null
+
+    private val _networkRecovering = MutableStateFlow(false)
+
+    /**
+     * `true` while the device has lost connectivity mid-call and the room has not
+     * caught up yet. The call surface shows "Reconnecting…" from this rather than
+     * from [CallConnection] alone, because a network drop is recoverable and the
+     * user should not be told the call has ended.
+     */
+    val networkRecovering: StateFlow<Boolean> = _networkRecovering.asStateFlow()
 
     @Volatile
     private var sdkInitialized = false
@@ -439,6 +455,7 @@ class LiveKitCallManager @Inject constructor(
         room = newRoom
         observeRoom(newRoom)
         registerAudioDeviceListener(newRoom)
+        startNetworkWatch()
         reconnectCount = 0
         publishDiagnostics(newRoom, isVideo)
 
@@ -1179,8 +1196,56 @@ class LiveKitCallManager @Inject constructor(
      * Releases the room and its resources. Idempotent: safe to call from the
      * disconnect path, the event stream and the logout path in any order.
      */
+    /**
+     * Tracks connectivity for the duration of the call.
+     *
+     * LiveKit already reconnects on its own (`DefaultReconnectPolicy`), so this
+     * does not drive the reconnect — it makes the recovery *observable*. Two
+     * things depend on that:
+     *
+     *  * the UI, which shows "Reconnecting…" instead of a dead call while the
+     *    radio comes back, and
+     *  * the diagnostics trail, so a later "the call dropped" report can be
+     *    answered with "connectivity was lost at 12:04:11 and restored at
+     *    12:04:19" rather than guesswork.
+     *
+     * A transition to offline during a live call is not treated as a failure:
+     * brief drops are normal on mobile and the SDK rides them out.
+     */
+    private fun startNetworkWatch() {
+        stopNetworkWatch()
+        networkJob = scope.launch {
+            var wasOnline = networkMonitor.isCurrentlyOnline()
+            networkMonitor.isOnline.collect { online ->
+                if (online == wasOnline) return@collect
+                wasOnline = online
+                val live = _connection.value == CallConnection.CONNECTED ||
+                    _connection.value == CallConnection.RECONNECTING
+                if (!live) return@collect
+                if (online) {
+                    _networkRecovering.value = false
+                    BackgroundFailureMonitor.recordNetworkRecovery(
+                        "call reconnected after network loss (reconnects=$reconnectCount)",
+                    )
+                } else {
+                    _networkRecovering.value = true
+                    BackgroundFailureMonitor.recordNetworkLoss(
+                        "network lost mid-call (state=${_connection.value})",
+                    )
+                }
+            }
+        }
+    }
+
+    private fun stopNetworkWatch() {
+        networkJob?.cancel()
+        networkJob = null
+        _networkRecovering.value = false
+    }
+
     private fun teardownRoom() {
         context.stopService(Intent(context, ActiveCallService::class.java))
+        stopNetworkWatch()
         eventJob?.cancel()
         eventJob = null
         peerLeftJob?.cancel()

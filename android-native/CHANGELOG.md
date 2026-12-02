@@ -11,6 +11,31 @@ palettes, gradient primary actions, and a recoloured launcher/Play identity —
 with every existing layout and screen composition preserved.**
 
 ### Added
+- **Call reliability & production monitoring.** Four failure modes that were
+  previously invisible are now instrumented end to end:
+  * **ANR monitoring** — `AnrWatchdog` (`core/common/diagnostics`) posts a ping
+    to the main looper every 5 s (the platform's input-dispatch ANR threshold)
+    and, when it is not answered, snapshots the blocked main-thread stack. A
+    blocked UI thread never reaches the uncaught-exception handler, so this was
+    the one crash class with no evidence at all. Reports are written to
+    `gaga_anr.txt` (app files + Downloads) and sent to Crashlytics.
+  * **Crash monitoring for background failures** — `CrashlyticsSink` is the
+    first code path that actually calls Firebase Crashlytics; the dependency was
+    on the classpath but never invoked. `BackgroundFailureMonitor` funnels
+    worker, foreground-service and call-stage failures into it with a `scope`
+    key, so "which worker failed" is answerable in the console.
+  * **Foreground-service failure detection** — `ActiveCallService` now catches a
+    refused `startForeground` (background-start restrictions, revoked mic
+    permission, Doze allow-list changes) and ends the call cleanly instead of
+    leaving a zombie notification and a process the OS will kill silently.
+  * **Call network recovery** — `LiveKitCallManager` observes `NetworkMonitor`
+    for the life of the call and exposes `networkRecovering`. The call screen
+    now shows **"Reconnecting…"** instead of a frozen timer when the radio drops
+    mid-call, and both the loss and the recovery are recorded as breadcrumbs so
+    a later "the call dropped" report can be reconstructed.
+- **`docs/CALLING_CHECKLIST.md`** — the production/QA checklist mapped to the
+  exact file that implements each item, with the items that still require
+  real-device verification called out explicitly.
 - **Four colour themes.** Settings → Appearance → *Colour theme* offers
   **Emerald** (default, deep emerald + warm gold + ocean blue), **Aurora** (iris
   violet + aurora teal + rose), **Midnight** (ocean blue + cyan) and **Sunset**

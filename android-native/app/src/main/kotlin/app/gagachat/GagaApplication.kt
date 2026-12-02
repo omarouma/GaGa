@@ -8,11 +8,14 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.work.Configuration
 import app.gagachat.core.common.di.ApplicationScope
+import app.gagachat.core.common.diagnostics.AnrWatchdog
+import app.gagachat.core.common.diagnostics.BackgroundFailureMonitor
 import app.gagachat.core.data.repository.AuthRepository
 import app.gagachat.core.data.repository.UserRepository
 import app.gagachat.core.data.preferences.SettingsPreferences
 import app.gagachat.core.data.sync.RealtimeCoordinator
 import app.gagachat.diagnostics.CrashReporter
+import app.gagachat.diagnostics.CrashlyticsSink
 import app.gagachat.push.NotificationChannels
 import app.gagachat.updates.UpdateScheduler
 import app.gagachat.core.data.updates.UpdatePreferences
@@ -74,11 +77,15 @@ class GagaApplication : Application(), Configuration.Provider, ImageLoaderFactor
     /** Periodic presence heartbeat, alive only while the app is foregrounded. */
     private var presenceJob: Job? = null
 
+    /** Detects a blocked UI thread (an ANR) that the crash handler cannot see. */
+    private var anrWatchdog: AnrWatchdog? = null
+
     override fun onCreate() {
         super.onCreate()
         // Install crash capture first (idempotent with the androidx.startup
         // initializer) so any failure below is written to a retrievable file.
         CrashReporter.install(this)
+        installDiagnostics()
         // None of the work below is required to show the first frame, so a
         // failure here must never take the whole app down.
         runCatching { NotificationChannels.createAll(this) }
@@ -126,6 +133,32 @@ class GagaApplication : Application(), Configuration.Provider, ImageLoaderFactor
             .onFailure { Log.w(TAG, "Presence privacy observer failed", it) }
         runCatching { observeAppLifecycleForPresence() }
             .onFailure { Log.w(TAG, "Lifecycle observer failed", it) }
+    }
+
+    /**
+     * Wires crash, ANR and background-failure reporting.
+     *
+     * Three distinct failure modes need three mechanisms:
+     *  * **crashes** — [CrashReporter]'s uncaught-exception handler (installed
+     *    before any ContentProvider runs, so start-up crashes are caught);
+     *  * **ANRs** — a blocked UI thread never reaches that handler, so
+     *    [AnrWatchdog] polls the main looper and snapshots the stuck stack;
+     *  * **background failures** — a worker or foreground service that dies has
+     *    no screen to crash into, so [BackgroundFailureMonitor] is the funnel.
+     *
+     * All three feed the same [CrashlyticsSink], which no-ops when Firebase is
+     * not configured (debug builds without `google-services.json`).
+     */
+    private fun installDiagnostics() {
+        val sink = CrashlyticsSink()
+        sink.enable()
+        BackgroundFailureMonitor.install(sink)
+        anrWatchdog = AnrWatchdog { blockedMs, stack ->
+            runCatching {
+                CrashReporter.persistAnr(this, CrashReporter.buildAnrReport(this, blockedMs, stack))
+            }.onFailure { Log.w(TAG, "Could not persist ANR report", it) }
+            BackgroundFailureMonitor.recordAnr(blockedMs, stack)
+        }.also { it.start() }
     }
 
     /**

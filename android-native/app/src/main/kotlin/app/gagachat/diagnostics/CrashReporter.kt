@@ -31,6 +31,14 @@ object CrashReporter {
     private const val TAG = "GaGaCrash"
     private const val FILE_NAME = "gaga_crash.txt"
 
+    /**
+     * ANRs are kept in their own file. A blocked UI thread is not a crash: the
+     * process usually survives, so showing the "Previous launch crashed" dialog
+     * would be wrong. QA still needs the stack, so it is written where a file
+     * manager can reach it.
+     */
+    private const val ANR_FILE_NAME = "gaga_anr.txt"
+
     @Volatile
     private var installed = false
 
@@ -122,4 +130,61 @@ object CrashReporter {
         runCatching { app.getExternalFilesDir(null)?.let { File(it, FILE_NAME).delete() } }
         runCatching { File(app.filesDir, FILE_NAME).delete() }
     }
+
+    /**
+     * Persists an ANR (blocked main thread) report.
+     *
+     * The watchdog can fire more than once per session, so this appends rather
+     * than overwrites, keeping the file bounded to the most recent
+     * [MAX_ANR_REPORTS] entries.
+     */
+    fun persistAnr(app: Context, text: String) {
+        val existing = lastAnrReport(app).orEmpty()
+        val combined = buildString {
+            appendLine(text)
+            if (existing.isNotBlank()) {
+                appendLine()
+                appendLine("---------------- previous ----------------")
+                appendLine(existing)
+            }
+        }
+        val trimmed = combined.lineSequence()
+            .take(MAX_ANR_REPORTS * ANR_LINES_PER_REPORT)
+            .joinToString("\n")
+        runCatching {
+            val dir = app.getExternalFilesDir(null) ?: app.filesDir
+            File(dir, ANR_FILE_NAME).writeText(trimmed)
+        }
+        runCatching { File(app.filesDir, ANR_FILE_NAME).writeText(trimmed) }
+    }
+
+    /** Builds the human-readable body of an ANR report. */
+    fun buildAnrReport(app: Context, blockedMs: Long, stack: String): String = buildString {
+        appendLine("================ GaGa ANR report ==================")
+        appendLine("time    : ${SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())}")
+        appendLine("blocked : ${blockedMs}ms")
+        appendLine("device  : ${Build.MANUFACTURER} ${Build.MODEL}")
+        appendLine("android : ${Build.VERSION.RELEASE} (sdk ${Build.VERSION.SDK_INT})")
+        appendLine("app     : ${versionName(app)} (${packageName(app)})")
+        appendLine("---------------- main thread ----------------")
+        appendLine(stack)
+    }
+
+    /** Returns the most recent ANR report stored in the app's files, if any. */
+    fun lastAnrReport(app: Context): String? = runCatching {
+        val external = app.getExternalFilesDir(null)
+        listOfNotNull(
+            external?.let { File(it, ANR_FILE_NAME) },
+            File(app.filesDir, ANR_FILE_NAME),
+        ).firstOrNull { it.exists() }?.readText()
+    }.getOrNull()
+
+    /** Clears the stored ANR report. */
+    fun clearAnr(app: Context) {
+        runCatching { app.getExternalFilesDir(null)?.let { File(it, ANR_FILE_NAME).delete() } }
+        runCatching { File(app.filesDir, ANR_FILE_NAME).delete() }
+    }
+
+    private const val MAX_ANR_REPORTS = 5
+    private const val ANR_LINES_PER_REPORT = 60
 }
