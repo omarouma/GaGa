@@ -40,7 +40,9 @@ import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
  * @param showLogo draw the centred GaGa mark (default true). Set false for
  *   contexts that must render a bare symbol (e.g. automated decode tests).
  * @param logoFraction logo tile width as a fraction of the QR edge. Kept at
- *   ~0.22 by default, well inside the H-level recovery budget.
+ *   0.18 by default: decoding tests showed 0.22 can cover the central
+ *   alignment pattern on long (UUID) payloads and break scanning, while 0.18
+ *   decodes reliably at 512-2048 px with H-level error correction.
  */
 @Composable
 fun GagaQrCode(
@@ -48,7 +50,7 @@ fun GagaQrCode(
     modifier: Modifier = Modifier,
     size: Dp = 240.dp,
     showLogo: Boolean = true,
-    logoFraction: Float = 0.22f,
+    logoFraction: Float = 0.18f,
 ) {
     val matrix = remember(content) {
         runCatching {

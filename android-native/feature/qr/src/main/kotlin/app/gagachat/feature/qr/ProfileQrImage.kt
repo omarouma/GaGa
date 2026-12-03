@@ -28,7 +28,7 @@ import java.io.OutputStream
  */
 internal object ProfileQrImage {
     private const val QR_SIZE = 1024
-    private const val LOGO_FRACTION = 0.22f
+    private const val LOGO_FRACTION = 0.18f
 
     fun write(payload: String, stream: OutputStream, logo: Bitmap? = null) {
         require(QrPayload.decodeUserId(payload) != null)
