@@ -100,6 +100,83 @@ class ActiveCallService : Service() {
         return START_STICKY
     }
 
+    override fun onDestroy() {
+        scope.cancel()
+        super.onDestroy()
+    }
+
+    private fun createChannel() {
+        val manager = getSystemService(NotificationManager::class.java) ?: return
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL, "Active calls", NotificationManager.IMPORTANCE_LOW).apply {
+                setSound(null, null)
+                enableVibration(false)
+                description = "Shown while a GaGa call is in progress"
+            },
+        )
+    }
+
+    private fun buildNotification(): android.app.Notification {
+        val muted = !calls.isMicrophoneEnabled.value
+        val end = PendingIntent.getService(
+            this,
+            1,
+            Intent(this, ActiveCallService::class.java).setAction(ACTION_END),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val mute = PendingIntent.getService(
+            this,
+            3,
+            Intent(this, ActiveCallService::class.java).setAction(ACTION_TOGGLE_MUTE),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val launch = packageManager.getLaunchIntentForPackage(packageName)
+        return NotificationCompat.Builder(this, CHANNEL)
+            .setSmallIcon(R.drawable.ic_call_status)
+            .setContentTitle(peerName ?: "GaGa call")
+            .setContentText(
+                when {
+                    muted -> "Muted \u00b7 tap to return to the call"
+                    isVideo -> "Video call in progress"
+                    else -> "Call in progress"
+                },
+            )
+            .setWhen(startedAt)
+            .setUsesChronometer(true)
+            .setOngoing(true)
+            .setSilent(true)
+            .setOnlyAlertOnce(true)
+            .setShowWhen(true)
+            .setCategory(NotificationCompat.CATEGORY_CALL)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .addAction(
+                if (muted) android.R.drawable.ic_lock_silent_mode_off else android.R.drawable.ic_lock_silent_mode,
+                if (muted) "Unmute" else "Mute",
+                mute,
+            )
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel, "End call", end)
+            .apply {
+                if (launch != null) {
+                    setContentIntent(
+                        PendingIntent.getActivity(
+                            this@ActiveCallService,
+                            2,
+                            launch,
+                            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                        ),
+                    )
+                }
+            }
+            .build()
+    }
+
+    /** Re-posts the ongoing notification after an in-service state change. */
+    private fun postNotification() {
+        runCatching {
+            getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID, buildNotification())
+        }
+    }
+
     companion object {
         const val EXTRA_VIDEO = "video"
         const val EXTRA_NAME = "peerName"

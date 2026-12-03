@@ -36,7 +36,6 @@ data class GagaStrings(
     val navMe: String,
     val navPeople: String,
     val navCalls: String,
-    val navMe: String,
     val navGroups: String,
     val navWallet: String,
     val navSecurity: String,
@@ -156,7 +155,6 @@ data class GagaStrings(
 
 val EnglishStrings = GagaStrings(
     navChats = "Chats",
-    navMe = "Me",
     navPeople = "People",
     navCalls = "Calls",
     navMe = "Me",
@@ -262,7 +260,6 @@ val EnglishStrings = GagaStrings(
 
 val BengaliStrings = GagaStrings(
     navChats = "চ্যাট",
-    navMe = "আমি",
     navPeople = "লোকজন",
     navCalls = "কল",
     navMe = "আমি",
@@ -368,7 +365,6 @@ val BengaliStrings = GagaStrings(
 
 val ChineseStrings = GagaStrings(
     navChats = "聊天",
-    navMe = "我的",
     navPeople = "通讯录",
     navCalls = "通话",
     navMe = "我",
