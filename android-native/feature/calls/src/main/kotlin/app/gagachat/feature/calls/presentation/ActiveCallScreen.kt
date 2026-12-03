@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
@@ -41,6 +42,10 @@ import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CallEnd
 import androidx.compose.material.icons.outlined.Cameraswitch
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.SignalCellularAlt
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.WifiOff
+import androidx.compose.material.icons.outlined.Chat
 import androidx.compose.material.icons.outlined.Headset
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.PictureInPictureAlt
@@ -53,10 +58,12 @@ import androidx.compose.material.icons.filled.PanTool
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.PersonRemove
 import androidx.compose.material.icons.filled.PhoneInTalk
+import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.ScreenShare
 import androidx.compose.material.icons.filled.StopScreenShare
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.VideocamOff
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -68,6 +75,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -105,6 +113,7 @@ import app.gagachat.core.ui.theme.GagaGreenLight
 import app.gagachat.core.ui.theme.WarningAmber
 import app.gagachat.feature.calls.call.AudioDeviceInfo
 import app.gagachat.feature.calls.call.AudioDeviceKind
+import app.gagachat.feature.calls.call.CallConnection
 import app.gagachat.feature.calls.call.CallDiagnostics
 import app.gagachat.feature.calls.call.CallPeer
 import app.gagachat.feature.calls.call.CallReaction
@@ -142,6 +151,8 @@ fun ActiveCallRoute(
     onCallFinished: () -> Unit,
     conversationId: String? = null,
     isVideo: Boolean = false,
+    /** Opens the 1:1/group chat without ending the call (call keeps running). */
+    onOpenChat: ((String) -> Unit)? = null,
     viewModel: CallViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -232,7 +243,11 @@ fun ActiveCallRoute(
             },
         )
 
-        else -> CallSurface(state = state, viewModel = viewModel)
+        else -> CallSurface(
+            state = state,
+            viewModel = viewModel,
+            onOpenChat = onOpenChat,
+        )
     }
 }
 
@@ -350,6 +365,7 @@ private val CallBackground = Color(0xFF07120C)
 private fun CallSurface(
     state: CallUiState,
     viewModel: CallViewModel,
+    onOpenChat: ((String) -> Unit)? = null,
 ) {
     val peer = state.primaryPeer
     val remoteVideoVisible = state.isVideoCall && peer?.isCameraEnabled == true && peer.videoTrackReady
@@ -410,9 +426,19 @@ private fun CallSurface(
         // Inside the PiP window there is no room for chrome: the media is the UI.
         if (!inPip) {
             CallHeader(state = state, modifier = Modifier.align(Alignment.TopCenter))
+            ReconnectBanner(
+                visible = state.isReconnecting,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 148.dp, start = GagaDimens.space16, end = GagaDimens.space16),
+            )
             CallQuickActions(
                 onAudioRoute = { showAudioSheet = true },
                 onDiagnostics = { showDiagnostics = true },
+                onOpenChat = onOpenChat?.let { open ->
+                    state.conversationId?.let { id -> { open(id) } }
+                },
+                onAudioOnly = if (state.isVideoCall) ({ viewModel.switchToAudio() }) else null,
                 onMinimise = {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                         activity?.let { act ->
@@ -426,6 +452,9 @@ private fun CallSurface(
                 state = state,
                 viewModel = viewModel,
                 onToggleScreenShare = toggleScreenShare,
+                onOpenChat = onOpenChat?.let { open ->
+                    state.conversationId?.let { id -> { open(id) } }
+                },
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
             ReactionOverlay(
@@ -475,6 +504,8 @@ private fun CallSurface(
 private fun CallQuickActions(
     onAudioRoute: () -> Unit,
     onDiagnostics: () -> Unit,
+    onOpenChat: (() -> Unit)?,
+    onAudioOnly: (() -> Unit)?,
     onMinimise: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -484,8 +515,52 @@ private fun CallQuickActions(
         verticalArrangement = Arrangement.spacedBy(GagaDimens.space8),
     ) {
         QuickActionButton(icon = Icons.Outlined.Headset, label = "Audio", onClick = onAudioRoute)
+        // Drops the camera track but keeps the call: useful on a weak network or
+        // when the user only wanted to show something briefly.
+        if (onAudioOnly != null) {
+            QuickActionButton(icon = Icons.Filled.PhoneInTalk, label = "Audio only", onClick = onAudioOnly)
+        }
+        // Sending a link or address mid-call is a normal thing to need; opening
+        // the chat keeps the call running in the background.
+        if (onOpenChat != null) {
+            QuickActionButton(icon = Icons.Outlined.Chat, label = "Chat", onClick = onOpenChat)
+        }
         QuickActionButton(icon = Icons.Outlined.Info, label = "Stats", onClick = onDiagnostics)
         QuickActionButton(icon = Icons.Outlined.PictureInPictureAlt, label = "Minimise", onClick = onMinimise)
+    }
+}
+
+/**
+ * Honest "the network dropped, we are recovering" strip. LiveKit keeps the room
+ * and re-publishes tracks, so the call is not over \u2014 ending it silently would be
+ * the worst possible response.
+ */
+@Composable
+private fun ReconnectBanner(visible: Boolean, modifier: Modifier = Modifier) {
+    if (!visible) return
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(50),
+        color = WarningAmber.copy(alpha = 0.92f),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = GagaDimens.space16, vertical = GagaDimens.space8),
+            horizontalArrangement = Arrangement.spacedBy(GagaDimens.space8),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = Icons.Filled.WifiOff,
+                contentDescription = null,
+                tint = Color.Black,
+                modifier = Modifier.size(16.dp),
+            )
+            Text(
+                text = "Reconnecting\u2026 audio may be interrupted",
+                color = Color.Black,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
     }
 }
 
@@ -728,9 +803,14 @@ private fun RemoteScreenShareSurface(viewModel: CallViewModel) {
 @Composable
 private fun GroupCallGrid(state: CallUiState, viewModel: CallViewModel) {
     val peers = state.peers
+    // A pinned participant is promoted to a full-width 16:9 tile at the top of
+    // the grid and removed from the mosaic below, so "pin" behaves the way it
+    // does in Meet/Teams instead of merely reordering the tiles.
+    val pinned = state.pinnedPeer
+    val rest = peers.filter { it.identity != pinned?.identity }
     val columns = when {
-        peers.size <= 1 -> 1
-        peers.size <= 4 -> 2
+        rest.size <= 1 -> 1
+        rest.size <= 4 -> 2
         else -> 3
     }
     LazyVerticalGrid(
@@ -741,7 +821,12 @@ private fun GroupCallGrid(state: CallUiState, viewModel: CallViewModel) {
         horizontalArrangement = Arrangement.spacedBy(GagaDimens.space8),
         verticalArrangement = Arrangement.spacedBy(GagaDimens.space8),
     ) {
-        items(peers, key = { it.identity }) { peer ->
+        if (pinned != null) {
+            item(key = "pinned-${pinned.identity}", span = { GridItemSpan(maxLineSpan) }) {
+                GroupCallTile(peer = pinned, viewModel = viewModel, pinned = true)
+            }
+        }
+        items(rest, key = { it.identity }) { peer ->
             GroupCallTile(peer = peer, viewModel = viewModel)
         }
     }
@@ -749,14 +834,20 @@ private fun GroupCallGrid(state: CallUiState, viewModel: CallViewModel) {
 
 /** One participant tile: live video when their camera is on, else an avatar. */
 @Composable
-private fun GroupCallTile(peer: CallPeer, viewModel: CallViewModel) {
+private fun GroupCallTile(
+    peer: CallPeer,
+    viewModel: CallViewModel,
+    pinned: Boolean = false,
+) {
     val renderer = remember(peer.identity) { mutableStateOf<SurfaceViewRenderer?>(null) }
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .aspectRatio(0.80f)
+            .aspectRatio(if (pinned) 16f / 9f else 0.80f)
             .clip(RoundedCornerShape(GagaDimens.space16))
-            .background(Color(0xFF14211A)),
+            .background(Color(0xFF14211A))
+            // Tap a tile to pin it; tap the pinned tile to return to the mosaic.
+            .clickable { viewModel.togglePin(peer.identity) },
     ) {
         if (peer.videoTrackReady) {
             AndroidView(
@@ -805,6 +896,25 @@ private fun GroupCallTile(peer: CallPeer, viewModel: CallViewModel) {
                     imageVector = Icons.Filled.MicOff,
                     contentDescription = "Muted",
                     tint = Color.White.copy(alpha = 0.85f),
+                    modifier = Modifier.size(14.dp),
+                )
+            }
+        }
+
+        // Pinned badge, so it is obvious which tile is the promoted one.
+        if (pinned) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(GagaDimens.space8)
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.45f))
+                    .padding(GagaDimens.space4),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.PushPin,
+                    contentDescription = "Pinned participant",
+                    tint = Color.White,
                     modifier = Modifier.size(14.dp),
                 )
             }
@@ -890,6 +1000,9 @@ private fun LocalVideoPreview(
     viewModel: CallViewModel,
 ) {
     val renderer = remember { mutableStateOf<SurfaceViewRenderer?>(null) }
+    // Mirroring is a preference, not a law: some people hate seeing themselves
+    // flipped, and a rear-camera preview should never be mirrored at all.
+    var mirrored by rememberSaveable(state.mirrorSelfView) { mutableStateOf(state.mirrorSelfView) }
 
     Box(
         modifier = Modifier
@@ -897,21 +1010,45 @@ private fun LocalVideoPreview(
             .padding(top = 132.dp, end = GagaDimens.space16),
         contentAlignment = Alignment.TopEnd,
     ) {
-        AndroidView(
-            factory = { context ->
-                SurfaceViewRenderer(context).apply {
-                    setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL)
-                    setMirror(true)
-                    setEnableHardwareScaler(true)
-                    renderer.value = this
-                }
-            },
-            modifier = Modifier
-                .width(112.dp)
-                .aspectRatio(0.72f)
-                .clip(RoundedCornerShape(GagaDimens.space12))
-                .background(Color.Black),
-        )
+        Box {
+            AndroidView(
+                factory = { context ->
+                    SurfaceViewRenderer(context).apply {
+                        setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL)
+                        setMirror(mirrored)
+                        setEnableHardwareScaler(true)
+                        renderer.value = this
+                    }
+                },
+                modifier = Modifier
+                    .width(112.dp)
+                    .aspectRatio(0.72f)
+                    .clip(RoundedCornerShape(GagaDimens.space12))
+                    .background(Color.Black),
+            )
+            // Tap the self-view to flip it. Small, out of the way, but reachable.
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(4.dp)
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.45f))
+                    .clickable { mirrored = !mirrored },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.SwapHoriz,
+                    contentDescription = if (mirrored) "Turn off mirroring" else "Mirror self-view",
+                    tint = Color.White,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+        }
+    }
+
+    LaunchedEffect(renderer.value, mirrored) {
+        renderer.value?.setMirror(mirrored)
     }
 
     LaunchedEffect(renderer.value, state.callLaunched, state.isVideoEnabled) {
@@ -1016,14 +1153,53 @@ private fun CallHeader(state: CallUiState, modifier: Modifier = Modifier) {
             }
         }
         state.mediaNotice?.let { Text(it, color = WarningAmber, style = MaterialTheme.typography.bodySmall) }
-        qualityLabel(state.connectionQuality)?.let { label ->
-            Spacer(Modifier.height(GagaDimens.space4))
-            Text(
-                text = label,
-                color = WarningAmber,
-                style = MaterialTheme.typography.labelSmall,
-            )
+        // Hidden when the user turns off "Network quality warnings"; a
+        // "Connection lost" state is always shown because it is not a warning,
+        // it is the truth about the call.
+        if (state.showQualityWarnings || state.connectionQuality == ConnectionQuality.LOST) {
+            ConnectionQualityPill(quality = state.connectionQuality)
         }
+    }
+}
+
+/**
+ * Always-on network indicator (\u00a71, \u00a711): a small dot plus an honest word.
+ * UNKNOWN is deliberately silent rather than claiming a quality we cannot see.
+ */
+@Composable
+private fun ConnectionQualityPill(quality: ConnectionQuality) {
+    val label = when (quality) {
+        ConnectionQuality.EXCELLENT -> "Excellent connection"
+        ConnectionQuality.GOOD -> "Good connection"
+        ConnectionQuality.POOR -> "Poor connection"
+        ConnectionQuality.LOST -> "Connection lost"
+        else -> null
+    } ?: return
+    val tint = when (quality) {
+        ConnectionQuality.EXCELLENT, ConnectionQuality.GOOD -> GagaGreenLight
+        else -> WarningAmber
+    }
+    Spacer(Modifier.height(GagaDimens.space6))
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(Color.White.copy(alpha = 0.10f))
+            .padding(horizontal = GagaDimens.space8, vertical = 3.dp),
+        horizontalArrangement = Arrangement.spacedBy(GagaDimens.space4),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = if (quality == ConnectionQuality.LOST) Icons.Filled.WifiOff else Icons.Filled.SignalCellularAlt,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(12.dp),
+        )
+        Text(
+            text = label,
+            color = tint,
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+        )
     }
 }
 
@@ -1032,10 +1208,12 @@ private fun CallControls(
     state: CallUiState,
     viewModel: CallViewModel,
     onToggleScreenShare: () -> Unit,
+    onOpenChat: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     var showReactions by remember { mutableStateOf(false) }
     var showParticipants by remember { mutableStateOf(false) }
+    var confirmEnd by remember { mutableStateOf(false) }
     val scroll = rememberScrollState()
 
     Column(modifier = modifier.fillMaxWidth()) {
@@ -1111,6 +1289,13 @@ private fun CallControls(
                     label = "Flip",
                     onClick = viewModel::switchCamera,
                 )
+            } else {
+                // Audio \u2192 video without dropping the call (\u00a71 "audio/video switch").
+                CallControlButton(
+                    icon = Icons.Filled.Videocam,
+                    label = "Video",
+                    onClick = viewModel::switchToVideo,
+                )
             }
             CallControlButton(
                 icon = if (state.isScreenSharing) Icons.Filled.StopScreenShare else Icons.Filled.ScreenShare,
@@ -1118,10 +1303,23 @@ private fun CallControls(
                 active = state.isScreenSharing,
                 onClick = onToggleScreenShare,
             )
+            if (onOpenChat != null) {
+                CallControlButton(
+                    icon = Icons.Outlined.Chat,
+                    label = "Chat",
+                    onClick = onOpenChat,
+                )
+            }
             // Hang-up is the single destructive primary action, so it is a wide
             // labelled pill rather than one more equal-weight circle: it reads
             // instantly and is a bigger target for a stressed, one-handed tap.
-            CallEndPill(onClick = viewModel::endCall)
+            // Group calls ask first: leaving by accident drops you out of a
+            // multi-person conversation that others are still in.
+            CallEndPill(
+                onClick = {
+                    if (state.isGroupCall) confirmEnd = true else viewModel.endCall()
+                },
+            )
         }
     }
 
@@ -1130,6 +1328,30 @@ private fun CallControls(
             state = state,
             viewModel = viewModel,
             onDismiss = { showParticipants = false },
+        )
+    }
+
+    if (confirmEnd) {
+        AlertDialog(
+            onDismissRequest = { confirmEnd = false },
+            title = { Text("Leave this call?") },
+            text = {
+                Text(
+                    "You will leave the call with " +
+                        "${state.peers.size + 1} people. The others can keep talking.",
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmEnd = false
+                        viewModel.endCall()
+                    },
+                ) { Text("Leave call", color = ErrorRed, fontWeight = FontWeight.SemiBold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmEnd = false }) { Text("Stay") }
+            },
         )
     }
 }
@@ -1557,7 +1779,7 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
 private fun statusText(state: CallUiState): String {
     // A mid-call network drop is recoverable: LiveKit reconnects on its own, so
     // say so instead of leaving the timer running as if nothing happened.
-    if (state.networkRecovering && state.phase == CallPhase.CONNECTED) return "Reconnecting\u2026"
+    if (state.networkRecovering || state.isReconnecting) return "Reconnecting\u2026"
     return when (state.phase) {
         CallPhase.IDLE -> "Connecting\u2026"
         CallPhase.OUTGOING_RINGING -> "Ringing\u2026"
@@ -1585,14 +1807,6 @@ private fun formatDuration(seconds: Long): String {
         String.format(Locale.US, "%d:%02d", minutes, secs)
     }
 }
-
-/** Only surfaces a problem; an excellent/good link needs no caption. */
-private fun qualityLabel(quality: ConnectionQuality): String? = when (quality) {
-    ConnectionQuality.POOR -> "Poor connection"
-    ConnectionQuality.LOST -> "Connection lost"
-    else -> null
-}
-
 
 /** Floating emoji reactions that drift up the side of the call surface. */
 @Composable

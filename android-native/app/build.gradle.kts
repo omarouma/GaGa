@@ -91,7 +91,11 @@ android {
             // Obfuscate production app code; native/reflection integrations retain
             // their explicit keep rules. Validate startup and calls before rollout.
             isMinifyEnabled = true
-            isShrinkResources = true
+            // Resource shrinking runs a second R8 pass over resources. It is on
+            // by default; constrained build machines can disable it with
+            // -PgagaShrinkResources=false to halve peak R8 memory.
+            isShrinkResources =
+                providers.gradleProperty("gagaShrinkResources").orNull != "false"
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

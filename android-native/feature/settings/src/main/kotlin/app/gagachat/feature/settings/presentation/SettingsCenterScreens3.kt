@@ -77,7 +77,12 @@ fun CallsSettingsScreen(
             }
             SettingsGroup("AUDIO ROUTING") {
                 ChoiceRow("Bluetooth behavior", listOf("Automatic", "Ask each call", "Phone only"), s.choice("calls.bluetooth", "Automatic"), { vm.setChoice("calls.bluetooth", it) })
-                ChoiceRow("Default speaker", listOf("Earpiece", "Speaker", "Bluetooth"), s.choice("calls.speakerDefault", "Earpiece"), { vm.setChoice("calls.speakerDefault", it) })
+                ChoiceRow("Default speaker", listOf("Automatic", "Earpiece", "Speaker", "Bluetooth"), s.choice("calls.speakerDefault", "Automatic"), { vm.setChoice("calls.speakerDefault", it) }, subtitle = "Automatic uses the loudspeaker for video and the earpiece for audio calls")
+                ChoiceRow("Noise cancellation", listOf("Off", "Standard", "Aggressive"), s.choice("calls.noiseCancellation", "Standard"), { vm.setChoice("calls.noiseCancellation", it) }, subtitle = "How hard the microphone filters background noise")
+            }
+            SettingsGroup("VIDEO") {
+                ToggleRow("Mirror self-view", s.toggle("calls.mirrorSelfView", true), { vm.setToggle("calls.mirrorSelfView", it) }, subtitle = "Flip your own preview like a mirror")
+                ToggleRow("Low-data mode", s.toggle("calls.lowDataMode", false), { vm.setToggle("calls.lowDataMode", it) }, subtitle = "Sends a smaller video picture to stay stable on weak mobile data")
             }
             SettingsGroup("DIAGNOSTICS") {
                 InfoRow("Call data statistics", "Minutes, data used and quality")

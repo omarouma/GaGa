@@ -1,5 +1,7 @@
 package app.gagachat.feature.qr
 
+import android.content.ClipboardManager
+import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.rememberScrollState
@@ -16,11 +18,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.outlined.Clear
+import androidx.compose.material.icons.outlined.ContentPaste
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,7 +36,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -63,6 +70,25 @@ fun AddByCodeScreen(
     var imageError by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val haptics = LocalHapticFeedback.current
+
+    fun pasteFromClipboard() {
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        val text = clipboard?.primaryClip
+            ?.takeIf { it.itemCount > 0 }
+            ?.getItemAt(0)
+            ?.coerceToText(context)
+            ?.toString()
+            ?.trim()
+        if (text.isNullOrBlank()) {
+            imageError = "Clipboard is empty. Copy a GaGa link or code first."
+        } else {
+            imageError = null
+            viewModel.onInputChange(text)
+            viewModel.lookup()
+        }
+    }
+
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
             scope.launch {
@@ -118,6 +144,7 @@ fun AddByCodeScreen(
                 QrCameraScanner(
                     requestPermissionOnOpen = startWithCamera,
                     onCodeScanned = { scanned ->
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                         viewModel.onInputChange(scanned)
                         viewModel.lookup()
                         showScanner = false
@@ -131,6 +158,14 @@ fun AddByCodeScreen(
                 label = "GaGa profile link, user ID or @username",
                 leadingIcon = Icons.Outlined.QrCodeScanner,
                 imeAction = ImeAction.Search,
+                onDone = viewModel::lookup,
+                trailingIcon = if (state.input.isBlank()) null else {
+                    {
+                        IconButton(onClick = { viewModel.onInputChange("") }) {
+                            Icon(Icons.Outlined.Clear, contentDescription = "Clear code")
+                        }
+                    }
+                },
             )
             Spacer(Modifier.height(GagaDimens.space12))
             GagaPrimaryButton(
@@ -222,11 +257,24 @@ fun AddByCodeScreen(
                     }
                 }
                 AddByCodeStatus.NOT_FOUND, AddByCodeStatus.ERROR -> {
-                    Text(
-                        text = state.error ?: "No user found for that code.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error,
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(GagaDimens.space8)) {
+                        Text(
+                            text = state.error ?: "No user found for that code.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        Text(
+                            "Check that the code belongs to a GaGa profile, then try again.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        GagaSecondaryButton(
+                            text = "Scan again",
+                            onClick = { showScanner = true },
+                            modifier = Modifier.fillMaxWidth(),
+                            leadingIcon = Icons.Outlined.QrCodeScanner,
+                        )
+                    }
                 }
                 else -> Unit
             }
