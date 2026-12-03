@@ -16,6 +16,7 @@ import app.gagachat.core.ui.component.GagaLoading
 import app.gagachat.core.ui.component.GagaOfflineBanner
 import app.gagachat.feature.auth.presentation.recovery.ResetPasswordRoute
 import app.gagachat.feature.onboarding.OnboardingNavHost
+import app.gagachat.push.NotificationPermissionGate
 import app.gagachat.push.PendingDeepLink
 
 /**
@@ -81,6 +82,11 @@ fun GagaApp(
 
             else -> MainNavHost(pendingDeepLink = pendingDeepLink)
         }
+
+        // First-launch notification permission prompt (Android 13+). Shown once
+        // per install, over whichever graph is active, because every message and
+        // incoming-call notification is dropped until the permission is granted.
+        NotificationPermissionGate()
 
         GagaOfflineBanner(
             visible = !isOnline,

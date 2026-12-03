@@ -343,7 +343,7 @@ fun IncomingCallRoute(
 // ---- The call surface ------------------------------------------------------
 
 /** Near-black canvas so the video and the controls always read clearly. */
-private val CallBackground = Color(0xFF0B141A)
+private val CallBackground = Color(0xFF07120C)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -756,7 +756,7 @@ private fun GroupCallTile(peer: CallPeer, viewModel: CallViewModel) {
             .fillMaxWidth()
             .aspectRatio(0.80f)
             .clip(RoundedCornerShape(GagaDimens.space16))
-            .background(Color(0xFF1B1B1D)),
+            .background(Color(0xFF14211A)),
     ) {
         if (peer.videoTrackReady) {
             AndroidView(
@@ -1554,19 +1554,24 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
  * that LiveKit has no ring concept \u2014 we are in the room, waiting for the other
  * party to accept.
  */
-private fun statusText(state: CallUiState): String = when (state.phase) {
-    CallPhase.IDLE -> "Connecting\u2026"
-    CallPhase.OUTGOING_RINGING -> "Ringing\u2026"
-    CallPhase.INCOMING_RINGING ->
-        if (state.isVideoCall) "Incoming video call" else "Incoming voice call"
+private fun statusText(state: CallUiState): String {
+    // A mid-call network drop is recoverable: LiveKit reconnects on its own, so
+    // say so instead of leaving the timer running as if nothing happened.
+    if (state.networkRecovering && state.phase == CallPhase.CONNECTED) return "Reconnecting\u2026"
+    return when (state.phase) {
+        CallPhase.IDLE -> "Connecting\u2026"
+        CallPhase.OUTGOING_RINGING -> "Ringing\u2026"
+        CallPhase.INCOMING_RINGING ->
+            if (state.isVideoCall) "Incoming video call" else "Incoming voice call"
 
-    CallPhase.CONNECTING ->
-        if (state.callingReady) "Waiting for the other person\u2026" else "Connecting\u2026"
+        CallPhase.CONNECTING ->
+            if (state.callingReady) "Waiting for the other person\u2026" else "Connecting\u2026"
 
-    CallPhase.CONNECTED ->
-        if (state.elapsedSeconds > 0L) formatDuration(state.elapsedSeconds) else "Connected"
+        CallPhase.CONNECTED ->
+            if (state.elapsedSeconds > 0L) formatDuration(state.elapsedSeconds) else "Connected"
 
-    CallPhase.ENDED -> "Call ended"
+        CallPhase.ENDED -> "Call ended"
+    }
 }
 
 private fun formatDuration(seconds: Long): String {

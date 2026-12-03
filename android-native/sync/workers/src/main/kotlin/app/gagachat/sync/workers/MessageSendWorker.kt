@@ -5,6 +5,7 @@ import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import app.gagachat.core.common.Constants
+import app.gagachat.core.common.diagnostics.BackgroundFailureMonitor
 import app.gagachat.core.common.result.AppResult
 import app.gagachat.core.data.repository.MessageRepository
 import app.gagachat.sync.outbox.OutboxWork

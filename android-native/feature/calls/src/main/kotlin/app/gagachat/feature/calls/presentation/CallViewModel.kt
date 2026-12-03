@@ -98,6 +98,12 @@ data class CallUiState(
     /** Remote participants currently in the room. */
     val peers: List<CallPeer> = emptyList(),
     val connectionQuality: ConnectionQuality = ConnectionQuality.UNKNOWN,
+    /**
+     * True while connectivity was lost mid-call and the room has not recovered.
+     * Distinct from [connectionQuality]: the call is not over, the radio is just
+     * catching up, so the surface says "Reconnecting…" instead of "Call ended".
+     */
+    val networkRecovering: Boolean = false,
     /** Audio outputs the call can be routed through right now (live). */
     val audioDevices: List<AudioDeviceInfo> = emptyList(),
     /** The audio output call audio is currently playing through. */
