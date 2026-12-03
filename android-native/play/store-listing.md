@@ -48,15 +48,14 @@ Website: https://gagachat.app/
 **Accuracy notes for Play review:** Do not claim end-to-end encryption, guaranteed HD quality, background location collection, money transfers, or worldwide reliability unless separately implemented, tested and disclosed. Wallet and China Direct previews are not advertised as available financial or e-commerce services.
 
 ## What's new (version 2.9.0, versionCode 82)
-• A completely new colour identity: deep emerald with warm gold accents, across every screen, button, icon and bubble.
-• Four colour themes to choose from — Emerald (the new default), Aurora, Midnight and Sunset — each with a matching light and dark version.
-• Gradient action buttons, a gradient brand wordmark and a subtle emerald gradient accent above the bottom bar.
-• Every theme is contrast-checked against WCAG AA, so text stays readable in light and dark mode.
-• A refreshed launcher icon, splash screen and Play Store artwork to match the new look.
-• Group calls with a participant grid, raised hands and emoji reactions.
-• Share your screen during a call, with per-person volume control.
-• Encrypted calls, plus the option to lock a room or remove a participant.
-• Schedule a call and add it to your calendar in one tap.
+
+• A simpler bottom bar: just Chats, Calls and Me. Groups, Wallet and Security are one tap away inside Chats and your profile, so each tab is bigger and easier to hit.
+• Your QR code now carries the GaGa logo in the middle and still scans reliably — save it or share it as an image.
+• Sharing a profile now sends a branded card with the person's name, photo and a gagachat.app link that opens straight in the app.
+• A redesigned wallet activity screen: search your history, filter by sent or received, and open a receipt for any entry.
+• Calls are more reliable: a watchdog recovers calls that the system interrupts, and the ongoing-call notification now has a mute toggle and a live timer.
+• Crash reporting and background-failure monitoring so problems get fixed faster.
+• Location sharing in chat is clearer, with a preview before you send and a safer confirmation flow.
 
 ## Play Console initial app setup
 - App or game: **App**
