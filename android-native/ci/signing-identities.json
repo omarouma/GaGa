@@ -39,6 +39,29 @@
         "play_upload"
       ],
       "evidence": "Previous production identity (2.8.20 / versionCode 75 and earlier). Retired when the release owner supplied a new Play keystore for the 2.9.0 release. Kept so App Links (assetlinks.json) and update-compatibility checks can still recognise installs signed with it."
+    },
+    "play_app_signing": {
+      "alias": "managed-by-google",
+      "sha256": "e17ec9981d7fe88406ec9b98cdb028af5b4515acdc5902d81a0d67b950f3cc31",
+      "sha1": "b5fd2c337522776356dd15e3e5c195a31508c0ed",
+      "distinguished_name": "CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US",
+      "not_before": "2026-12-03T23:22:08Z",
+      "not_after": "2056-12-03T23:22:08Z",
+      "status": "verified",
+      "applies_to": [
+        "play_delivery"
+      ],
+      "evidence": "Exported from Play Console after the 2.9.0 upload-key reset (certificates.zip: deployment_cert.der, RSA-4096). Google holds the private key; this is the certificate that signs every APK Play delivers, so it is the fingerprint App Links and Google Sign-In must trust for Play installs. Never used for direct-download APKs."
+    },
+    "app_distribution_test": {
+      "alias": "managed-by-firebase",
+      "sha1": "10de83966c5e2bcde5d85aec2bec2f8042205cb4",
+      "distinguished_name": "CN=Android, OU=Android, O=Google Inc., L=Mountain View, ST=California, C=US",
+      "status": "verified",
+      "applies_to": [
+        "app_distribution"
+      ],
+      "evidence": "Firebase App Distribution test certificate. AAB uploads are re-signed with it, so tester builds present this SHA-1 to Google Sign-In."
     }
   },
   "rejected_candidates": [

@@ -31,7 +31,14 @@ ASSETLINKS = ROOT.parent / "hosting/public/.well-known/assetlinks.json"
 TRUST = ROOT / "ci/assetlinks-trust.json"
 PACKAGE = "gagachat.app"
 RELATION = "delegate_permission/common.handle_all_urls"
-ALLOWED_STATUS = {"production", "superseded", "unattributed-legacy", "rejected"}
+ALLOWED_STATUS = {
+    "production",
+    "play-app-signing",
+    "app-distribution",
+    "superseded",
+    "unattributed-legacy",
+    "rejected",
+}
 FINGERPRINT = re.compile(r"^(?:[0-9A-F]{2}:){31}[0-9A-F]{2}$")
 
 

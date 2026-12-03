@@ -24,49 +24,66 @@ minSdk 26 (Android 8.0), targetSdk 36, ABIs arm64-v8a + armeabi-v7a.
 
 ---
 
-## 1. Decide the signing path FIRST (blocking)
+## 1. Signing — DONE, upload key reset accepted
 
-The 2.9.0 build is signed with a **new** keystore:
+The upload-key reset was requested and `upload_certificate.pem` was accepted by
+Play Console on 2026-12-03. Play will now accept `GaGa-2.9.0-release.aab`.
 
-```
-alias      gaga-release
-SHA-256    89:19:44:84:E9:93:21:40:24:C8:6A:F4:22:C9:71:53:AB:C4:75:D7:68:B8:1C:11:B1:E2:FF:CA:CA:01:5B:40
-SHA-1      FE:C7:D8:1D:74:38:AB:E6:3D:A2:B3:70:3B:70:AA:59:22:0B:95:61
-```
+Three distinct certificates are now in play. Keep them straight:
 
-The previously published 2.8.20 build was signed with a different key
-(SHA-256 `DD:6B:6F:16:...`).
+| Certificate | SHA-256 | Signs what |
+|---|---|---|
+| **Upload key** (`release.jks`, alias `gaga-release`) | `89:19:44:84:…:5B:40` | the AAB you upload, and the APK on gagachat.app |
+| **Play App Signing key** (Google-held, `deployment_cert.der`) | `E1:7E:C9:98:…:CC:31` | the APKs Google actually delivers to users |
+| **App Distribution test cert** | `D8:C4:C3:EE:…:DD:B8` | builds uploaded to Firebase App Distribution |
 
-**If `gagachat.app` already exists on Play:**
-1. Play Console → your app → **Setup → App signing**.
-2. If Play App Signing is on, click **Request upload key reset** and follow the
-   prompts (upload `upload_certificate.pem` when asked). This keeps Google's
-   app-signing key, so existing installs still update. Allowed once per app per
-   12 months.
-3. Wait for Google's confirmation email (usually under 48 h), then upload the AAB.
+All three, plus the fingerprint from the Play Console Digital Asset Links
+snippet (`21:B8:D9:BF:…:92:55`) and the hybrid classical/PQC pair, are served in
+`hosting/public/.well-known/assetlinks.json` (18 fingerprints total, all
+documented in `android-native/ci/assetlinks-trust.json`).
 
-**If `gagachat.app` has never been published:** skip to step 2 — the new key is
-fine, and Play App Signing will adopt it.
-
-**If you still have the original 2.8.20 keystore:** the simplest path is to
-re-sign this build with it instead. Tell me and I will rebuild.
+**One consequence to be aware of:** the website APK is signed with the upload
+key, Play builds are signed with the Play key, so a user cannot cross-grade
+between them without uninstalling first. Android reports "App not installed" on
+a signature change. This is normal for any app that distributes both ways.
 
 ---
 
-## 2. Register the new SHA-1 with Firebase (blocking for Google Sign-In)
+## 2. Firebase SHA-1 registration — DONE, one follow-up
 
-Without this, Google Sign-In on 2.9.0 fails with `DEVELOPER_ERROR (10)`.
+The fingerprints have been added in the Firebase console. Google Sign-In needs
+**three** SHA-1s registered for package `gagachat.app`, because three different
+keys can sign an installed build:
 
-1. Firebase console → project **oumagachat** → ⚙ Project settings → **Your apps**
-   → the Android app with package `gagachat.app`.
-2. **Add fingerprint** → paste `FE:C7:D8:1D:74:38:AB:E6:3D:A2:B3:70:3B:70:AA:59:22:0B:95:61`.
-3. Download the refreshed `google-services.json`.
-4. Also add the same SHA-1 under Google Cloud console → APIs & Services →
-   Credentials → the Android OAuth client for `gagachat.app`.
-5. Rebuild is only needed if you want the refreshed `google-services.json`
-   baked in; the fingerprint alone is enough for sign-in to start working.
+| SHA-1 | Signs | Needed for |
+|---|---|---|
+| `B5:FD:2C:33:75:22:77:63:56:DD:15:E3:E5:C1:95:A3:15:08:C0:ED` | Play App Signing key | every Play-installed build |
+| `FE:C7:D8:1D:74:38:AB:E6:3D:A2:B3:70:3B:70:AA:59:22:0B:95:61` | upload key | APKs sideloaded from gagachat.app |
+| `10:DE:83:96:6C:5E:2B:CD:E5:D8:5A:EC:2B:EC:2F:80:42:20:5C:B4` | App Distribution test cert | tester builds |
 
-The old SHA-1 `CD:2F:9D:E5:...` stays registered so 2.8.x keeps working.
+### Follow-up: capture the OAuth client IDs
+
+Firebase issues a **new OAuth client_id for every fingerprint**. Those ids cannot
+be guessed, so the repo tracks the new hashes as *pending* in
+`android-native/ci/backend-public.json` and the build still uses the older
+`google-services.json`.
+
+Once the console shows all three fingerprints:
+
+```bash
+# 1. Download the refreshed file from
+#    Firebase console -> Project settings -> Your apps -> Android -> google-services.json
+# 2. Drop it in place
+cp ~/Downloads/google-services.json android-native/app/google-services.json
+# 3. Promote the real client_ids into the public manifest
+cd android-native
+python3 ci/sync_firebase_clients.py app/google-services.json
+# 4. Re-run the gate
+python3 -m unittest discover -s ci -p 'test_*.py'
+```
+
+`sync_firebase_clients.py --check` reports what is still missing without writing
+anything. After the sync, rebuild so the new `google-services.json` is packaged.
 
 ---
 
