@@ -11,12 +11,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.People
-import androidx.compose.material.icons.outlined.People
-import androidx.compose.material.icons.filled.AccountBalanceWallet
-import androidx.compose.material.icons.outlined.AccountBalanceWallet
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.outlined.Security
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.size
@@ -72,7 +68,9 @@ import app.gagachat.feature.home.navigation.HomeRoutes
 import app.gagachat.feature.home.navigation.homeScreen
 import app.gagachat.feature.people.PeopleRoutes
 import app.gagachat.feature.people.peopleGraph
+import app.gagachat.feature.profile.navigation.MeRoutes
 import app.gagachat.feature.profile.navigation.ProfileRoutes
+import app.gagachat.feature.profile.navigation.meScreen
 import app.gagachat.feature.qr.QrRoutes
 import app.gagachat.feature.qr.qrGraph
 import app.gagachat.feature.profile.navigation.profileScreen
@@ -83,8 +81,10 @@ import app.gagachat.feature.wallet.walletGraph
 import app.gagachat.push.PendingDeepLink
 
 /**
- * The five primary product destinations. People discovery and the account
- * profile remain available from contextual actions and the settings hub.
+ * The three primary product destinations. Groups, Wallet and the Security hub
+ * remain fully reachable from Chats, the profile ("Me") and Settings, but they
+ * no longer occupy a bottom-bar slot: the bar is reserved for the three places
+ * people return to all day.
  */
 private enum class TopLevelDestination(
     val route: String,
@@ -100,13 +100,6 @@ private enum class TopLevelDestination(
         Icons.AutoMirrored.Filled.Chat,
         Icons.AutoMirrored.Outlined.Chat,
     ),
-    GROUPS(
-        GroupsRoutes.GROUPS,
-        GroupsRoutes.GROUPS,
-        { it.navGroups },
-        Icons.Filled.People,
-        Icons.Outlined.People,
-    ),
     CALLS(
         CallRoutes.CALL_HISTORY,
         CallRoutes.CALL_HISTORY,
@@ -114,38 +107,35 @@ private enum class TopLevelDestination(
         Icons.Filled.Call,
         Icons.Outlined.Call,
     ),
-    WALLET(
-        WalletRoutes.WALLET,
-        WalletRoutes.WALLET,
-        { it.navWallet },
-        Icons.Filled.AccountBalanceWallet,
-        Icons.Outlined.AccountBalanceWallet,
-    ),
-    SECURITY(
-        SettingsRoutes.SECURITY_HUB,
-        SettingsRoutes.SECURITY_HUB,
-        { it.navSecurity },
-        Icons.Filled.Security,
-        Icons.Outlined.Security,
+    ME(
+        MeRoutes.ME,
+        MeRoutes.ME,
+        { it.navMe },
+        Icons.Filled.Person,
+        Icons.Outlined.Person,
     ),
 }
 
-/** Five tabs stay available on small screens; larger text collapses only unselected labels. */
+/**
+ * Three tabs fit comfortably even on 320dp phones, so labels are only compacted
+ * for extreme accessibility scales where they would otherwise collide.
+ */
 internal fun useCompactBottomLabels(widthDp: Float, textScale: Float): Boolean =
-    widthDp < 350f || textScale > 1.40f
+    widthDp < 280f || textScale > 1.80f
 
 /** Routes that keep the bottom bar visible (top-level tabs only). */
 private val bottomBarRoutes: Set<String> = TopLevelDestination.entries
     .map { it.routePattern }
     .toSet()
 
-/** The keyboard must never compete for height with five main navigation tabs. */
+/** The keyboard must never compete for height with the main navigation tabs. */
 internal fun shouldShowBottomTabs(route: String?, keyboardVisible: Boolean): Boolean =
     route in bottomBarRoutes && !keyboardVisible
 
 /**
- * Main graph (PDF §2.1). Hosts the five top-level destinations behind a bottom
- * bar plus the detail surfaces (chat, profile, active call, More menu). Deep
+ * Main graph (PDF §2.1). Hosts the three top-level destinations (Chat, Calls,
+ * Me) behind a bottom bar plus the detail surfaces (chat, profile, active call,
+ * settings, wallet, groups). Deep
  * links captured at cold start are consumed here once the graph is ready (§8).
  */
 @Composable
@@ -288,6 +278,26 @@ fun MainNavHost(pendingDeepLink: String?) {
                 onOpenHelp = { navController.navigate(SettingsRoutes.HELP) },
                 onOpenAbout = { navController.navigate(SettingsRoutes.ABOUT) },
             )
+            meScreen(
+                navController = navController,
+                onOpenConversation = { conversationId ->
+                    navController.navigate(ChatRoutes.chat(conversationId))
+                },
+                onStartCall = { conversationId, isVideo ->
+                    navController.navigate(CallRoutes.activeCall(conversationId, isVideo))
+                },
+                onEditProfile = { navController.navigate(SettingsRoutes.EDIT_PROFILE) },
+                onOpenPrivacy = { navController.navigate(SettingsRoutes.PRIVACY) },
+                onOpenMyQr = { navController.navigate(QrRoutes.MY_QR) },
+                onOpenSavedMessages = { navController.navigate(SettingsRoutes.SAVED_MESSAGES) },
+                onOpenWallet = { navController.navigate(WalletRoutes.WALLET) },
+                onOpenSettings = { navController.navigate(SettingsRoutes.SETTINGS) },
+                onOpenBlocked = { navController.navigate(SettingsRoutes.BLOCKED) },
+                onOpenLanguage = { navController.navigate(SettingsRoutes.LANGUAGE) },
+                onOpenStorage = { navController.navigate(SettingsRoutes.STORAGE) },
+                onOpenHelp = { navController.navigate(SettingsRoutes.HELP) },
+                onOpenAbout = { navController.navigate(SettingsRoutes.ABOUT) },
+            )
             settingsScreen(
                 navController = navController,
                 onOpenProfile = { navController.navigate(ProfileRoutes.profile()) },
@@ -347,8 +357,8 @@ private fun GagaBottomBar(
                 val label = destination.label(LocalGagaStrings.current)
                 NavigationBarItem(
                     selected = selected,
-                    // Large-text and 320dp layouts retain five accessible targets.
-                    // Hide unselected labels only when they would overlap.
+                    // Three tabs retain accessible targets at every supported
+                    // width; hide unselected labels only at extreme text scales.
                     alwaysShowLabel = effectiveTextScale <= 1.40f,
                     onClick = {
                         if (currentRoute != destination.routePattern) {

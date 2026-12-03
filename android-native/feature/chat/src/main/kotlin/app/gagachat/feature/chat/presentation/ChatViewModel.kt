@@ -1252,9 +1252,6 @@ class ChatViewModel @Inject constructor(
             ) {
                 is AppResult.Success -> {
                     startLiveLocationUpdates(result.data.localId, expiresAt)
-                    // The user may navigate away before message creation finishes.
-                    // End the share rather than sending location in the background.
-                    if (!chatScreenVisible) stopActiveLiveLocation()
                 }
                 is AppResult.Failure -> error.value = result.error.toUserMessage()
                 AppResult.Loading -> Unit
@@ -1262,10 +1259,14 @@ class ChatViewModel @Inject constructor(
         }
     }
 
-    /** A location share only updates while its chat is visible. */
+    /**
+     * A live share keeps its expiry running while the chat is in the background,
+     * but position updates are paused until the user returns. This avoids
+     * acquiring location in the background while still honouring the duration the
+     * user picked, and it means stepping away never silently ends the share.
+     */
     fun onChatScreenVisibilityChanged(visible: Boolean) {
         chatScreenVisible = visible
-        if (!visible) stopActiveLiveLocation()
     }
 
     private fun stopActiveLiveLocation() {

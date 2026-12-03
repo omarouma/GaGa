@@ -91,6 +91,7 @@ private data class SettingsEntry(
 )
 
 private fun settingsEntries(s: GagaStrings): List<SettingsEntry> = listOf(
+    SettingsEntry(s.sectionPrivacySecurity, s.securityHubTitle, s.securityHubSubtitle, Icons.Outlined.Security, SettingsRoutes.SECURITY_HUB),
     SettingsEntry(s.sectionPrivacySecurity, s.privacyTitle, s.privacySubtitle, Icons.Outlined.Lock, SettingsRoutes.PRIVACY),
     SettingsEntry(s.sectionPrivacySecurity, s.securityTitle, s.securitySubtitle, Icons.Outlined.Security, SettingsRoutes.SECURITY),
     SettingsEntry(s.sectionPrivacySecurity, s.blockedUsersTitle, s.blockedUsersSubtitle, Icons.Filled.Block, SettingsRoutes.BLOCKED),
