@@ -70,6 +70,7 @@ import app.gagachat.core.ui.component.GagaPrimaryButton
 import app.gagachat.core.ui.component.GagaQrCode
 import app.gagachat.core.ui.component.GagaScaffold
 import app.gagachat.core.ui.component.GagaSecondaryButton
+import app.gagachat.core.ui.share.GagaShare
 import app.gagachat.core.ui.state.GagaStateHost
 import app.gagachat.core.ui.theme.GagaDimens
 import kotlinx.coroutines.CancellationException
@@ -124,7 +125,9 @@ fun MyQrScreen(
                 val payload = viewModel.qrPayload
                 require(payload.isNotBlank())
                 withContext(Dispatchers.IO) {
-                    checkNotNull(context.contentResolver.openOutputStream(uri)).use { ProfileQrImage.write(payload, it) }
+                    checkNotNull(context.contentResolver.openOutputStream(uri)).use {
+                        ProfileQrImage.writeWithLogo(context, payload, it)
+                    }
                 }
                 snackbar.showSnackbar("QR image saved")
             } catch (cancelled: CancellationException) { throw cancelled }
@@ -146,14 +149,31 @@ fun MyQrScreen(
     }
 
     fun shareLink(link: String, name: String) {
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, QrShare.profileMessage(name, link))
-            putExtra(Intent.EXTRA_SUBJECT, "GaGa Chat profile")
-        }
-        runCatching { context.startActivity(Intent.createChooser(intent, QrShare.shareTitle(name))) }
-            .onFailure { notify("No app available for sharing.") }
+        val shared = GagaShare.shareProfile(context, name, link)
+        if (!shared) notify("No app available for sharing.")
         onShare(link)
+    }
+
+    /**
+     * Shares the logo-bearing QR card together with the branded copy so the
+     * GaGa mark travels with the link. Falls back to a text share if the image
+     * cannot be produced.
+     */
+    fun shareProfileCard(link: String, name: String) {
+        exporting = true
+        scope.launch {
+            try {
+                val uri = ProfileQrImage.shareUri(context, link)
+                val shared = GagaShare.shareProfileImage(context, name, link, uri)
+                if (!shared) notify("No app available for sharing.")
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                shareLink(link, name)
+            } finally {
+                exporting = false
+            }
+        }
     }
 
     GagaScaffold(title = "My QR Code", onBack = onBack, snackbarHostState = snackbar,
@@ -257,8 +277,9 @@ fun MyQrScreen(
 
                 Column(verticalArrangement = Arrangement.spacedBy(GagaDimens.space8)) {
                     GagaPrimaryButton(
-                        text = "Share Profile",
-                        onClick = { shareLink(ui.qrPayload, name) },
+                        text = if (exporting) "Preparing share card..." else "Share Profile",
+                        enabled = !exporting,
+                        onClick = { shareProfileCard(ui.qrPayload, name) },
                         leadingIcon = Icons.Outlined.Share,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -284,7 +305,7 @@ fun MyQrScreen(
                                     val intent = Intent(Intent.ACTION_SEND).apply {
                                         type = "image/png"
                                         putExtra(Intent.EXTRA_STREAM, uri)
-                                        putExtra(Intent.EXTRA_TEXT, QrShare.profileMessage(name, payload))
+                                        putExtra(Intent.EXTRA_TEXT, GagaShare.profileShareText(name, payload))
                                         clipData = ClipData.newRawUri("GaGa profile QR", uri)
                                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                                     }

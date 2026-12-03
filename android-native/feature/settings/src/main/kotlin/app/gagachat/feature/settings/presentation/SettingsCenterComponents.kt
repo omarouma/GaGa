@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,7 +34,9 @@ import androidx.compose.ui.text.font.FontWeight
 import app.gagachat.core.ui.component.GagaDivider
 import app.gagachat.core.ui.component.GagaSectionHeader
 import app.gagachat.core.ui.component.GagaSettingsRow
+import app.gagachat.core.ui.component.LocalGagaSnackbar
 import app.gagachat.core.ui.theme.GagaDimens
+import kotlinx.coroutines.launch
 
 /**
  * Reusable building blocks for the Settings Center V2.0 screens. Keeping the
@@ -42,6 +45,29 @@ import app.gagachat.core.ui.theme.GagaDimens
  * announced as radio options, and unavailable features are visually and
  * textually distinct from working ones (spec §5).
  */
+
+/**
+ * Returns a callback that surfaces a short confirmation through the nearest
+ * [LocalGagaSnackbar]. Settings controls change state that is often invisible
+ * (a stored preference, a cleared cache), so every action acknowledges itself
+ * instead of silently doing nothing. When no scaffold host is available the
+ * callback is a no-op, which keeps the components usable in previews/tests.
+ */
+@Composable
+private fun rememberSettingsNotifier(): (String) -> Unit {
+    val snackbar = LocalGagaSnackbar.current
+    val scope = rememberCoroutineScope()
+    return remember(snackbar, scope) {
+        { message ->
+            if (snackbar != null && message.isNotBlank()) {
+                scope.launch {
+                    snackbar.currentSnackbarData?.dismiss()
+                    snackbar.showSnackbar(message)
+                }
+            }
+        }
+    }
+}
 
 /** A labelled section: header + rows. */
 @Composable
@@ -59,17 +85,23 @@ fun ToggleRow(
     subtitle: String? = null,
     icon: ImageVector? = null,
     enabled: Boolean = true,
+    confirmation: String? = null,
 ) {
+    val notify = rememberSettingsNotifier()
+    val handleChange: (Boolean) -> Unit = { newValue ->
+        onCheckedChange(newValue)
+        notify(confirmation ?: "$title ${if (newValue) "on" else "off"}")
+    }
     GagaSettingsRow(
         title = title,
         subtitle = subtitle,
         leadingIcon = icon,
         leadingIconTint = MaterialTheme.colorScheme.onSurfaceVariant,
-        onClick = if (enabled) ({ onCheckedChange(!checked) }) else null,
+        onClick = if (enabled) ({ handleChange(!checked) }) else null,
         trailing = {
             Switch(
                 checked = checked,
-                onCheckedChange = if (enabled) onCheckedChange else null,
+                onCheckedChange = if (enabled) handleChange else null,
                 enabled = enabled,
             )
         },
@@ -92,6 +124,7 @@ fun ChoiceRow(
     enabled: Boolean = true,
 ) {
     var open by remember { mutableStateOf(false) }
+    val notify = rememberSettingsNotifier()
     if (open) {
         AlertDialog(
             onDismissRequest = { open = false },
@@ -109,6 +142,7 @@ fun ChoiceRow(
                                 selected = option == selected,
                                 onClick = {
                                     onSelect(option)
+                                    notify("$title: $option")
                                     open = false
                                 },
                             )
@@ -157,14 +191,19 @@ fun ActionRow(
     title: String,
     subtitle: String? = null,
     icon: ImageVector? = null,
+    confirmation: String? = null,
     onClick: () -> Unit,
 ) {
+    val notify = rememberSettingsNotifier()
     GagaSettingsRow(
         title = title,
         subtitle = subtitle,
         leadingIcon = icon,
         leadingIconTint = MaterialTheme.colorScheme.primary,
-        onClick = onClick,
+        onClick = {
+            onClick()
+            confirmation?.let(notify)
+        },
     )
     GagaDivider()
 }

@@ -60,6 +60,7 @@ fun LocationPreviewDialog(
     onConfirm: (Double, Double) -> Unit,
     onSaveFavourite: (label: String, detail: String, latitude: Double, longitude: Double) -> Unit = { _, _, _, _ -> },
     onDeleteFavourite: (String) -> Unit = {},
+    onStartLiveLocation: (() -> Unit)? = null,
     onDismiss: () -> Unit,
 ) {
     var latitude by remember(preview) { mutableDoubleStateOf(preview.latitude) }
@@ -72,6 +73,9 @@ fun LocationPreviewDialog(
     var lookupError by remember { mutableStateOf<String?>(null) }
     var pinLabel by remember { mutableStateOf("Selected map pin") }
     var pinDetail by remember { mutableStateOf("") }
+    // True while the label should follow the reverse geocoder (map taps and the
+    // captured fix). Picking a search result or saved place pins the label.
+    var pinAuto by remember { mutableStateOf(true) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -91,6 +95,12 @@ fun LocationPreviewDialog(
             }.getOrDefault(emptyList())
         }
         candidates = found.distinctBy { it.label to it.detail }.take(5)
+        if (pinAuto) {
+            found.firstOrNull()?.let { first ->
+                pinLabel = first.label
+                pinDetail = first.detail
+            }
+        }
     }
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
@@ -148,6 +158,7 @@ fun LocationPreviewDialog(
                             latitude = lat
                             longitude = lng
                             showingSearchResults = false
+                            pinAuto = true
                             pinLabel = "Selected map pin"
                             pinDetail = ""
                             lookupError = null
@@ -165,6 +176,7 @@ fun LocationPreviewDialog(
                             latitude = preview.latitude
                             longitude = preview.longitude
                             showingSearchResults = false
+                            pinAuto = true
                             pinLabel = "Current location"
                             pinDetail = ""
                         }) {
@@ -215,6 +227,7 @@ fun LocationPreviewDialog(
                                             } else {
                                                 candidates = matches.distinctBy { it.label to it.detail }
                                                 showingSearchResults = true
+                                                pinAuto = false
                                                 latitude = candidates.first().lat
                                                 longitude = candidates.first().lon
                                                 pinLabel = candidates.first().label
@@ -242,6 +255,7 @@ fun LocationPreviewDialog(
                                         latitude = place.latitude
                                         longitude = place.longitude
                                         showingSearchResults = true
+                                        pinAuto = false
                                         pinLabel = place.label
                                         pinDetail = place.detail
                                         lookupError = null
@@ -270,6 +284,7 @@ fun LocationPreviewDialog(
                             item {
                                 Row(
                                     modifier = Modifier.fillMaxWidth().clickable {
+                                        pinAuto = true
                                         pinLabel = "Selected map pin"
                                         pinDetail = ""
                                     }.padding(vertical = 10.dp),
@@ -292,6 +307,7 @@ fun LocationPreviewDialog(
                                         latitude = place.lat
                                         longitude = place.lon
                                         showingSearchResults = true
+                                        pinAuto = false
                                         pinLabel = place.label
                                         pinDetail = place.detail
                                         lookupError = null
@@ -306,6 +322,17 @@ fun LocationPreviewDialog(
                                             maxLines = 2, overflow = TextOverflow.Ellipsis)
                                     }
                                 }
+                            }
+                        }
+                        if (onStartLiveLocation != null) {
+                            TextButton(
+                                onClick = onStartLiveLocation,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Icon(Icons.Outlined.MyLocation, contentDescription = null,
+                                    modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text("Share live location instead")
                             }
                         }
                         Text("Location is sent only after you tap Send.",

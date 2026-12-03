@@ -1,6 +1,7 @@
 package app.gagachat.core.ui.component
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
@@ -16,10 +17,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.gagachat.core.ui.R
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
@@ -34,19 +38,32 @@ import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
  * decoders need that contrast, and a themed (e.g. dark-mode) QR is a common
  * cause of "works for me, never scans for them" bugs.
  *
- * @param errorCorrection ZXing error-correction level. [ErrorCorrectionLevel.M]
- *   (the default) survives ~15% damage, which is plenty for a clean screen.
- *   Raise it to [ErrorCorrectionLevel.H] when the caller overlays a logo or
- *   caption on top of the modules.
+ * The GaGa brand mark is overlaid in the centre. Error correction defaults to
+ * [ErrorCorrectionLevel.H] (~30% module recovery) so the logo — which covers a
+ * small fraction of the symbol — never breaks scannability. The logo sits on a
+ * white rounded tile whose padding forms a quiet ring so the modules directly
+ * around it stay readable.
+ *
+ * @param errorCorrection ZXing error-correction level. Defaults to
+ *   [ErrorCorrectionLevel.H] because the logo overlay is on by default; drop to
+ *   [ErrorCorrectionLevel.M] only for bare symbols where density matters.
  * @param contentDescription spoken description for screen readers.
+ * @param showLogo draw the centred GaGa mark (default true). Set false for
+ *   contexts that must render a bare symbol (e.g. automated decode tests).
+ * @param logoFraction logo tile width as a fraction of the QR edge. Kept at
+ *   0.18 by default: decoding tests showed 0.22 can cover the central
+ *   alignment pattern on long (UUID) payloads and break scanning, while 0.18
+ *   decodes reliably at 512-2048 px with H-level error correction.
  */
 @Composable
 fun GagaQrCode(
     content: String,
     modifier: Modifier = Modifier,
     size: Dp = 240.dp,
-    errorCorrection: ErrorCorrectionLevel = ErrorCorrectionLevel.M,
+    errorCorrection: ErrorCorrectionLevel = ErrorCorrectionLevel.H,
     contentDescription: String = "QR code",
+    showLogo: Boolean = true,
+    logoFraction: Float = 0.18f,
 ) {
     val matrix = remember(content, errorCorrection) {
         if (content.isBlank()) {
@@ -65,6 +82,7 @@ fun GagaQrCode(
         }
     }
 
+    val inner = size - 24.dp
     Box(
         modifier = modifier
             .size(size)
@@ -82,7 +100,7 @@ fun GagaQrCode(
             )
             return@Box
         }
-        Canvas(modifier = Modifier.size(size - 24.dp)) {
+        Canvas(modifier = Modifier.size(inner)) {
             val modules = matrix.width
             val cell = minOf(this.size.width, this.size.height) / modules
             // Overlap adjacent modules by a hair so GPU rounding never leaves
@@ -98,6 +116,27 @@ fun GagaQrCode(
                         )
                     }
                 }
+            }
+        }
+        if (showLogo) {
+            val tile = inner * logoFraction
+            val ring = tile * 0.16f
+            Box(
+                modifier = Modifier
+                    .size(tile)
+                    .clip(RoundedCornerShape(tile * 0.24f))
+                    .background(Color.White)
+                    .padding(ring),
+                contentAlignment = Alignment.Center,
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.ic_gaga_logo),
+                    contentDescription = "GaGa",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .size(tile - ring * 2)
+                        .clip(RoundedCornerShape(tile * 0.2f)),
+                )
             }
         }
     }

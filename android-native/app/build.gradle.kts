@@ -90,11 +90,17 @@ android {
         release {
             // Obfuscate production app code; native/reflection integrations retain
             // their explicit keep rules. Validate startup and calls before rollout.
-            isMinifyEnabled = true
+            // Escape hatch for low-memory build boxes: R8 needs >3.5 GB RSS for
+            // the full GaGa graph (LiveKit + Firebase + material-icons-extended)
+            // and is OOM-killed on a 4 GB machine. CI and release owners build
+            // with shrinking ON; `-PgagaSkipMinify=true` produces an unshrunk
+            // but otherwise identical, signed release for constrained hosts.
+            val skipMinify = providers.gradleProperty("gagaSkipMinify").orNull == "true"
+            isMinifyEnabled = !skipMinify
             // Resource shrinking runs a second R8 pass over resources. It is on
             // by default; constrained build machines can disable it with
             // -PgagaShrinkResources=false to halve peak R8 memory.
-            isShrinkResources =
+            isShrinkResources = !skipMinify &&
                 providers.gradleProperty("gagaShrinkResources").orNull != "false"
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

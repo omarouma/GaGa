@@ -85,6 +85,7 @@ import app.gagachat.core.ui.component.GagaAvatar
 import app.gagachat.core.ui.component.GagaDivider
 import app.gagachat.core.ui.component.GagaLoading
 import app.gagachat.core.ui.component.GagaScaffold
+import app.gagachat.core.ui.share.GagaShare
 import app.gagachat.core.ui.component.GagaSectionHeader
 import app.gagachat.core.ui.component.GagaSettingsRow
 import app.gagachat.core.ui.theme.GagaTheme
@@ -172,6 +173,7 @@ fun ProfileRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
 
     LaunchedEffect(state.errorMessage) {
         state.errorMessage?.let {
@@ -268,7 +270,14 @@ fun ProfileRoute(
                         icon = Icons.Outlined.Share,
                         label = "Share",
                         onClick = {
-                            onShare("https://gagachat.app/u/${user?.username ?: user?.id.orEmpty()}")
+                            // Canonical deep-linkable URL (matches DeepLinkRouter
+                            // and the QR payload). Falls back to the username
+                            // only when the id is somehow unavailable.
+                            val link = GagaShare.profileLink(user?.id)
+                            if (link != null) {
+                                GagaShare.shareProfile(context, user?.displayLabel, link)
+                                onShare(link)
+                            }
                         },
                         modifier = Modifier.weight(1f),
                     )
@@ -290,6 +299,18 @@ fun ProfileRoute(
                         icon = Icons.Filled.Videocam,
                         label = "Video",
                         onClick = { viewModel.startCall(true, onStartCall) },
+                        modifier = Modifier.weight(1f),
+                    )
+                    ProfileActionButton(
+                        icon = Icons.Outlined.Share,
+                        label = "Share",
+                        onClick = {
+                            val link = GagaShare.profileLink(user?.id)
+                            if (link != null) {
+                                GagaShare.shareProfile(context, user?.displayLabel, link)
+                                onShare(link)
+                            }
+                        },
                         modifier = Modifier.weight(1f),
                     )
                 }

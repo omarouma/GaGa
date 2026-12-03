@@ -8,9 +8,19 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import app.gagachat.core.model.UserStatus
+
+/**
+ * The snackbar host owned by the nearest [GagaScaffold]. Screens and shared
+ * components can post confirmations without threading a [SnackbarHostState]
+ * through every call site; when a screen supplies its own host that one wins.
+ */
+val LocalGagaSnackbar = staticCompositionLocalOf<SnackbarHostState?> { null }
 
 /**
  * Thin wrapper over Material 3 [Scaffold] that standardises the top bar and
@@ -40,6 +50,9 @@ fun GagaScaffold(
     showTopBar: Boolean = true,
     content: @Composable (PaddingValues) -> Unit,
 ) {
+    val fallbackSnackbar = remember { SnackbarHostState() }
+    val host = snackbarHostState ?: fallbackSnackbar
+    CompositionLocalProvider(LocalGagaSnackbar provides host) {
     Scaffold(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
@@ -60,9 +73,10 @@ fun GagaScaffold(
                 actions = actions,
             )
         },
-        snackbarHost = { snackbarHostState?.let { SnackbarHost(it) } },
+        snackbarHost = { SnackbarHost(host) },
         floatingActionButton = floatingActionButton,
         bottomBar = bottomBar,
         content = content,
     )
+    }
 }

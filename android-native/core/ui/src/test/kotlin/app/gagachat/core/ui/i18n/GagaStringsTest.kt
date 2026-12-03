@@ -67,8 +67,8 @@ class GagaStringsTest {
         assertThat(BengaliStrings.navChats).isNotEqualTo(EnglishStrings.navChats)
         assertThat(ChineseStrings.navChats).isNotEqualTo(EnglishStrings.navChats)
         // Every label that the bottom bar actually renders must be localized.
-        // navPeople / navToday / navMe were removed with the old tab model;
-        // asserting on them would pin strings nothing displays.
+        assertThat(BengaliStrings.navMe).isNotEqualTo(EnglishStrings.navMe)
+        assertThat(ChineseStrings.navMe).isNotEqualTo(EnglishStrings.navMe)
         assertThat(BengaliStrings.navGroups).isNotEqualTo(EnglishStrings.navGroups)
         assertThat(BengaliStrings.navSecurity).isNotEqualTo(EnglishStrings.navSecurity)
         // Bengali and Chinese must not collapse to the same string.

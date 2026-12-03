@@ -221,7 +221,7 @@ fun PersonalDashboardSettingsScreen(
                 InfoRow("Pin frequently used features", "Keep favourites within reach")
                 InfoRow("Hide unused modules", "Tidy up your dashboard")
                 InfoRow("Default quick actions", "Choose which actions appear first")
-                ActionRow("Restore original layout", "Reset the dashboard arrangement") { vm.clearValue("dashboard.layoutResetAt") }
+                ActionRow("Restore original layout", "Reset the dashboard arrangement", confirmation = "Dashboard layout restored") { vm.clearValue("dashboard.layoutResetAt") }
             }
             SettingsGroup("FORMATS") {
                 ChoiceRow("Date format", listOf("Auto", "DD/MM/YYYY", "MM/DD/YYYY"), s.choice("dashboard.dateFormat", "Auto"), { vm.setChoice("dashboard.dateFormat", it) })
@@ -276,7 +276,7 @@ fun AdvancedTroubleshootingSettingsScreen(
                 }
             }
             SettingsGroup("RESET") {
-                ActionRow("Reset selected preferences", "Return Settings Center controls to default") { vm.resetAll() }
+                ActionRow("Reset selected preferences", "Return Settings Center controls to default", confirmation = "Preferences reset to defaults") { vm.resetAll() }
             }
         }
     }

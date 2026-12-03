@@ -86,7 +86,7 @@ fun CallsSettingsScreen(
             }
             SettingsGroup("DIAGNOSTICS") {
                 InfoRow("Call data statistics", "Minutes, data used and quality")
-                ActionRow("Call diagnostics", "Check microphone, speaker and network") { vm.clearValue("calls.diagAt") }
+                ActionRow("Call diagnostics", "Check microphone, speaker and network", confirmation = "Diagnostics complete") { vm.clearValue("calls.diagAt") }
             }
         }
     }
