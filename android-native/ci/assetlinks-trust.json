@@ -4,14 +4,19 @@
   "relation": "delegate_permission/common.handle_all_urls",
   "fingerprints": [
     {
+      "sha256": "89:19:44:84:E9:93:21:40:24:C8:6A:F4:22:C9:71:53:AB:C4:75:D7:68:B8:1C:11:B1:E2:FF:CA:CA:01:5B:40",
+      "status": "production",
+      "reason": "2.9.0 production identity (alias gaga-release, RSA-4096, CN=GaGa Chat, L=Khartoum). Matches ci/release-signing-public.json and the signed 2.9.0 APK/AAB."
+    },
+    {
       "sha256": "74:9D:24:75:E3:F7:99:95:66:91:0D:F9:47:F4:3A:B9:14:61:CA:AD:48:14:9D:35:98:31:46:5F:CF:AF:03:B2",
       "status": "superseded",
       "reason": "2.8.14 release certificate (OU=Release, SHA-1 0b22642a...f6cc), documented in android-native/docs/GLOBAL_PUBLISH_AUDIT_2.8.14.md. Retained so App Links keep verifying for installs that predate the production pin."
     },
     {
       "sha256": "DD:6B:6F:16:61:00:E0:DB:29:A3:F5:8A:F7:43:9F:50:65:C0:14:86:32:D7:8C:A5:CD:1D:1A:58:5A:19:AF:13",
-      "status": "production",
-      "reason": "Canonical verified production identity; matches ci/release-signing-public.json and is registered as a Firebase Android OAuth client."
+      "status": "superseded",
+      "reason": "Previous canonical production identity (2.8.20 / versionCode 75). Retired when the release owner rotated to a new Play keystore for 2.9.0; still served so existing installs keep App Links."
     },
     {
       "sha256": "19:A6:8B:96:15:BE:F4:96:7A:5A:D0:B1:F3:2D:DB:91:91:00:14:05:2F:EA:5B:8F:D3:53:D4:4A:06:5B:88:F8",

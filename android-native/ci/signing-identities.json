@@ -4,22 +4,41 @@
   "active_channel": "production",
   "channels": {
     "production": {
+      "alias": "gaga-release",
+      "sha256": "89194484e993214024c86af422c97153abc475d768b81c11b1e2ffcaca015b40",
+      "sha1": "fec7d81d7438abe63da2b3703b70aa59220b9561",
+      "distinguished_name": "CN=GaGa Chat, OU=Mobile, O=GaGa, L=Khartoum, C=SD",
+      "not_before": "2026-12-03T20:52:51Z",
+      "not_after": "2054-04-20T20:52:51Z",
+      "status": "verified",
+      "applies_to": [
+        "direct_apk",
+        "play_upload"
+      ],
+      "evidence": "RSA-4096 keystore generated 2026-12-03 for the 2.9.0 production release at the release owner's request. Verified with keytool and apksigner against the signed GaGa-2.9.0-release.apk/.aab. Its SHA-1 is registered as a Firebase Android OAuth client in ci/backend-public.json so Google Sign-In works, and its SHA-256 is listed in hosting/public/.well-known/assetlinks.json so App Links keep resolving."
+    },
+    "play_upload_pending": {
+      "alias": "upload",
+      "sha256": "0fd79dc2b1f39b91f60c52bb2ddc5693de08ce31f60b3fa54bcf176025520885",
+      "status": "pending",
+      "applies_to": [
+        "play_upload"
+      ],
+      "evidence": "Public certificate of the replacement Play upload key generated for the build-play-upload-candidate.yml reset path. It is intentionally NOT verified: it has never signed an artifact accepted by Play Console, and it is not registered with Firebase. It must never be used for direct-download APKs. Promote it to a verified channel only after Play Console accepts an upload signed by it."
+    },
+    "legacy_production": {
       "alias": "gaga",
       "sha256": "dd6b6f166100e0db29a3f58af7439f5065c0148632d78ca5cd1d1a585a19af13",
       "sha1": "cd2f9de5f1932c836d79573726e1033de44bedf9",
       "distinguished_name": "CN=GaGa Chat, OU=Mobile, O=GaGa, L=Dhaka, ST=Dhaka, C=BD",
       "not_before": "2026-10-14T01:34:21Z",
       "not_after": "2054-03-01T01:34:21Z",
-      "status": "verified",
-      "applies_to": ["direct_apk", "play_upload"],
-      "evidence": "Byte-verified from the live production APK https://fcjgbbmfqdkucfpqjxae.supabase.co/storage/v1/object/public/gaga-app-releases/2.8.20/GaGa-2.8.20-release.apk (2.8.20 / versionCode 75) and matching android-native/ci/direct-apk-signing-public.json. The SHA-1 is also registered as an Android OAuth client in ci/backend-public.json, which is what makes Google Sign-In work."
-    },
-    "play_upload_pending": {
-      "alias": "upload",
-      "sha256": "0fd79dc2b1f39b91f60c52bb2ddc5693de08ce31f60b3fa54bcf176025520885",
-      "status": "pending",
-      "applies_to": ["play_upload"],
-      "evidence": "Public certificate of the replacement Play upload key generated for the build-play-upload-candidate.yml reset path. It is intentionally NOT verified: it has never signed an artifact accepted by Play Console, and it is not registered with Firebase. It must never be used for direct-download APKs. Promote it to a verified channel only after Play Console accepts an upload signed by it."
+      "status": "retired",
+      "applies_to": [
+        "direct_apk",
+        "play_upload"
+      ],
+      "evidence": "Previous production identity (2.8.20 / versionCode 75 and earlier). Retired when the release owner supplied a new Play keystore for the 2.9.0 release. Kept so App Links (assetlinks.json) and update-compatibility checks can still recognise installs signed with it."
     }
   },
   "rejected_candidates": [

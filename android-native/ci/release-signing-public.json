@@ -1,7 +1,7 @@
 {
   "package": "gagachat.app",
-  "alias": "gaga",
-  "sha256": "dd6b6f166100e0db29a3f58af7439f5065c0148632d78ca5cd1d1a585a19af13",
-  "sha1": "cd2f9de5f1932c836d79573726e1033de44bedf9",
-  "notes": "Canonical production identity, byte-verified from the live published APK (2.8.20 / versionCode 75) and from android-native/ci/direct-apk-signing-public.json. The same certificate is registered as a Firebase Android OAuth client, so Google Sign-In works. Two earlier pins were wrong: dd6b6f16... was declared 'never configured in CI' while a51b9841... was substituted, but a51b9841... never signed any shipped artifact. Both the 2.8.22 (Kampala) and 2.8.24 (Dubai) candidates were signed with throwaway keys and are recorded as rejected in ci/signing-identities.json. Rotate only together with a real keystore rotation and a Firebase OAuth re-registration."
+  "alias": "gaga-release",
+  "sha256": "89194484e993214024c86af422c97153abc475d768b81c11b1e2ffcaca015b40",
+  "sha1": "fec7d81d7438abe63da2b3703b70aa59220b9561",
+  "notes": "Release signing identity for 2.9.0. Rotated on 2026-12-03 to the new RSA-4096 Play keystore supplied by the release owner (alias gaga-release, CN=GaGa Chat, L=Khartoum). The previous identity dd6b6f16.../cd2f9de5... is retained in ci/signing-identities.json as channels.legacy_production and still appears in assetlinks.json so existing installs remain recognised. Rotate only together with a real keystore rotation and a Firebase OAuth re-registration."
 }

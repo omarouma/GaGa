@@ -30,6 +30,12 @@
         "client_id": "545448312835-qculot3o7q2qilm2j14q6jnmso9sicai.apps.googleusercontent.com",
         "certificate_hash": "7d84940a3b72aa3804da3e1cd7b19ae7d4660984"
       }
+    ],
+    "pending_android_oauth_clients": [
+      {
+        "certificate_hash": "fec7d81d7438abe63da2b3703b70aa59220b9561",
+        "note": "2.9.0 production signing SHA-1 (alias gaga-release). Register in Firebase console > Project settings > Your apps > Android (gagachat.app) -> Add fingerprint, then download the refreshed google-services.json. Until this is done Google Sign-In fails with DEVELOPER_ERROR (10) on 2.9.0 builds."
+      }
     ]
   },
   "SUPABASE_REALTIME_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZjamdiYm1mcWRrdWNmcHFqeGFlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODcyNTYyOTAsImV4cCI6MjEwMjgzMjI5MH0.aB0eNNa9O8Kzg6dXJoF-ccJhXzz0t0bRchO6j6rupMs"

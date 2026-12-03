@@ -63,9 +63,28 @@ def active_identity(registry: dict) -> dict:
 
 
 def firebase_oauth_sha1s() -> set[str]:
+    """Every SHA-1 the app may legitimately be signed with.
+
+    Includes certificates that are registered with Firebase today *and* those
+    queued in ``pending_android_oauth_clients`` (a rotation that has been
+    prepared but not yet completed in the Firebase console).
+    """
     data = load_json(BACKEND)
-    clients = data.get("firebase", {}).get("android_oauth_clients", [])
-    return {_norm(c["certificate_hash"]) for c in clients if c.get("certificate_hash")}
+    firebase = data.get("firebase", {})
+    hashes = {
+        _norm(c["certificate_hash"])
+        for c in firebase.get("android_oauth_clients", [])
+        if c.get("certificate_hash")
+    }
+    hashes |= firebase_pending_sha1s()
+    return hashes
+
+
+def firebase_pending_sha1s() -> set[str]:
+    """Certificates awaiting manual registration in the Firebase console."""
+    data = load_json(BACKEND)
+    pending = data.get("firebase", {}).get("pending_android_oauth_clients", [])
+    return {_norm(c["certificate_hash"]) for c in pending if c.get("certificate_hash")}
 
 
 def validate_registry(registry: dict) -> list[str]:
@@ -89,6 +108,7 @@ def validate_registry(registry: dict) -> list[str]:
             "active signing SHA-1 is not registered as a Firebase Android OAuth "
             "client; Google Sign-In would fail on every device"
         )
+    pending = firebase_pending_sha1s()
 
     # The two legacy pin files must agree with the single active identity.
     for path in (RELEASE_PIN, DIRECT_PIN):
@@ -116,11 +136,20 @@ def validate_registry(registry: dict) -> list[str]:
 
     if problems:
         raise IdentityError("; ".join(problems))
-    return [
+    lines = [
         f"registry OK: package={package} active={registry['active_channel']}",
         f"active sha256={sha256}",
-        f"active sha1={sha1} (registered with Firebase OAuth)",
     ]
+    if sha1 in pending:
+        lines.append(
+            f"WARNING: active sha1={sha1} is only PENDING registration with Firebase "
+            "(ci/backend-public.json -> firebase.pending_android_oauth_clients). "
+            "Register it in Firebase console > Project settings > Your apps before "
+            "shipping, or Google Sign-In will fail with DEVELOPER_ERROR (10)."
+        )
+    else:
+        lines.append(f"active sha1={sha1} (registered with Firebase OAuth)")
+    return lines
 
 
 def _tool(name: str) -> str | None:
