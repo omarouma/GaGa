@@ -67,6 +67,7 @@ fun NavGraphBuilder.callHistoryScreen(
 fun NavGraphBuilder.activeCallScreen(
     navController: NavController,
     onCallFinished: () -> Unit,
+    onOpenConversation: ((String) -> Unit)? = null,
 ) {
     composable(
         route = CallRoutes.ACTIVE_CALL,
@@ -85,6 +86,7 @@ fun NavGraphBuilder.activeCallScreen(
         ActiveCallRoute(
             conversationId = backStackEntry.arguments?.getString(CallRoutes.ARG_CONVERSATION_ID),
             isVideo = backStackEntry.arguments?.getBoolean(CallRoutes.ARG_VIDEO) ?: false,
+            onOpenChat = onOpenConversation,
             onCallFinished = {
                 onCallFinished()
                 navController.popBackStack()

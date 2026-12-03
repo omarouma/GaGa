@@ -11,6 +11,46 @@ palettes, gradient primary actions, and a recoloured launcher/Play identity —
 with every existing layout and screen composition preserved.**
 
 ### Added
+- **First-launch notification permission prompt.** Android 13+ does not grant
+  `POST_NOTIFICATIONS` at install time, so every message and incoming-call
+  notification was being dropped silently until the user found the toggle in
+  Settings. `NotificationPermissionGate` (shown once, over the root graph) now
+  presents a themed rationale dialog the first time the app opens, then the real
+  system permission dialog. The answer is persisted in
+  `NotificationPromptPreferences` so a returning user is never nagged; a
+  permanent denial switches the dialog to an **Open settings** action. New
+  helpers live in `core/common/system/NotificationPermission.kt`.
+- **Notifications settings banner.** `NotificationsSettingsScreen` now shows a
+  prominent `errorContainer` banner with an **Enable** action whenever the OS
+  will not deliver notifications, instead of burying the state in a row.
+- **`docs/FRONTEND_THEME_AUDIT.md`** \u2014 a screen-by-screen record of how every
+  screen gets its colours, the few justified literal-colour exceptions (media
+  viewer, call canvas, map tiles), and the standing rules for new screens.
+- **Call reliability & production monitoring.** Four failure modes that were
+  previously invisible are now instrumented end to end:
+  * **ANR monitoring** — `AnrWatchdog` (`core/common/diagnostics`) posts a ping
+    to the main looper every 5 s (the platform's input-dispatch ANR threshold)
+    and, when it is not answered, snapshots the blocked main-thread stack. A
+    blocked UI thread never reaches the uncaught-exception handler, so this was
+    the one crash class with no evidence at all. Reports are written to
+    `gaga_anr.txt` (app files + Downloads) and sent to Crashlytics.
+  * **Crash monitoring for background failures** — `CrashlyticsSink` is the
+    first code path that actually calls Firebase Crashlytics; the dependency was
+    on the classpath but never invoked. `BackgroundFailureMonitor` funnels
+    worker, foreground-service and call-stage failures into it with a `scope`
+    key, so "which worker failed" is answerable in the console.
+  * **Foreground-service failure detection** — `ActiveCallService` now catches a
+    refused `startForeground` (background-start restrictions, revoked mic
+    permission, Doze allow-list changes) and ends the call cleanly instead of
+    leaving a zombie notification and a process the OS will kill silently.
+  * **Call network recovery** — `LiveKitCallManager` observes `NetworkMonitor`
+    for the life of the call and exposes `networkRecovering`. The call screen
+    now shows **"Reconnecting…"** instead of a frozen timer when the radio drops
+    mid-call, and both the loss and the recovery are recorded as breadcrumbs so
+    a later "the call dropped" report can be reconstructed.
+- **`docs/CALLING_CHECKLIST.md`** — the production/QA checklist mapped to the
+  exact file that implements each item, with the items that still require
+  real-device verification called out explicitly.
 - **Four colour themes.** Settings → Appearance → *Colour theme* offers
   **Emerald** (default, deep emerald + warm gold + ocean blue), **Aurora** (iris
   violet + aurora teal + rose), **Midnight** (ocean blue + cyan) and **Sunset**
@@ -27,6 +67,15 @@ with every existing layout and screen composition preserved.**
   chat metadata at 78% alpha.
 
 ### Changed
+- **Call canvas re-tinted to Emerald.** `ActiveCallScreen` used a hardcoded
+  WhatsApp-style teal (`#0B141A`) for its always-dark background and
+  (`#1B1B1D`) for group tiles. These are now Emerald near-black (`#07120C`) and
+  (`#14211A`), so the call screen reads as part of the same app as every other
+  screen while keeping the dark canvas that video needs.
+- **Permissions screen refresh-on-resume.** The onboarding permissions screen
+  re-reads every runtime permission when the app resumes, so returning from
+  Settings updates the "N of M allowed" counter and the Allow buttons instead of
+  showing a stale state.
 - **New app identity.** The brand accent is rebuilt on **deep emerald
   #0B6B45**, with green-tinted paper neutrals (#F7FBF8), a deep-forest dark
   theme (#08120D), soft emerald outgoing bubbles and a gold/ocean supporting
@@ -39,6 +88,12 @@ with every existing layout and screen composition preserved.**
   "this is the action".
 - **Bottom navigation** gains a hairline emerald-gradient separator and tonal
   elevation; the brand wordmark in the top bar uses the gradient.
+- **Three-tab bottom bar: Chats · Calls · Me.** Groups and People are no longer
+  top-level tabs — they now live *inside* the Chats screen as the two shortcut
+  cards above the inbox ("Groups / N group chats" and "People / Find and add
+  friends"). Wallet and Security moved onto the Me hub, which gains a
+  **Security** row (passkeys, sessions, app lock). The Me tab is the profile
+  screen itself, with a working Share sheet.
 - **Launcher icon** uses a gradient adaptive background
   (`drawable/ic_launcher_background.xml`) instead of a flat colour, and the
   Play icon/feature graphic are recoloured to match.

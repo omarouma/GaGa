@@ -109,6 +109,8 @@ import app.gagachat.core.ui.theme.OutgoingBubbleShape
 import app.gagachat.core.ui.util.TimeFormat
 import coil.compose.AsyncImage
 import coil.compose.AsyncImagePainter
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 
 /**
@@ -1793,7 +1795,37 @@ private fun LiveLocationContent(
         ) {
             if (hasCoords) GagaTiledMap(lat!!, lng!!, 16, null, Modifier.fillMaxSize())
             else Text("Location unavailable", Modifier.padding(12.dp))
-
+            Surface(
+                color = if (active) MaterialTheme.colorScheme.errorContainer
+                else MaterialTheme.colorScheme.surfaceVariant,
+                shape = RoundedCornerShape(50),
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(GagaDimens.space8),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = GagaDimens.space8, vertical = GagaDimens.space4),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(7.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (active) MaterialTheme.colorScheme.error
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                            ),
+                    )
+                    Spacer(Modifier.width(GagaDimens.space4))
+                    Text(
+                        text = if (active) "LIVE" else "ENDED",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = if (active) MaterialTheme.colorScheme.onErrorContainer
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
         }
         Row(
             modifier = Modifier
@@ -1816,9 +1848,9 @@ private fun LiveLocationContent(
                 )
                 Text(
                     text = if (active) {
-                        "Updates for ${formatRemaining(remaining)}"
+                        "Updates for ${formatRemaining(remaining)} · ends ${formatClock(expiresAt)}"
                     } else {
-                        "Sharing stopped"
+                        "Ended ${formatClock(expiresAt)}"
                     },
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1848,7 +1880,16 @@ private fun LiveLocationContent(
 
 private fun formatRemaining(millis: Long): String {
     val totalSeconds = (millis / 1000).coerceAtLeast(0)
-    val minutes = totalSeconds / 60
+    val hours = totalSeconds / 3600
+    val minutes = (totalSeconds % 3600) / 60
     val seconds = totalSeconds % 60
-    return if (minutes > 0) "${minutes}m ${seconds}s" else "${seconds}s"
+    return when {
+        hours > 0 -> "${hours}h ${minutes}m"
+        minutes > 0 -> "${minutes}m ${seconds}s"
+        else -> "${seconds}s"
+    }
 }
+
+private fun formatClock(epochMillis: Long): String =
+    if (epochMillis <= 0L) "--:--"
+    else SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(epochMillis))

@@ -12,6 +12,7 @@ import app.gagachat.feature.calls.call.CallConnection
 import app.gagachat.feature.calls.call.CallDiagnostics
 import app.gagachat.feature.calls.call.CallEndedInfo
 import app.gagachat.feature.calls.call.CallPeer
+import app.gagachat.feature.calls.call.CallPreferences
 import app.gagachat.feature.calls.call.CallSoundPlayer
 import app.gagachat.feature.calls.call.LiveKitCallManager
 import io.mockk.coEvery
@@ -45,6 +46,9 @@ class CallConnectionTimeoutTest {
             val manager = mockk<LiveKitCallManager>(relaxed = true)
             val signaling = mockk<CallSignalingCoordinator>(relaxed = true)
             val sound = mockk<CallSoundPlayer>(relaxed = true)
+            // Relaxed: the preference flows never emit, so the ViewModel keeps
+            // its documented defaults (automatic speaker, warnings on, mirror on).
+            val prefs = mockk<CallPreferences>(relaxed = true)
             every { calls.observeHistory() } returns flowOf(emptyList())
             every { auth.sessionFlow } returns MutableStateFlow(AuthSession("self", "token", "refresh", Long.MAX_VALUE))
             every { conversations.observeConversation(any()) } returns MutableStateFlow(null)
@@ -66,7 +70,7 @@ class CallConnectionTimeoutTest {
             every { manager.moderationNotice } returns MutableStateFlow<String?>(null)
             every { signaling.signals } returns MutableSharedFlow()
             coEvery { manager.connect(any(), any(), any(), any()) } returns true
-            val vm = CallViewModel(calls, auth, conversations, manager, signaling, sound)
+            val vm = CallViewModel(calls, auth, conversations, manager, signaling, sound, prefs)
             store.put("call", vm)
             vm.prepareIncomingCall("chat", "call", false)
             runCurrent()
@@ -97,6 +101,9 @@ class CallConnectionTimeoutTest {
             val manager = mockk<LiveKitCallManager>(relaxed = true)
             val signaling = mockk<CallSignalingCoordinator>(relaxed = true)
             val sound = mockk<CallSoundPlayer>(relaxed = true)
+            // Relaxed: the preference flows never emit, so the ViewModel keeps
+            // its documented defaults (automatic speaker, warnings on, mirror on).
+            val prefs = mockk<CallPreferences>(relaxed = true)
             every { calls.observeHistory() } returns flowOf(emptyList())
             every { auth.sessionFlow } returns MutableStateFlow(AuthSession("self", "token", "refresh", Long.MAX_VALUE))
             every { conversations.observeConversation(any()) } returns MutableStateFlow(null)
@@ -120,7 +127,7 @@ class CallConnectionTimeoutTest {
             coEvery { manager.setMicrophoneEnabled(false) } returns false
             coEvery { manager.setCameraEnabled(true) } returns false
             every { manager.setSpeakerOn(true) } returns false
-            val vm = CallViewModel(calls, auth, conversations, manager, signaling, sound)
+            val vm = CallViewModel(calls, auth, conversations, manager, signaling, sound, prefs)
             store.put("call", vm)
             vm.prepareIncomingCall("chat", "call", false)
             runCurrent()

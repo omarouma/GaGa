@@ -18,6 +18,7 @@ import app.gagachat.feature.calls.call.CallConnection
 import app.gagachat.feature.calls.call.CallDiagnostics
 import app.gagachat.feature.calls.call.CallEndedInfo
 import app.gagachat.feature.calls.call.CallPeer
+import app.gagachat.feature.calls.call.CallPreferences
 import app.gagachat.feature.calls.call.CallSoundPlayer
 import app.gagachat.feature.calls.call.LiveKitCallManager
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -98,6 +99,14 @@ data class CallUiState(
     /** Remote participants currently in the room. */
     val peers: List<CallPeer> = emptyList(),
     val connectionQuality: ConnectionQuality = ConnectionQuality.UNKNOWN,
+    /**
+     * True while connectivity was lost mid-call and the room has not recovered.
+     * Distinct from [connection]: the call is not over, the radio is just
+     * catching up, so the surface says "Reconnecting…" instead of "Call ended".
+     */
+    val networkRecovering: Boolean = false,
+    /** Low-level transport state, used to surface a "Reconnecting…" banner. */
+    val connection: CallConnection = CallConnection.IDLE,
     /** Audio outputs the call can be routed through right now (live). */
     val audioDevices: List<AudioDeviceInfo> = emptyList(),
     /** The audio output call audio is currently playing through. */
@@ -120,12 +129,36 @@ data class CallUiState(
     val isRoomLocked: Boolean = false,
     /** Latest moderation message from the host, if any. */
     val moderationNotice: String? = null,
+    /** Settings → Calls → Network quality warnings. Hides the quality pill. */
+    val showQualityWarnings: Boolean = true,
+    /** Settings → Calls → Mirror self-view. Initial state of the local preview. */
+    val mirrorSelfView: Boolean = true,
+    /** Settings → Calls → Low-data mode (360p camera, audio-first). */
+    val lowDataMode: Boolean = false,
+    /** Settings → Calls → Call waiting. When off, a second call is rejected busy. */
+    val callWaitingEnabled: Boolean = true,
+    /** Settings → Calls → Default speaker ("Automatic" follows the call type). */
+    val defaultSpeaker: String = CallPreferences.AUTOMATIC,
+    /** Identity of the participant promoted to the full-width pinned tile. */
+    val pinnedPeerId: String? = null,
 ) {
     /** The remote participant the call surface should render, if any. */
     val primaryPeer: CallPeer? get() = peers.firstOrNull()
 
     /** True when any participant (local or remote) is sharing a screen. */
     val anyScreenShare: Boolean get() = isScreenSharing || screenSharingPeer != null
+
+    /**
+     * True while the SDK is trying to recover a dropped media connection. The
+     * call is still alive, so the UI must say "reconnecting" instead of ending.
+     */
+    val isReconnecting: Boolean get() = connection == CallConnection.RECONNECTING
+
+    /** True when the call is answered and media is flowing normally. */
+    val isLive: Boolean get() = phase == CallPhase.CONNECTED && !isReconnecting
+
+    /** The pinned participant, if they are still in the call. */
+    val pinnedPeer: CallPeer? get() = pinnedPeerId?.let { id -> peers.firstOrNull { it.identity == id } }
 }
 
 @HiltViewModel
@@ -136,6 +169,7 @@ class CallViewModel @Inject constructor(
     private val liveKitCallManager: LiveKitCallManager,
     private val callSignalingCoordinator: CallSignalingCoordinator,
     private val callSoundPlayer: CallSoundPlayer,
+    private val callPreferences: CallPreferences,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(CallUiState())
@@ -166,6 +200,7 @@ class CallViewModel @Inject constructor(
         refreshHistory()
         observeCallManager()
         observeSignaling()
+        observeCallPreferences()
     }
 
     // ---- Observation -------------------------------------------------------
@@ -185,7 +220,12 @@ class CallViewModel @Inject constructor(
         }
         viewModelScope.launch {
             liveKitCallManager.connection.collect { connection ->
-                _state.update { it.copy(callingReady = connection == CallConnection.CONNECTED) }
+                _state.update {
+                    it.copy(
+                        callingReady = connection == CallConnection.CONNECTED,
+                        connection = connection,
+                    )
+                }
             }
         }
         viewModelScope.launch {
@@ -299,6 +339,49 @@ class CallViewModel @Inject constructor(
      * other side has to end the call locally too, otherwise the room would stay
      * open until the SDK's own timeout.
      */
+    /**
+     * Mirrors the Settings → Calls preferences into both the UI state and the
+     * call manager. These are the controls users actually expect to change
+     * behaviour (default speaker, low-data mode, quality warnings, mirroring,
+     * call waiting), so each one is applied to a real code path rather than
+     * just being stored.
+     */
+    private fun observeCallPreferences() {
+        viewModelScope.launch {
+            callPreferences.defaultSpeaker.collect { value ->
+                _state.update { it.copy(defaultSpeaker = value) }
+                liveKitCallManager.defaultSpeakerOn = when (value) {
+                    CallPreferences.SPEAKER -> true
+                    CallPreferences.EARPIECE -> false
+                    // "Automatic" and "Bluetooth" both let the call type and
+                    // audioswitch's headset detection decide.
+                    else -> null
+                }
+            }
+        }
+        viewModelScope.launch {
+            callPreferences.qualityWarningsEnabled.collect { enabled ->
+                _state.update { it.copy(showQualityWarnings = enabled) }
+            }
+        }
+        viewModelScope.launch {
+            callPreferences.mirrorSelfView.collect { enabled ->
+                _state.update { it.copy(mirrorSelfView = enabled) }
+            }
+        }
+        viewModelScope.launch {
+            callPreferences.lowDataMode.collect { enabled ->
+                _state.update { it.copy(lowDataMode = enabled) }
+                liveKitCallManager.lowDataMode = enabled
+            }
+        }
+        viewModelScope.launch {
+            callPreferences.callWaitingEnabled.collect { enabled ->
+                _state.update { it.copy(callWaitingEnabled = enabled) }
+            }
+        }
+    }
+
     private fun observeSignaling() {
         viewModelScope.launch {
             callSignalingCoordinator.signals.collect { signal -> onSignal(signal) }
@@ -662,6 +745,47 @@ class CallViewModel @Inject constructor(
     }
 
     /**
+     * Upgrades an audio call to video without dropping the call. The camera track
+     * is published into the existing room, and the surface switches from the
+     * portrait to the video layout. Safe to call twice.
+     */
+    fun switchToVideo() {
+        if (_state.value.isVideoCall && _state.value.isVideoEnabled) return
+        _state.update { it.copy(isVideoCall = true) }
+        viewModelScope.launch {
+            mediaControlMutex.withLock {
+                val changed = liveKitCallManager.setCameraEnabled(true)
+                _state.update {
+                    it.copy(
+                        isVideoEnabled = liveKitCallManager.isCameraEnabled.value,
+                        isVideoCall = true,
+                        mediaNotice = if (changed) null else "Could not start the camera. Check camera permission and try again.",
+                    )
+                }
+            }
+        }
+    }
+
+    /**
+     * Downgrades a video call to audio: the camera track is unpublished but the
+     * call, the room and the audio continue untouched.
+     */
+    fun switchToAudio() {
+        viewModelScope.launch {
+            mediaControlMutex.withLock {
+                val changed = liveKitCallManager.setCameraEnabled(false)
+                _state.update {
+                    it.copy(
+                        isVideoCall = false,
+                        isVideoEnabled = liveKitCallManager.isCameraEnabled.value,
+                        mediaNotice = if (changed) null else "Could not stop the camera.",
+                    )
+                }
+            }
+        }
+    }
+
+    /**
      * Starts or stops sharing this device's screen. [params] carries the
      * `MediaProjection` consent result and the foreground notification; it is
      * required when starting and ignored when stopping.
@@ -719,6 +843,17 @@ class CallViewModel @Inject constructor(
 
     /** Sends a transient emoji reaction to everyone in the call. */
     fun sendReaction(emoji: String) = liveKitCallManager.sendReaction(emoji)
+
+    /**
+     * Pins a participant to the large tile, or unpins them if they are already
+     * pinned. Purely local: pinning changes what *this* device looks at, so it
+     * is never broadcast to the room.
+     */
+    fun togglePin(identity: String) {
+        _state.update { current ->
+            current.copy(pinnedPeerId = if (current.pinnedPeerId == identity) null else identity)
+        }
+    }
 
     /** Host action: ask everyone to mute. */
     fun requestMuteAll() = liveKitCallManager.requestMuteAll()

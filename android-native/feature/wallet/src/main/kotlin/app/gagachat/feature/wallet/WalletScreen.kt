@@ -31,9 +31,11 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.gagachat.core.model.CoinActivity
 import app.gagachat.core.model.CoinActivityType
+import app.gagachat.core.model.ProfileLink
 import app.gagachat.core.model.Wallet
 import app.gagachat.core.ui.component.GagaQrCode
 import app.gagachat.core.ui.component.GagaScaffold
+import app.gagachat.core.ui.share.GagaShare
 import app.gagachat.core.ui.state.GagaStateHost
 import app.gagachat.core.ui.state.ScreenState
 import app.gagachat.core.ui.theme.GagaDimens
@@ -60,6 +62,7 @@ fun WalletScreen(
     onSendCoins: () -> Unit,
     onBack: () -> Unit,
     onExternalWallets: () -> Unit = {},
+    onActivity: () -> Unit = {},
     viewModel: WalletViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -71,6 +74,7 @@ fun WalletScreen(
     var filter by remember { mutableStateOf("All") }
     var query by rememberSaveable { mutableStateOf("") }
     var balanceHidden by rememberSaveable { mutableStateOf(false) }
+    var currency by rememberSaveable { mutableStateOf(WalletCurrency.COINS) }
     var showReceive by remember { mutableStateOf(false) }
     var assetSheet by remember { mutableStateOf<AssetInfo?>(null) }
     var receipt by remember { mutableStateOf<CoinActivity?>(null) }
@@ -144,6 +148,8 @@ fun WalletScreen(
                             wallet,
                             hidden = balanceHidden,
                             onToggleVisibility = { balanceHidden = !balanceHidden },
+                            currency = currency,
+                            onSelectCurrency = { currency = it },
                         )
                     }
 
@@ -242,7 +248,12 @@ fun WalletScreen(
 
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(GagaDimens.space8)) {
-                            SectionTitle("Coin activity", "Newest first, from your coin ledger")
+                            SectionTitle(
+                                "Coin activity",
+                                "Newest first, from your coin ledger",
+                                actionLabel = "See all",
+                                onAction = onActivity,
+                            )
                             OutlinedTextField(
                                 value = query,
                                 onValueChange = { query = it },
@@ -347,14 +358,13 @@ fun WalletScreen(
                     onDismiss = { showReceive = false },
                     onCopy = { clipboard.setText(AnnotatedString(wallet.userId)) },
                     onShare = {
-                        val share = Intent(Intent.ACTION_SEND).apply {
-                            type = "text/plain"
-                            putExtra(
-                                Intent.EXTRA_TEXT,
-                                "Send GaGa Coins to my account ID: ${wallet.userId}",
-                            )
-                        }
-                        context.startActivity(Intent.createChooser(share, "Share account ID"))
+                        GagaShare.shareText(
+                            context = context,
+                            subject = "My GaGa account ID",
+                            text = "Send GaGa Coins to my account ID: ${wallet.userId}\n\n" +
+                                "Open GaGa: ${GagaShare.WEB_BASE}",
+                            chooserTitle = "Share account ID",
+                        )
                     },
                 )
             }
@@ -389,15 +399,29 @@ private fun usdAmount(value: String?): String =
     value?.toBigDecimalOrNull()?.let { "$" + it.toPlainString() } ?: "Unavailable"
 
 @Composable
-private fun SectionTitle(title: String, subtitle: String? = null) {
-    Column {
-        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        if (subtitle != null) {
-            Text(
-                subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+private fun SectionTitle(
+    title: String,
+    subtitle: String? = null,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
+) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            if (subtitle != null) {
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        if (actionLabel != null && onAction != null) {
+            TextButton(onClick = onAction) { Text(actionLabel) }
         }
     }
 }
@@ -624,7 +648,7 @@ private fun AssetDetailSheet(info: AssetInfo, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun ReceiptDialog(entry: CoinActivity, onDismiss: () -> Unit, onCopy: () -> Unit) {
+internal fun ReceiptDialog(entry: CoinActivity, onDismiss: () -> Unit, onCopy: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(activityTitle(entry)) },
@@ -647,7 +671,7 @@ private fun ReceiptDialog(entry: CoinActivity, onDismiss: () -> Unit, onCopy: ()
     )
 }
 
-private fun dayLabel(ms: Long): String {
+internal fun dayLabel(ms: Long): String {
     if (ms <= 0) return "Date unavailable"
     val cal = Calendar.getInstance().apply { timeInMillis = ms }
     val today = Calendar.getInstance()
@@ -661,11 +685,16 @@ private fun dayLabel(ms: Long): String {
     }
 }
 
+/** Which balance the hero card is showing. Both values are server-authoritative. */
+internal enum class WalletCurrency { COINS, USD }
+
 @Composable
 internal fun BalanceCard(
     wallet: Wallet,
     hidden: Boolean = false,
     onToggleVisibility: (() -> Unit)? = null,
+    currency: WalletCurrency = WalletCurrency.COINS,
+    onSelectCurrency: ((WalletCurrency) -> Unit)? = null,
 ) {
     Column(
         Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
@@ -678,7 +707,30 @@ internal fun BalanceCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("GaGa Coins", color = Color.White.copy(alpha = .85f), style = MaterialTheme.typography.labelLarge)
+            if (onSelectCurrency != null) {
+                Row(
+                    Modifier.clip(RoundedCornerShape(50))
+                        .background(Color.White.copy(alpha = .15f))
+                        .padding(4.dp),
+                ) {
+                    listOf(WalletCurrency.COINS to "GaGa Coins", WalletCurrency.USD to "USD").forEach { (option, label) ->
+                        val selected = option == currency
+                        Text(
+                            label,
+                            color = if (selected) GagaGreenDeep else Color.White,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(if (selected) Color.White else Color.Transparent)
+                                .clickable { onSelectCurrency(option) }
+                                .padding(horizontal = 14.dp, vertical = 6.dp),
+                        )
+                    }
+                }
+            } else {
+                Text("GaGa Coins", color = Color.White.copy(alpha = .85f), style = MaterialTheme.typography.labelLarge)
+            }
             if (onToggleVisibility != null) {
                 IconButton(onClick = onToggleVisibility, modifier = Modifier.size(32.dp)) {
                     Icon(
@@ -692,12 +744,20 @@ internal fun BalanceCard(
             }
         }
         Text(
-            if (hidden) "•••• ••••" else wallet.formatted,
+            when {
+                hidden -> "•••• ••••"
+                currency == WalletCurrency.USD -> usdAmount(wallet.usdBalance)
+                else -> wallet.formatted
+            },
             color = Color.White,
             style = MaterialTheme.typography.displaySmall,
             fontWeight = FontWeight.Bold,
         )
-        Text("In-app balance", color = Color.White.copy(alpha = .85f), style = MaterialTheme.typography.bodySmall)
+        Text(
+            if (currency == WalletCurrency.USD) "USD record on your account" else "In-app balance",
+            color = Color.White.copy(alpha = .85f),
+            style = MaterialTheme.typography.bodySmall,
+        )
         HorizontalDivider(color = Color.White.copy(alpha = .2f), modifier = Modifier.padding(vertical = 4.dp))
         Text("${wallet.walletCode} · Coin wallet", color = Color.White, style = MaterialTheme.typography.labelMedium)
     }

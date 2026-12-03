@@ -92,7 +92,7 @@ fun ExternalWalletScreen(onBack:()->Unit, viewModel:ExternalWalletViewModel=hilt
   AlertDialog(onDismissRequest={selected=null},title={Text(WalletNetworks.labels[row.network].orEmpty())},text={
    Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)) {
     Text("Watch-only address · Ownership unverified")
-    GagaQrCode(content=row.address,size=200.dp)
+    GagaQrCode(content=row.address,size=200.dp,contentDescription="${WalletNetworks.labels[row.network].orEmpty()} receiving address QR code")
     Text(row.address,style=MaterialTheme.typography.bodySmall)
     Text("Verify this address in your own wallet before sharing it for payment. Only use ${WalletNetworks.labels[row.network]} assets. This is not a GaGa custodial deposit address.",style=MaterialTheme.typography.bodySmall)
    }

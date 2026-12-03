@@ -29,7 +29,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Accessibility
 import androidx.compose.material.icons.outlined.BatteryAlert
@@ -88,6 +90,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.gagachat.core.common.system.BatteryOptimization
+import app.gagachat.core.common.system.NotificationPermission
 import app.gagachat.core.data.preferences.AppLanguage
 import app.gagachat.core.ui.i18n.LocalGagaStrings
 import app.gagachat.core.data.preferences.ChatBackground
@@ -114,6 +117,20 @@ fun NotificationsSettingsScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val contextForNotifications = LocalContext.current
+    // Live view of whether the OS will actually deliver notifications. On
+    // Android 13+ this stays false until POST_NOTIFICATIONS is granted, and on
+    // every version it is false when the user has muted GaGa in Settings.
+    var notificationsAllowed by remember {
+        mutableStateOf(NotificationPermission.areNotificationsEnabled(contextForNotifications))
+    }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) {
+        notificationsAllowed = NotificationPermission.areNotificationsEnabled(contextForNotifications)
+    }
+    // After the first in-session request the platform either shows the dialog or
+    // silently refuses (permanent denial), so later taps must go to Settings.
+    var askedNotificationPermission by remember { mutableStateOf(false) }
     val openNotificationChannel: (String) -> Unit = { channelId ->
         val action = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
             Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS
@@ -138,10 +155,14 @@ fun NotificationsSettingsScreen(
     val callPermissionsOwner = LocalLifecycleOwner.current
     DisposableEffect(callPermissionsOwner) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME && Build.VERSION.SDK_INT >= 34) {
-                fullScreenCallAllowed =
-                    contextForNotifications.getSystemService(android.app.NotificationManager::class.java)
-                        ?.canUseFullScreenIntent() == true
+            if (event == Lifecycle.Event.ON_RESUME) {
+                notificationsAllowed =
+                    NotificationPermission.areNotificationsEnabled(contextForNotifications)
+                if (Build.VERSION.SDK_INT >= 34) {
+                    fullScreenCallAllowed =
+                        contextForNotifications.getSystemService(android.app.NotificationManager::class.java)
+                            ?.canUseFullScreenIntent() == true
+                }
             }
         }
         callPermissionsOwner.lifecycle.addObserver(observer)
@@ -196,6 +217,18 @@ fun NotificationsSettingsScreen(
     if (selectingPreview) AlertDialog(onDismissRequest = { selectingPreview = false }, title = { Text("Notification previews") }, text = { Column { app.gagachat.core.data.preferences.NotificationPreview.entries.forEach { value -> TextButton(onClick = { viewModel.setPreview(value); selectingPreview = false }) { Text(value.label) } } } }, confirmButton = {})
     GagaScaffold(title = "Notifications", onBack = onBack) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())) {
+            if (!notificationsAllowed) {
+                NotificationPermissionBanner(
+                    onEnable = {
+                        if (NotificationPermission.isRequired() && !askedNotificationPermission) {
+                            askedNotificationPermission = true
+                            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                            NotificationPermission.openSettings(contextForNotifications)
+                        }
+                    },
+                )
+            }
             GagaSettingsRow(title = "Android notification settings", subtitle = "Manage permission, sound and vibration per channel", onClick = { runCatching { contextForNotifications.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, contextForNotifications.packageName)) } })
             GagaSettingsRow(title = "Notification previews", subtitle = state.preview.label + " • this device", onClick = { selectingPreview = true })
             GagaDivider()
@@ -1019,6 +1052,49 @@ private fun PermissionStatusRow(
             }
         },
     )
+}
+
+/**
+ * Prominent, theme-aware warning shown at the top of Notifications settings when
+ * the OS will not deliver GaGa notifications. Uses `errorContainer` so it reads
+ * as actionable without relying on colour alone (it also carries an icon and
+ * explicit copy).
+ */
+@Composable
+private fun NotificationPermissionBanner(onEnable: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = GagaDimens.space16, vertical = GagaDimens.space8)
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.errorContainer)
+            .padding(GagaDimens.space12),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = Icons.Outlined.NotificationsActive,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onErrorContainer,
+            modifier = Modifier.size(24.dp),
+        )
+        Spacer(Modifier.width(GagaDimens.space12))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = "Notifications are turned off",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+            )
+            Text(
+                text = "You will not get messages or incoming calls until you allow notifications.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+            )
+        }
+        Spacer(Modifier.width(GagaDimens.space8))
+        TextButton(onClick = onEnable) {
+            Text("Enable", color = MaterialTheme.colorScheme.onErrorContainer)
+        }
+    }
 }
 
 private fun notificationPermissions(): List<String> =

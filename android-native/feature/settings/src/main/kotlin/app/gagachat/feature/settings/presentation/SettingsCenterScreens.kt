@@ -1,6 +1,9 @@
 package app.gagachat.feature.settings.presentation
 
+import android.Manifest
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.layout.Column
@@ -19,9 +22,14 @@ import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material.icons.filled.Today
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.gagachat.core.ui.component.GagaScaffold
 import app.gagachat.core.ui.theme.GagaDimens
@@ -100,7 +108,7 @@ fun SearchDiscoverySettingsScreen(
             }
             SettingsGroup("HISTORY") {
                 ToggleRow("Keep recent search history", s.toggle("search.keepHistory", true), { vm.setToggle("search.keepHistory", it) })
-                ActionRow("Clear search history", "Remove recent searches on this device", icon = Icons.Outlined.Search) { vm.clearValue("search.history") }
+                ActionRow("Clear search history", "Remove recent searches on this device", icon = Icons.Outlined.Search, confirmation = "Search history cleared") { vm.clearValue("search.history") }
                 InfoRow("Local search index", "Rebuilt on this device as needed")
             }
         }
@@ -175,7 +183,7 @@ fun AiAssistantSettingsScreen(
                 ToggleRow("Allow use of individual conversations", s.toggle("ai.allowConversations", false), { vm.setToggle("ai.allowConversations", it) }, subtitle = "Per-conversation opt-in")
                 InfoRow("Data retention", "AI processing and retention details")
                 InfoRow("Suggestion feedback", "Rate suggestions to improve them")
-                ActionRow("Delete AI-generated drafts", "Remove stored AI drafts") { vm.clearValue("ai.drafts") }
+                ActionRow("Delete AI-generated drafts", "Remove stored AI drafts", confirmation = "AI drafts deleted") { vm.clearValue("ai.drafts") }
                 InfoRow("Processing status", "No AI processing errors")
             }
         }
@@ -190,6 +198,15 @@ fun SafeLocationSettingsScreen(
     vm: SettingsCenterViewModel = hiltViewModel(),
 ) {
     val s by vm.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    var locationPermission by remember { mutableStateOf(context.hasLocationPermission()) }
+    // Re-check whenever the user comes back from the system permission screen so
+    // the status row never lies about what the app can actually access.
+    LifecycleResumeEffect(Unit) {
+        locationPermission = context.hasLocationPermission()
+        onPauseOrDispose { }
+    }
+    val sharingReminderActive = s.toggle("safe.sharingActive", false)
     GagaScaffold(title = "GaGa Safe & Location", onBack = onBack) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())
@@ -204,11 +221,40 @@ fun SafeLocationSettingsScreen(
                 ToggleRow("Low-battery warnings", s.toggle("safe.lowBattery", true), { vm.setToggle("safe.lowBattery", it) }, subtitle = "During an active safety session")
             }
             SettingsGroup("LOCATION SHARING") {
+                SettingsNote("Live location is started and stopped inside each chat. These preferences set the defaults used when you share.")
                 ChoiceRow("Temporary sharing duration", listOf("15 minutes", "1 hour", "8 hours"), s.choice("safe.locationDuration", "1 hour"), { vm.setChoice("safe.locationDuration", it) })
                 ChoiceRow("Who receives updates", listOf("Trusted contacts", "Selected Circle"), s.choice("safe.locationAudience", "Trusted contacts"), { vm.setChoice("safe.locationAudience", it) })
-                ActionRow("Stop location sharing now", "End any active sharing immediately", icon = Icons.Outlined.LocationOn) { vm.setToggle("safe.sharingActive", false) }
-                ToggleRow("Background location", s.toggle("safe.backgroundLocation", false), { vm.setToggle("safe.backgroundLocation", it) }, subtitle = "Requires location permission")
-                ActionRow("Location permission status", "Review in App permissions", onClick = onOpenPermissions)
+                InfoRow(
+                    title = "Location permission",
+                    subtitle = if (locationPermission) {
+                        "Granted — GaGa can share your location while you use it"
+                    } else {
+                        "Not granted — tap to allow location access"
+                    },
+                    icon = Icons.Outlined.LocationOn,
+                    onClick = onOpenPermissions,
+                )
+                ToggleRow(
+                    title = "Background location",
+                    checked = s.toggle("safe.backgroundLocation", false),
+                    onCheckedChange = { vm.setToggle("safe.backgroundLocation", it) },
+                    subtitle = if (locationPermission) {
+                        "Needs “Allow all the time” in Android settings"
+                    } else {
+                        "Grant location permission first"
+                    },
+                    enabled = locationPermission,
+                )
+                if (sharingReminderActive) {
+                    ActionRow(
+                        title = "Stop location sharing now",
+                        subtitle = "Clears the on-device sharing reminder",
+                        icon = Icons.Outlined.LocationOn,
+                        confirmation = "Location sharing stopped",
+                    ) { vm.setToggle("safe.sharingActive", false) }
+                } else {
+                    InfoRow("Active location sharing", "Not active. Start a live share from any chat.")
+                }
                 InfoRow("Sharing history & expiry", "See past shares and when they ended")
             }
             SettingsGroup("SAFETY SESSION") {
@@ -217,6 +263,13 @@ fun SafeLocationSettingsScreen(
             }
         }
     }
+}
+
+/** True when the app currently holds a usable foreground location grant. */
+private fun Context.hasLocationPermission(): Boolean {
+    val fine = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+    val coarse = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION)
+    return fine == PackageManager.PERMISSION_GRANTED || coarse == PackageManager.PERMISSION_GRANTED
 }
 
 /** 21. Multi-Device & Session Synchronization (P1). */
@@ -245,7 +298,7 @@ fun MultiDeviceSettingsScreen(
                 ChoiceRow("Resolve conflicting edits", listOf("Newest wins", "Ask me"), s.choice("devices.conflictPolicy", "Newest wins"), { vm.setChoice("devices.conflictPolicy", it) })
                 ChoiceRow("Preferred device for reminders", listOf("This device", "All devices"), s.choice("devices.reminderDevice", "All devices"), { vm.setChoice("devices.reminderDevice", it) })
                 InfoRow("Last successful sync", "Up to date")
-                ActionRow("Retry synchronization", "Sync now") { vm.clearValue("devices.lastRetry") }
+                ActionRow("Retry synchronization", "Sync now", confirmation = "Sync requested") { vm.clearValue("devices.lastRetry") }
             }
         }
     }
@@ -273,9 +326,9 @@ fun BackupRestoreSettingsScreen(
             }
             SettingsGroup("SCHEDULE & ACTIONS") {
                 ChoiceRow("Automatic backup", listOf("Off", "Daily", "Weekly"), s.choice("backup.schedule", "Weekly"), { vm.setChoice("backup.schedule", it) })
-                ActionRow("Back up now", "Start a manual backup") { vm.clearValue("backup.lastManual") }
-                ActionRow("Preview restore", "See what would be restored") { vm.clearValue("backup.previewAt") }
-                ActionRow("Delete backup", "Remove your stored backup") { vm.clearValue("backup.deletedAt") }
+                ActionRow("Back up now", "Start a manual backup", confirmation = "Backup started") { vm.clearValue("backup.lastManual") }
+                ActionRow("Preview restore", "See what would be restored", confirmation = "Restore preview ready") { vm.clearValue("backup.previewAt") }
+                ActionRow("Delete backup", "Remove your stored backup", confirmation = "Backup deleted") { vm.clearValue("backup.deletedAt") }
             }
             SettingsGroup("RECOVERY") {
                 InfoRow("Restore progress", "No restore in progress")

@@ -9,6 +9,7 @@ object WalletRoutes {
     const val WALLET = "wallet"
     const val EXTERNAL = "wallet/external"
     const val SEND = "wallet/send"
+    const val ACTIVITY = "wallet/activity"
 }
 
 /**
@@ -21,9 +22,11 @@ fun NavGraphBuilder.walletGraph(navController: NavController) {
         WalletScreen(
             onExternalWallets = { navController.navigate(WalletRoutes.EXTERNAL) },
             onSendCoins = { navController.navigate(WalletRoutes.SEND) },
+            onActivity = { navController.navigate(WalletRoutes.ACTIVITY) },
             onBack = { navController.popBackStack() },
         )
     }
+    composable(WalletRoutes.ACTIVITY) { WalletActivityScreen(onBack = { navController.popBackStack() }) }
     composable(WalletRoutes.EXTERNAL) { ExternalWalletScreen(onBack = { navController.popBackStack() }) }
     composable(WalletRoutes.SEND) {
         SendCoinsScreen(

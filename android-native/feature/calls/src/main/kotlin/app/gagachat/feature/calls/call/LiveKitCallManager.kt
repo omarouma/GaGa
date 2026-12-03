@@ -5,6 +5,8 @@ import android.content.Intent
 import androidx.core.content.ContextCompat
 import android.os.SystemClock
 import app.gagachat.core.common.BuildConfig
+import app.gagachat.core.common.diagnostics.BackgroundFailureMonitor
+import app.gagachat.core.common.network.NetworkMonitor
 import app.gagachat.core.common.util.AppLogger
 import app.gagachat.core.network.rest.SupabaseRestApi
 import com.twilio.audioswitch.AudioDevice
@@ -151,6 +153,7 @@ class LiveKitCallManager @Inject constructor(
     @ApplicationContext private val context: Context,
     private val logger: AppLogger,
     private val restApi: SupabaseRestApi,
+    private val networkMonitor: NetworkMonitor,
 ) {
 
     private val connectMutex = Mutex()
@@ -187,6 +190,19 @@ class LiveKitCallManager @Inject constructor(
     /** Monotonic count of successful LiveKit reconnects for this call. */
     private var reconnectCount = 0
 
+    /** Watches connectivity for the lifetime of the call. */
+    private var networkJob: Job? = null
+
+    private val _networkRecovering = MutableStateFlow(false)
+
+    /**
+     * `true` while the device has lost connectivity mid-call and the room has not
+     * caught up yet. The call surface shows "Reconnecting…" from this rather than
+     * from [CallConnection] alone, because a network drop is recoverable and the
+     * user should not be told the call has ended.
+     */
+    val networkRecovering: StateFlow<Boolean> = _networkRecovering.asStateFlow()
+
     @Volatile
     private var sdkInitialized = false
 
@@ -207,6 +223,21 @@ class LiveKitCallManager @Inject constructor(
 
     private val _isSpeakerOn = MutableStateFlow(false)
     val isSpeakerOn: StateFlow<Boolean> = _isSpeakerOn.asStateFlow()
+
+    /**
+     * Where a newly connected call should start playing, from the user's
+     * "Default speaker" preference. `null` means "decide from the call type"
+     * (loudspeaker for video, earpiece for audio), which is the phone-dialler
+     * behaviour. Set by [CallViewModel] before [connect].
+     */
+    var defaultSpeakerOn: Boolean? = null
+
+    /**
+     * When true the camera is published at a low resolution instead of 720p so
+     * the call survives a weak mobile connection (Settings → Calls → Low-data
+     * mode). Read once per [connect] because it changes the room options.
+     */
+    var lowDataMode: Boolean = false
 
     /** True while this device is publishing a screen-share track. */
     private val _isScreenSharing = MutableStateFlow(false)
@@ -310,6 +341,7 @@ class LiveKitCallManager @Inject constructor(
     internal fun buildRoomOptions(
         isVideo: Boolean,
         e2eeOptions: io.livekit.android.e2ee.E2EEOptions? = null,
+        lowData: Boolean = false,
     ): RoomOptions = RoomOptions(
         adaptiveStream = true,
         dynacast = true,
@@ -330,14 +362,18 @@ class LiveKitCallManager @Inject constructor(
         videoTrackCaptureDefaults = if (isVideo) {
             LocalVideoTrackOptions(
                 position = CameraPosition.FRONT,
-                captureParams = VideoPreset169.H720.capture,
+                // Low-data mode trades resolution for stability: 360p needs
+                // roughly a quarter of the bitrate of 720p, which is the
+                // difference between a frozen picture and a usable one on a
+                // congested mobile link.
+                captureParams = if (lowData) VideoPreset169.H360.capture else VideoPreset169.H720.capture,
             )
         } else {
             null
         },
         videoTrackPublishDefaults = if (isVideo) {
             VideoTrackPublishDefaults(
-                videoEncoding = VideoPreset169.H720.encoding,
+                videoEncoding = if (lowData) VideoPreset169.H360.encoding else VideoPreset169.H720.encoding,
                 simulcast = true,
             )
         } else {
@@ -428,7 +464,7 @@ class LiveKitCallManager @Inject constructor(
         // unencrypted room rather than dropping the call.
         val e2eeOptions = CallE2ee.optionsFor(callId)
         val newRoom = try {
-            LiveKit.create(context, buildRoomOptions(isVideo, e2eeOptions), LiveKitOverrides())
+            LiveKit.create(context, buildRoomOptions(isVideo, e2eeOptions, lowDataMode), LiveKitOverrides())
         } catch (t: Throwable) {
             logger.e(TAG, "LiveKit.create failed", t)
             lastError = "Calling is unavailable on this device."
@@ -439,11 +475,19 @@ class LiveKitCallManager @Inject constructor(
         room = newRoom
         observeRoom(newRoom)
         registerAudioDeviceListener(newRoom)
+        startNetworkWatch()
         reconnectCount = 0
         publishDiagnostics(newRoom, isVideo)
 
         try {
-            ContextCompat.startForegroundService(context, Intent(context, ActiveCallService::class.java).putExtra(ActiveCallService.EXTRA_VIDEO, isVideo))
+            ContextCompat.startForegroundService(
+                context,
+                Intent(context, ActiveCallService::class.java)
+                    .putExtra(ActiveCallService.EXTRA_VIDEO, isVideo)
+                    // Shown as the ongoing-notification title, so the user can see
+                    // who they are on a call with from the shade.
+                    .putExtra(ActiveCallService.EXTRA_NAME, userName),
+            )
             withTimeout(20_000L) { newRoom.connect(token.url, token.token) }
         } catch (timeout: TimeoutCancellationException) {
             lastError = "The call server did not respond. Please try again."
@@ -518,8 +562,9 @@ class LiveKitCallManager @Inject constructor(
         }
 
         // Route audio to the loudspeaker for video calls, earpiece for audio
-        // calls — matching the behaviour users expect from a phone dialler.
-        setSpeakerOn(isVideo)
+        // calls — matching the behaviour users expect from a phone dialler —
+        // unless Settings → Calls → Default speaker overrides it.
+        setSpeakerOn(defaultSpeakerOn ?: isVideo)
         return true
     }
 
@@ -1179,8 +1224,56 @@ class LiveKitCallManager @Inject constructor(
      * Releases the room and its resources. Idempotent: safe to call from the
      * disconnect path, the event stream and the logout path in any order.
      */
+    /**
+     * Tracks connectivity for the duration of the call.
+     *
+     * LiveKit already reconnects on its own (`DefaultReconnectPolicy`), so this
+     * does not drive the reconnect — it makes the recovery *observable*. Two
+     * things depend on that:
+     *
+     *  * the UI, which shows "Reconnecting…" instead of a dead call while the
+     *    radio comes back, and
+     *  * the diagnostics trail, so a later "the call dropped" report can be
+     *    answered with "connectivity was lost at 12:04:11 and restored at
+     *    12:04:19" rather than guesswork.
+     *
+     * A transition to offline during a live call is not treated as a failure:
+     * brief drops are normal on mobile and the SDK rides them out.
+     */
+    private fun startNetworkWatch() {
+        stopNetworkWatch()
+        networkJob = scope.launch {
+            var wasOnline = networkMonitor.isCurrentlyOnline()
+            networkMonitor.isOnline.collect { online ->
+                if (online == wasOnline) return@collect
+                wasOnline = online
+                val live = _connection.value == CallConnection.CONNECTED ||
+                    _connection.value == CallConnection.RECONNECTING
+                if (!live) return@collect
+                if (online) {
+                    _networkRecovering.value = false
+                    BackgroundFailureMonitor.recordNetworkRecovery(
+                        "call reconnected after network loss (reconnects=$reconnectCount)",
+                    )
+                } else {
+                    _networkRecovering.value = true
+                    BackgroundFailureMonitor.recordNetworkLoss(
+                        "network lost mid-call (state=${_connection.value})",
+                    )
+                }
+            }
+        }
+    }
+
+    private fun stopNetworkWatch() {
+        networkJob?.cancel()
+        networkJob = null
+        _networkRecovering.value = false
+    }
+
     private fun teardownRoom() {
         context.stopService(Intent(context, ActiveCallService::class.java))
+        stopNetworkWatch()
         eventJob?.cancel()
         eventJob = null
         peerLeftJob?.cancel()

@@ -837,6 +837,10 @@ fun ChatRoute(
                     viewModel.saveLocationFavourite(label, detail, lat, lon)
                 },
                 onDeleteFavourite = viewModel::deleteLocationFavourite,
+                onStartLiveLocation = {
+                    viewModel.dismissLocationPreview()
+                    showLiveLocationPicker = true
+                },
                 onDismiss = viewModel::dismissLocationPreview,
             )
         }
