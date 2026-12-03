@@ -94,7 +94,7 @@ object QrPayload {
     )
     private val username = Regex("(?:^|\\s)@([A-Za-z0-9_.]{2,32})(?=$|[\\s,.;!?])")
 
-    fun encodeUser(userId: String): String = "https://gagachat.app/profile/$userId"
+    fun encodeUser(userId: String): String = app.gagachat.core.model.ProfileLink.forUser(userId)
 
     fun decodeUserId(raw: String): String? {
         val cleaned = raw.trim().takeIf { it.isNotEmpty() && it.length <= 2048 } ?: return null

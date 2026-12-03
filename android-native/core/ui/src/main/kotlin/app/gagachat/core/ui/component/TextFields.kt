@@ -40,6 +40,7 @@ fun GagaTextField(
     imeAction: ImeAction = ImeAction.Next,
     enabled: Boolean = true,
     onDone: (() -> Unit)? = null,
+    trailingIcon: (@Composable () -> Unit)? = null,
 ) {
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -49,6 +50,7 @@ fun GagaTextField(
         modifier = modifier.fillMaxWidth(),
         label = { Text(label) },
         leadingIcon = leadingIcon?.let { { Icon(it, contentDescription = null) } },
+        trailingIcon = trailingIcon,
         isError = isError,
         supportingText = errorText?.let { { Text(it) } },
         singleLine = singleLine,

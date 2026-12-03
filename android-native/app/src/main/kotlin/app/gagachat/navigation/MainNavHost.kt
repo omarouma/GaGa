@@ -18,7 +18,9 @@ import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Call
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Row
@@ -260,6 +262,10 @@ fun MainNavHost(pendingDeepLink: String?) {
             activeCallScreen(
                 navController = navController,
                 onCallFinished = { /* pop handled inside */ },
+                // Opening the chat must not end the call: the call destination
+                // stays on the back stack and the foreground service keeps the
+                // media session alive while the user sends a message.
+                onOpenConversation = { id -> navController.navigate(ChatRoutes.chat(id)) },
             )
             // Incoming calls arrive as a deep link (full-screen call notification
             // or a live Realtime invite); this destination rings and only joins

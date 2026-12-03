@@ -208,6 +208,21 @@ class LiveKitCallManager @Inject constructor(
     private val _isSpeakerOn = MutableStateFlow(false)
     val isSpeakerOn: StateFlow<Boolean> = _isSpeakerOn.asStateFlow()
 
+    /**
+     * Where a newly connected call should start playing, from the user's
+     * "Default speaker" preference. `null` means "decide from the call type"
+     * (loudspeaker for video, earpiece for audio), which is the phone-dialler
+     * behaviour. Set by [CallViewModel] before [connect].
+     */
+    var defaultSpeakerOn: Boolean? = null
+
+    /**
+     * When true the camera is published at a low resolution instead of 720p so
+     * the call survives a weak mobile connection (Settings → Calls → Low-data
+     * mode). Read once per [connect] because it changes the room options.
+     */
+    var lowDataMode: Boolean = false
+
     /** True while this device is publishing a screen-share track. */
     private val _isScreenSharing = MutableStateFlow(false)
     val isScreenSharing: StateFlow<Boolean> = _isScreenSharing.asStateFlow()
@@ -310,6 +325,7 @@ class LiveKitCallManager @Inject constructor(
     internal fun buildRoomOptions(
         isVideo: Boolean,
         e2eeOptions: io.livekit.android.e2ee.E2EEOptions? = null,
+        lowData: Boolean = false,
     ): RoomOptions = RoomOptions(
         adaptiveStream = true,
         dynacast = true,
@@ -330,14 +346,18 @@ class LiveKitCallManager @Inject constructor(
         videoTrackCaptureDefaults = if (isVideo) {
             LocalVideoTrackOptions(
                 position = CameraPosition.FRONT,
-                captureParams = VideoPreset169.H720.capture,
+                // Low-data mode trades resolution for stability: 360p needs
+                // roughly a quarter of the bitrate of 720p, which is the
+                // difference between a frozen picture and a usable one on a
+                // congested mobile link.
+                captureParams = if (lowData) VideoPreset169.H360.capture else VideoPreset169.H720.capture,
             )
         } else {
             null
         },
         videoTrackPublishDefaults = if (isVideo) {
             VideoTrackPublishDefaults(
-                videoEncoding = VideoPreset169.H720.encoding,
+                videoEncoding = if (lowData) VideoPreset169.H360.encoding else VideoPreset169.H720.encoding,
                 simulcast = true,
             )
         } else {
@@ -428,7 +448,7 @@ class LiveKitCallManager @Inject constructor(
         // unencrypted room rather than dropping the call.
         val e2eeOptions = CallE2ee.optionsFor(callId)
         val newRoom = try {
-            LiveKit.create(context, buildRoomOptions(isVideo, e2eeOptions), LiveKitOverrides())
+            LiveKit.create(context, buildRoomOptions(isVideo, e2eeOptions, lowDataMode), LiveKitOverrides())
         } catch (t: Throwable) {
             logger.e(TAG, "LiveKit.create failed", t)
             lastError = "Calling is unavailable on this device."
@@ -443,7 +463,14 @@ class LiveKitCallManager @Inject constructor(
         publishDiagnostics(newRoom, isVideo)
 
         try {
-            ContextCompat.startForegroundService(context, Intent(context, ActiveCallService::class.java).putExtra(ActiveCallService.EXTRA_VIDEO, isVideo))
+            ContextCompat.startForegroundService(
+                context,
+                Intent(context, ActiveCallService::class.java)
+                    .putExtra(ActiveCallService.EXTRA_VIDEO, isVideo)
+                    // Shown as the ongoing-notification title, so the user can see
+                    // who they are on a call with from the shade.
+                    .putExtra(ActiveCallService.EXTRA_NAME, userName),
+            )
             withTimeout(20_000L) { newRoom.connect(token.url, token.token) }
         } catch (timeout: TimeoutCancellationException) {
             lastError = "The call server did not respond. Please try again."
@@ -518,8 +545,9 @@ class LiveKitCallManager @Inject constructor(
         }
 
         // Route audio to the loudspeaker for video calls, earpiece for audio
-        // calls — matching the behaviour users expect from a phone dialler.
-        setSpeakerOn(isVideo)
+        // calls — matching the behaviour users expect from a phone dialler —
+        // unless Settings → Calls → Default speaker overrides it.
+        setSpeakerOn(defaultSpeakerOn ?: isVideo)
         return true
     }
 
