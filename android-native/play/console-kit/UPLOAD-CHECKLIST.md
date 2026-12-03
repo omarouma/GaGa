@@ -35,12 +35,12 @@ Three distinct certificates are now in play. Keep them straight:
 |---|---|---|
 | **Upload key** (`release.jks`, alias `gaga-release`) | `89:19:44:84:…:5B:40` | the AAB you upload, and the APK on gagachat.app |
 | **Play App Signing key** (Google-held, `deployment_cert.der`) | `E1:7E:C9:98:…:CC:31` | the APKs Google actually delivers to users |
-| **App Distribution test cert** | `D8:C4:C3:EE:…:DD:B8` | builds uploaded to Firebase App Distribution |
+| ~~App Distribution test cert~~ | ~~`D8:C4:C3:EE:…:DD:B8`~~ | **retired** — AAB withdrawn from App Distribution |
 
-All three, plus the fingerprint from the Play Console Digital Asset Links
-snippet (`21:B8:D9:BF:…:92:55`) and the hybrid classical/PQC pair, are served in
-`hosting/public/.well-known/assetlinks.json` (18 fingerprints total, all
-documented in `android-native/ci/assetlinks-trust.json`).
+Two live identities remain, plus the fingerprint from the Play Console Digital
+Asset Links snippet (`21:B8:D9:BF:…:92:55`) and the hybrid classical/PQC pair.
+`hosting/public/.well-known/assetlinks.json` now serves 17 fingerprints, all
+documented in `android-native/ci/assetlinks-trust.json`.
 
 **One consequence to be aware of:** the website APK is signed with the upload
 key, Play builds are signed with the Play key, so a user cannot cross-grade
@@ -52,14 +52,14 @@ a signature change. This is normal for any app that distributes both ways.
 ## 2. Firebase SHA-1 registration — DONE, one follow-up
 
 The fingerprints have been added in the Firebase console. Google Sign-In needs
-**three** SHA-1s registered for package `gagachat.app`, because three different
-keys can sign an installed build:
+**two** SHA-1s registered for package `gagachat.app` now that App Distribution is
+retired:
 
 | SHA-1 | Signs | Needed for |
 |---|---|---|
 | `B5:FD:2C:33:75:22:77:63:56:DD:15:E3:E5:C1:95:A3:15:08:C0:ED` | Play App Signing key | every Play-installed build |
 | `FE:C7:D8:1D:74:38:AB:E6:3D:A2:B3:70:3B:70:AA:59:22:0B:95:61` | upload key | APKs sideloaded from gagachat.app |
-| `10:DE:83:96:6C:5E:2B:CD:E5:D8:5A:EC:2B:EC:2F:80:42:20:5C:B4` | App Distribution test cert | tester builds |
+| ~~`10:DE:83:96…:5C:B4`~~ | App Distribution (retired) | unused — safe to delete in Firebase |
 
 ### Follow-up: capture the OAuth client IDs
 

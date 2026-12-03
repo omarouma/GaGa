@@ -24,11 +24,6 @@
       "reason": "Post-quantum half of the Play hybrid signing certificate pair (hybrid_pqc_cert.der, ML-DSA-65). Served so App Links verify on devices and tooling that validate the PQC chain."
     },
     {
-      "sha256": "D8:C4:C3:EE:2A:9D:A5:31:7B:91:9A:88:F4:E4:4B:1F:9B:BD:88:60:F7:21:87:6C:8B:B6:30:56:37:1B:DD:B8",
-      "status": "app-distribution",
-      "reason": "Firebase App Distribution test certificate. Every AAB uploaded to App Distribution is re-signed with this key, so tester builds present this fingerprint."
-    },
-    {
       "sha256": "89:19:44:84:E9:93:21:40:24:C8:6A:F4:22:C9:71:53:AB:C4:75:D7:68:B8:1C:11:B1:E2:FF:CA:CA:01:5B:40",
       "status": "production",
       "reason": "2.9.0 production identity (alias gaga-release, RSA-4096, CN=GaGa Chat, L=Khartoum). Matches ci/release-signing-public.json and the signed 2.9.0 APK/AAB."

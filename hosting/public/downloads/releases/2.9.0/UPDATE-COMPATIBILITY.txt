@@ -40,10 +40,15 @@ Play hybrid signing certificates (also served)
 Classical (RSA-4096) : 12:C1:85:AA:4C:D5:EF:95:1E:91:B9:32:7C:3F:65:09:39:E7:F7:8F:FB:77:9B:00:2E:18:C1:B3:4A:18:FC:C5
 Post-quantum (ML-DSA-65) : EE:D4:1E:9D:EB:C6:8B:F2:FE:ED:C1:D3:B9:D7:4E:E1:DC:10:16:BD:79:0D:5E:C2:9D:B0:3F:38:9E:92:B6:C9
 
-Firebase App Distribution test certificate (also served)
---------------------------------------------------------
+Firebase App Distribution identity (RETIRED 2026-12-03)
+------------------------------------------------------
 SHA-256            : D8:C4:C3:EE:2A:9D:A5:31:7B:91:9A:88:F4:E4:4B:1F:9B:BD:88:60:F7:21:87:6C:8B:B6:30:56:37:1B:DD:B8
 SHA-1              : 10:DE:83:96:6C:5E:2B:CD:E5:D8:5A:EC:2B:EC:2F:80:42:20:5C:B4
+Status             : removed from assetlinks.json. The App Distribution AAB was
+                     withdrawn so that Play is the only distribution channel with
+                     its own signing identity. Any device still holding an
+                     App Distribution build must uninstall it before installing
+                     a Play build (signature change).
 
 Previous signing identity (retired)
 -----------------------------------
@@ -76,7 +81,7 @@ WHAT THIS MEANS — READ BEFORE UPLOADING
    - FE:C7:D8:1D:74:38:AB:E6:3D:A2:B3:70:3B:70:AA:59:22:0B:95:61
      (upload key) — required for APKs sideloaded from gagachat.app.
    - 10:DE:83:96:6C:5E:2B:CD:E5:D8:5A:EC:2B:EC:2F:80:42:20:5C:B4
-     (App Distribution test cert) — required for tester builds.
+     (App Distribution) — now unused; safe to delete in the Firebase console.
    Both new hashes are recorded in ci/backend-public.json under
    firebase.pending_android_oauth_clients until you download the refreshed
    google-services.json and run ci/sync_firebase_clients.py on it.
