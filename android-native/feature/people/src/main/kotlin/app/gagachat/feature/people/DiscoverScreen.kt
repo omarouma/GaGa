@@ -66,6 +66,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.gagachat.core.model.FriendRequest
 import app.gagachat.core.model.User
 import app.gagachat.core.ui.component.GagaAvatar
+import app.gagachat.core.ui.share.GagaShare
 import app.gagachat.core.ui.component.GagaEmptyState
 import app.gagachat.core.ui.component.GagaListRow
 import app.gagachat.core.ui.component.GagaLoading
@@ -130,12 +131,7 @@ fun DiscoverScreen(
             scope.launch { snackbarHostState.showSnackbar("Your profile link is unavailable. Sign in and retry.") }
             return
         }
-        val sendIntent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, "Add me on GaGa Chat: $link")
-            putExtra(Intent.EXTRA_SUBJECT, "GaGa Chat")
-        }
-        context.startActivity(Intent.createChooser(sendIntent, "Share your GaGa profile"))
+        GagaShare.shareProfile(context, null, link, chooserTitle = "Share your GaGa profile")
     }
 
     val tabs = listOf("Find Friends", "Requests" + if (state.incoming.isNotEmpty()) " (${state.incoming.size})" else "")
