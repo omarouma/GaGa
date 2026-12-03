@@ -19,6 +19,23 @@
     "cleanUrls": true,
     "headers": [
       {
+        "source": "/downloads/releases/**/*.apk",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/vnd.android.package-archive"
+          },
+          {
+            "key": "Content-Disposition",
+            "value": "attachment"
+          },
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=300"
+          }
+        ]
+      },
+      {
         "source": "/.well-known/assetlinks.json",
         "headers": [
           {
@@ -107,22 +124,27 @@
     "redirects": [
       {
         "source": "/downloads/gaga-latest.apk",
-        "destination": "https://fcjgbbmfqdkucfpqjxae.supabase.co/storage/v1/object/public/gaga-app-releases/2.9.0/GaGa-2.9.0-release.apk",
-        "type": 302
-      },
-      {
-        "source": "/downloads/SHA256SUMS.txt",
-        "destination": "https://fcjgbbmfqdkucfpqjxae.supabase.co/storage/v1/object/public/gaga-app-releases/2.9.0/SHA256SUMS.txt",
+        "destination": "/downloads/releases/2.9.0/GaGa-2.9.0-release.apk",
         "type": 302
       },
       {
         "source": "/downloads/gaga-latest-consolidated.apk",
-        "destination": "https://fcjgbbmfqdkucfpqjxae.supabase.co/storage/v1/object/public/gaga-app-releases/2.9.0/GaGa-2.9.0-release.apk",
+        "destination": "/downloads/releases/2.9.0/GaGa-2.9.0-release.apk",
         "type": 302
       },
       {
         "source": "/downloads/releases/2.9.0/GaGa-2.9.0-release.apk",
-        "destination": "https://fcjgbbmfqdkucfpqjxae.supabase.co/storage/v1/object/public/gaga-app-releases/2.9.0/GaGa-2.9.0-release.apk",
+        "destination": "/downloads/releases/2.9.0/GaGa-2.9.0-release.apk",
+        "type": 302
+      },
+      {
+        "source": "/downloads/SHA256SUMS.txt",
+        "destination": "/downloads/releases/2.9.0/SHA256SUMS.txt",
+        "type": 302
+      },
+      {
+        "source": "/downloads/releases/2.8.20/GaGa-2.8.20-release.apk",
+        "destination": "/downloads/releases/2.9.0/GaGa-2.9.0-release.apk",
         "type": 302
       }
     ],
