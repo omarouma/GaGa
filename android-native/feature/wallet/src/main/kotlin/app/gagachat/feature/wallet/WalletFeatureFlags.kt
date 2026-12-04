@@ -9,7 +9,7 @@ package app.gagachat.feature.wallet
  * here to `true` does not enable anything: the corresponding flag must be on
  * in the backend, and the backend must still answer the request.
  *
- * Keep these in sync with `supabase/migrations/*_virtual_card.sql`, which
+ * Keep these in sync with the virtual-card migration under `supabase/migrations`, which
  * seeds `virtual_card` and `virtual_card_funding` as `false`.
  */
 object WalletFeatureFlags {
