@@ -4,6 +4,35 @@ All notable changes to the GaGa Chat native Android app are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.9.1] — versionCode 83
+
+**Signing-key rotation release. No application behaviour changes.**
+
+The 2.9.0 upload keystore password was lost. PKCS12 has no recovery path, so the
+upload key was regenerated (RSA-4096, identical `CN=GaGa Chat, OU=Mobile,
+O=GaGa, L=Khartoum, C=SD` distinguished name, valid to 2054) and this build is
+the first produced with it. versionCode moves to 83 so Play can accept the
+bundle after the upload-key reset; 82 must never be reused.
+
+### Changed
+- **Release signing identity.** New upload certificate
+  `SHA-256 c8c02d08…4a1d91` / `SHA-1 306feb31…1ac7c7b`. The superseded
+  `89194484…015b40` identity is retained in `ci/signing-identities.json` and in
+  the Play Integrity pin list so installs already in the field keep passing
+  integrity checks during the overlap window.
+- **`ci/release-signing-public.json` and `ci/direct-apk-signing-public.json`**
+  re-pinned to the new certificate.
+- **App Links.** `hosting/public/.well-known/assetlinks.json` serves the new
+  fingerprint alongside the Google Play managed deployment certificate; the
+  superseded fingerprint stays listed so existing installs keep App Links.
+
+### Notes
+- Google Play App Signing is enabled, so Play-distributed installs upgrade
+  normally: Google re-signs delivered APKs with its managed deployment key and
+  the upload key is not the signature users receive.
+- **Direct-download APKs require a fresh install.** They carry the upload
+  signature directly and cannot upgrade over a build signed with the lost key.
+
 ## [2.9.0] — versionCode 82
 
 **Design system v3 ("Emerald"): a new colour identity, four user-selectable
