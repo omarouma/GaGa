@@ -38,17 +38,17 @@ fun ChatsMessagingSettingsScreen(
         ) {
             SettingsNote("These are account-wide messaging defaults. Individual chats can override some of them.")
             SettingsGroup("SENDING") {
-                ToggleRow("Enter key sends message", s.toggle("chats.enterToSend", true), { vm.setToggle("chats.enterToSend", it) }, icon = Icons.AutoMirrored.Outlined.Chat)
-                ToggleRow("Typing indicator", s.toggle("chats.typingIndicator", true), { vm.setToggle("chats.typingIndicator", it) })
-                ToggleRow("Link previews", s.toggle("chats.linkPreviews", true), { vm.setToggle("chats.linkPreviews", it) })
-                ToggleRow("Auto-translate incoming messages", s.toggle("chats.autoTranslate", false), { vm.setToggle("chats.autoTranslate", it) })
+                ToggleRow("Enter key sends message", s.toggle("chats.enterToSend", true), { vm.setToggle("chats.enterToSend", it) }, key = "chats.enterToSend", icon = Icons.AutoMirrored.Outlined.Chat)
+                ToggleRow("Typing indicator", s.toggle("chats.typingIndicator", true), { vm.setToggle("chats.typingIndicator", it) }, key = "chats.typingIndicator")
+                ToggleRow("Link previews", s.toggle("chats.linkPreviews", true), { vm.setToggle("chats.linkPreviews", it) }, key = "chats.linkPreviews")
+                ToggleRow("Auto-translate incoming messages", s.toggle("chats.autoTranslate", false), { vm.setToggle("chats.autoTranslate", it) }, key = "chats.autoTranslate")
             }
             SettingsGroup("MEDIA") {
-                ToggleRow("Save received media to gallery", s.toggle("chats.saveToGallery", false), { vm.setToggle("chats.saveToGallery", it) })
+                ToggleRow("Save received media to gallery", s.toggle("chats.saveToGallery", false), { vm.setToggle("chats.saveToGallery", it) }, key = "chats.saveToGallery")
                 ActionRow("Media auto-download", "Control when media downloads", onClick = onOpenStorage)
             }
             SettingsGroup("HISTORY & PRIVACY") {
-                ChoiceRow("Default disappearing messages", listOf("Off", "24 hours", "7 days", "90 days"), s.choice("chats.disappearingDefault", "Off"), { vm.setChoice("chats.disappearingDefault", it) })
+                ChoiceRow("Default disappearing messages", listOf("Off", "24 hours", "7 days", "90 days"), s.choice("chats.disappearingDefault", "Off"), { vm.setChoice("chats.disappearingDefault", it) }, key = "chats.disappearingDefault")
                 ActionRow("Read receipts & last seen", "Managed in Privacy", onClick = onOpenPrivacy)
                 ActionRow("Chat wallpaper", "Choose a chat background", onClick = onOpenAppearance)
                 InfoRow("Chat backup", "Included in Backup & Restore")
@@ -70,23 +70,23 @@ fun CallsSettingsScreen(
                 .padding(bottom = GagaDimens.space32),
         ) {
             SettingsGroup("CALL HANDLING") {
-                ChoiceRow("Unknown callers", listOf("Allow", "Silence", "Block"), s.choice("calls.unknownCallers", "Silence"), { vm.setChoice("calls.unknownCallers", it) }, icon = Icons.Filled.Call)
-                ToggleRow("Call waiting", s.toggle("calls.callWaiting", true), { vm.setToggle("calls.callWaiting", it) })
-                ToggleRow("Missed-call follow-ups", s.toggle("calls.missedFollowUp", true), { vm.setToggle("calls.missedFollowUp", it) }, subtitle = "Offer a quick reply or callback")
-                ToggleRow("Network quality warnings", s.toggle("calls.qualityWarnings", true), { vm.setToggle("calls.qualityWarnings", it) })
+                ChoiceRow("Unknown callers", listOf("Allow", "Silence", "Block"), s.choice("calls.unknownCallers", "Silence"), { vm.setChoice("calls.unknownCallers", it) }, key = "calls.unknownCallers", icon = Icons.Filled.Call)
+                ToggleRow("Call waiting", s.toggle("calls.callWaiting", true), { vm.setToggle("calls.callWaiting", it) }, key = "calls.callWaiting")
+                ToggleRow("Missed-call follow-ups", s.toggle("calls.missedFollowUp", true), { vm.setToggle("calls.missedFollowUp", it) }, key = "calls.missedFollowUp", subtitle = "Offer a quick reply or callback")
+                ToggleRow("Network quality warnings", s.toggle("calls.qualityWarnings", true), { vm.setToggle("calls.qualityWarnings", it) }, key = "calls.qualityWarnings")
             }
             SettingsGroup("AUDIO ROUTING") {
-                ChoiceRow("Bluetooth behavior", listOf("Automatic", "Ask each call", "Phone only"), s.choice("calls.bluetooth", "Automatic"), { vm.setChoice("calls.bluetooth", it) })
-                ChoiceRow("Default speaker", listOf("Automatic", "Earpiece", "Speaker", "Bluetooth"), s.choice("calls.speakerDefault", "Automatic"), { vm.setChoice("calls.speakerDefault", it) }, subtitle = "Automatic uses the loudspeaker for video and the earpiece for audio calls")
-                ChoiceRow("Noise cancellation", listOf("Off", "Standard", "Aggressive"), s.choice("calls.noiseCancellation", "Standard"), { vm.setChoice("calls.noiseCancellation", it) }, subtitle = "How hard the microphone filters background noise")
+                ChoiceRow("Bluetooth behavior", listOf("Automatic", "Ask each call", "Phone only"), s.choice("calls.bluetooth", "Automatic"), { vm.setChoice("calls.bluetooth", it) }, key = "calls.bluetooth")
+                ChoiceRow("Default speaker", listOf("Automatic", "Earpiece", "Speaker", "Bluetooth"), s.choice("calls.speakerDefault", "Automatic"), { vm.setChoice("calls.speakerDefault", it) }, key = "calls.speakerDefault", subtitle = "Automatic uses the loudspeaker for video and the earpiece for audio calls")
+                ChoiceRow("Noise cancellation", listOf("Off", "Standard", "Aggressive"), s.choice("calls.noiseCancellation", "Standard"), { vm.setChoice("calls.noiseCancellation", it) }, key = "calls.noiseCancellation", subtitle = "How hard the microphone filters background noise")
             }
             SettingsGroup("VIDEO") {
-                ToggleRow("Mirror self-view", s.toggle("calls.mirrorSelfView", true), { vm.setToggle("calls.mirrorSelfView", it) }, subtitle = "Flip your own preview like a mirror")
-                ToggleRow("Low-data mode", s.toggle("calls.lowDataMode", false), { vm.setToggle("calls.lowDataMode", it) }, subtitle = "Sends a smaller video picture to stay stable on weak mobile data")
+                ToggleRow("Mirror self-view", s.toggle("calls.mirrorSelfView", true), { vm.setToggle("calls.mirrorSelfView", it) }, key = "calls.mirrorSelfView", subtitle = "Flip your own preview like a mirror")
+                ToggleRow("Low-data mode", s.toggle("calls.lowDataMode", false), { vm.setToggle("calls.lowDataMode", it) }, key = "calls.lowDataMode", subtitle = "Sends a smaller video picture to stay stable on weak mobile data")
             }
             SettingsGroup("DIAGNOSTICS") {
                 InfoRow("Call data statistics", "Minutes, data used and quality")
-                ActionRow("Call diagnostics", "Check microphone, speaker and network", confirmation = "Diagnostics complete") { vm.clearValue("calls.diagAt") }
+                ComingSoonRow("Call diagnostics", "In-app call diagnostics are not implemented yet")
             }
         }
     }

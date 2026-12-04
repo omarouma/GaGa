@@ -57,22 +57,22 @@ fun PeopleContactsSettingsScreen(
         ) {
             SettingsNote("Control who can find you, how friend requests are handled and how your contacts are organised.")
             SettingsGroup("FRIEND REQUESTS") {
-                ChoiceRow("Who can send requests", listOf("Everyone", "Friends of Friends", "Nobody"), s.choice("people.requestPolicy", "Friends of Friends"), { vm.setChoice("people.requestPolicy", it) })
-                ChoiceRow("Request expiration", listOf("Never", "7 days", "30 days"), s.choice("people.requestExpiry", "30 days"), { vm.setChoice("people.requestExpiry", it) })
-                ToggleRow("Auto-reject repeated requests", s.toggle("people.autoRejectRepeated"), { vm.setToggle("people.autoRejectRepeated", it) }, subtitle = "Ignore repeat senders automatically")
-                ToggleRow("Confirm before removing a friend", s.toggle("people.confirmRemoveFriend", true), { vm.setToggle("people.confirmRemoveFriend", it) })
+                ChoiceRow("Who can send requests", listOf("Everyone", "Friends of Friends", "Nobody"), s.choice("people.requestPolicy", "Friends of Friends"), { vm.setChoice("people.requestPolicy", it) }, key = "people.requestPolicy")
+                ChoiceRow("Request expiration", listOf("Never", "7 days", "30 days"), s.choice("people.requestExpiry", "30 days"), { vm.setChoice("people.requestExpiry", it) }, key = "people.requestExpiry")
+                ToggleRow("Auto-reject repeated requests", s.toggle("people.autoRejectRepeated"), { vm.setToggle("people.autoRejectRepeated", it) }, key = "people.autoRejectRepeated", subtitle = "Ignore repeat senders automatically")
+                ToggleRow("Confirm before removing a friend", s.toggle("people.confirmRemoveFriend", true), { vm.setToggle("people.confirmRemoveFriend", it) }, key = "people.confirmRemoveFriend")
             }
             SettingsGroup("FINDABILITY") {
-                ToggleRow("Searchable by username", s.toggle("people.searchable.username", true), { vm.setToggle("people.searchable.username", it) })
-                ToggleRow("Searchable by verified phone", s.toggle("people.searchable.phone", false), { vm.setToggle("people.searchable.phone", it) })
-                ToggleRow("Searchable by email", s.toggle("people.searchable.email", false), { vm.setToggle("people.searchable.email", it) })
+                ToggleRow("Searchable by username", s.toggle("people.searchable.username", true), { vm.setToggle("people.searchable.username", it) }, key = "people.searchable.username")
+                ToggleRow("Searchable by verified phone", s.toggle("people.searchable.phone", false), { vm.setToggle("people.searchable.phone", it) }, key = "people.searchable.phone")
+                ToggleRow("Searchable by email", s.toggle("people.searchable.email", false), { vm.setToggle("people.searchable.email", it) }, key = "people.searchable.email")
             }
             SettingsGroup("CONTACTS") {
-                ToggleRow("Sync device contacts", s.toggle("people.contactSync", false), { vm.setToggle("people.contactSync", it) }, subtitle = "Match names to people you already chat with")
-                ToggleRow("Priority alerts for favorites", s.toggle("people.favoriteAlerts", true), { vm.setToggle("people.favoriteAlerts", it) })
-                ToggleRow("Private nicknames", s.toggle("people.privateNicknames", true), { vm.setToggle("people.privateNicknames", it) }, subtitle = "Nicknames only you can see")
-                ChoiceRow("Sort contacts by", listOf("Name", "Recent interaction", "Favorites"), s.choice("people.sort", "Name"), { vm.setChoice("people.sort", it) })
-                ToggleRow("Ask before inviting contacts", s.toggle("people.inviteWithApproval", true), { vm.setToggle("people.inviteWithApproval", it) })
+                ToggleRow("Sync device contacts", s.toggle("people.contactSync", false), { vm.setToggle("people.contactSync", it) }, key = "people.contactSync", subtitle = "Match names to people you already chat with")
+                ToggleRow("Priority alerts for favorites", s.toggle("people.favoriteAlerts", true), { vm.setToggle("people.favoriteAlerts", it) }, key = "people.favoriteAlerts")
+                ToggleRow("Private nicknames", s.toggle("people.privateNicknames", true), { vm.setToggle("people.privateNicknames", it) }, key = "people.privateNicknames", subtitle = "Nicknames only you can see")
+                ChoiceRow("Sort contacts by", listOf("Name", "Recent interaction", "Favorites"), s.choice("people.sort", "Name"), { vm.setChoice("people.sort", it) }, key = "people.sort")
+                ToggleRow("Ask before inviting contacts", s.toggle("people.inviteWithApproval", true), { vm.setToggle("people.inviteWithApproval", it) }, key = "people.inviteWithApproval")
             }
             SettingsGroup("SAFETY") {
                 ActionRow("Blocked, restricted & reported", "Manage blocked accounts and reports", icon = Icons.Outlined.People, onClick = onOpenBlocked)
@@ -97,18 +97,18 @@ fun SearchDiscoverySettingsScreen(
             SettingsNote("Search results always respect deleted messages, blocked users and Circle permissions.")
             SettingsGroup("SEARCH SCOPE") {
                 InfoRow("Universal search", "Chats, People, Circles, tasks, events and files")
-                ToggleRow("Search inside conversations", s.toggle("search.insideConversations", true), { vm.setToggle("search.insideConversations", it) })
-                ToggleRow("Include saved messages & attachments", s.toggle("search.savedMessages", true), { vm.setToggle("search.savedMessages", it) })
-                ToggleRow("Exclude archived chats by default", s.toggle("search.excludeArchived", false), { vm.setToggle("search.excludeArchived", it) })
+                ToggleRow("Search inside conversations", s.toggle("search.insideConversations", true), { vm.setToggle("search.insideConversations", it) }, key = "search.insideConversations")
+                ToggleRow("Include saved messages & attachments", s.toggle("search.savedMessages", true), { vm.setToggle("search.savedMessages", it) }, key = "search.savedMessages")
+                ToggleRow("Exclude archived chats by default", s.toggle("search.excludeArchived", false), { vm.setToggle("search.excludeArchived", it) }, key = "search.excludeArchived")
             }
             SettingsGroup("FILTERS & SUGGESTIONS") {
-                ToggleRow("Show search filters", s.toggle("search.filters", true), { vm.setToggle("search.filters", it) }, subtitle = "Filter by sender, date, file type and Circle")
-                ToggleRow("Search suggestions", s.toggle("search.suggestions", true), { vm.setToggle("search.suggestions", it) })
-                ToggleRow("Private saved-search shortcuts", s.toggle("search.privateShortcuts", false), { vm.setToggle("search.privateShortcuts", it) })
+                ToggleRow("Show search filters", s.toggle("search.filters", true), { vm.setToggle("search.filters", it) }, key = "search.filters", subtitle = "Filter by sender, date, file type and Circle")
+                ToggleRow("Search suggestions", s.toggle("search.suggestions", true), { vm.setToggle("search.suggestions", it) }, key = "search.suggestions")
+                ToggleRow("Private saved-search shortcuts", s.toggle("search.privateShortcuts", false), { vm.setToggle("search.privateShortcuts", it) }, key = "search.privateShortcuts")
             }
             SettingsGroup("HISTORY") {
-                ToggleRow("Keep recent search history", s.toggle("search.keepHistory", true), { vm.setToggle("search.keepHistory", it) })
-                ActionRow("Clear search history", "Remove recent searches on this device", icon = Icons.Outlined.Search, confirmation = "Search history cleared") { vm.clearValue("search.history") }
+                ToggleRow("Keep recent search history", s.toggle("search.keepHistory", true), { vm.setToggle("search.keepHistory", it) }, key = "search.keepHistory")
+                ComingSoonRow("Clear search history", "Search history is not stored yet")
                 InfoRow("Local search index", "Rebuilt on this device as needed")
             }
         }
@@ -129,24 +129,24 @@ fun DailyRoutinesSettingsScreen(
         ) {
             SettingsNote("These preferences shape GaGa Today. Habit data stays private and is never shared automatically.")
             SettingsGroup("DAILY RHYTHM") {
-                ToggleRow("Morning briefing", s.toggle("routines.morningBriefing", false), { vm.setToggle("routines.morningBriefing", it) })
-                ChoiceRow("Morning briefing time", listOf("07:00", "08:00", "09:00"), s.choice("routines.morningTime", "08:00"), { vm.setChoice("routines.morningTime", it) })
-                ToggleRow("Evening review", s.toggle("routines.eveningReview", false), { vm.setToggle("routines.eveningReview", it) })
-                ChoiceRow("Evening review time", listOf("18:00", "20:00", "21:00"), s.choice("routines.eveningTime", "20:00"), { vm.setChoice("routines.eveningTime", it) })
+                ToggleRow("Morning briefing", s.toggle("routines.morningBriefing", false), { vm.setToggle("routines.morningBriefing", it) }, key = "routines.morningBriefing")
+                ChoiceRow("Morning briefing time", listOf("07:00", "08:00", "09:00"), s.choice("routines.morningTime", "08:00"), { vm.setChoice("routines.morningTime", it) }, key = "routines.morningTime")
+                ToggleRow("Evening review", s.toggle("routines.eveningReview", false), { vm.setToggle("routines.eveningReview", it) }, key = "routines.eveningReview")
+                ChoiceRow("Evening review time", listOf("18:00", "20:00", "21:00"), s.choice("routines.eveningTime", "20:00"), { vm.setChoice("routines.eveningTime", it) }, key = "routines.eveningTime")
             }
             SettingsGroup("GOALS & HABITS") {
-                ChoiceRow("Daily goals", listOf("1", "2", "3", "4", "5", "Custom"), s.choice("routines.dailyGoals", "3"), { vm.setChoice("routines.dailyGoals", it) })
-                ChoiceRow("Habit reminders", listOf("Daily", "Weekly", "Custom"), s.choice("routines.habitReminders", "Daily"), { vm.setChoice("routines.habitReminders", it) })
-                ChoiceRow("Overdue task handling", listOf("Keep overdue", "Suggest reschedule"), s.choice("routines.overdueTasks", "Keep overdue"), { vm.setChoice("routines.overdueTasks", it) })
-                ChoiceRow("Weekend routine", listOf("Same as weekdays", "Separate"), s.choice("routines.weekend", "Same as weekdays"), { vm.setChoice("routines.weekend", it) })
-                ToggleRow("Weekly planning", s.toggle("routines.weeklyPlanning", false), { vm.setToggle("routines.weeklyPlanning", it) })
-                ChoiceRow("Weekly planning day", listOf("Sunday", "Monday", "Friday"), s.choice("routines.weeklyDay", "Sunday"), { vm.setChoice("routines.weeklyDay", it) })
+                ChoiceRow("Daily goals", listOf("1", "2", "3", "4", "5", "Custom"), s.choice("routines.dailyGoals", "3"), { vm.setChoice("routines.dailyGoals", it) }, key = "routines.dailyGoals")
+                ChoiceRow("Habit reminders", listOf("Daily", "Weekly", "Custom"), s.choice("routines.habitReminders", "Daily"), { vm.setChoice("routines.habitReminders", it) }, key = "routines.habitReminders")
+                ChoiceRow("Overdue task handling", listOf("Keep overdue", "Suggest reschedule"), s.choice("routines.overdueTasks", "Keep overdue"), { vm.setChoice("routines.overdueTasks", it) }, key = "routines.overdueTasks")
+                ChoiceRow("Weekend routine", listOf("Same as weekdays", "Separate"), s.choice("routines.weekend", "Same as weekdays"), { vm.setChoice("routines.weekend", it) }, key = "routines.weekend")
+                ToggleRow("Weekly planning", s.toggle("routines.weeklyPlanning", false), { vm.setToggle("routines.weeklyPlanning", it) }, key = "routines.weeklyPlanning")
+                ChoiceRow("Weekly planning day", listOf("Sunday", "Monday", "Friday"), s.choice("routines.weeklyDay", "Sunday"), { vm.setChoice("routines.weeklyDay", it) }, key = "routines.weeklyDay")
             }
             SettingsGroup("FOCUS & PROGRESS") {
-                ToggleRow("Focus mode", s.toggle("routines.focusMode", false), { vm.setToggle("routines.focusMode", it) }, subtitle = "Mute non-priority alerts")
-                ChoiceRow("Focus duration", listOf("30 min", "1 hour", "2 hours"), s.choice("routines.focusDuration", "1 hour"), { vm.setChoice("routines.focusDuration", it) })
-                ToggleRow("Show daily progress", s.toggle("routines.showProgress", true), { vm.setToggle("routines.showProgress", it) })
-                ChoiceRow("Habit history", listOf("Keep", "Export", "Delete"), s.choice("routines.habitHistory", "Keep"), { vm.setChoice("routines.habitHistory", it) })
+                ToggleRow("Focus mode", s.toggle("routines.focusMode", false), { vm.setToggle("routines.focusMode", it) }, key = "routines.focusMode", subtitle = "Mute non-priority alerts")
+                ChoiceRow("Focus duration", listOf("30 min", "1 hour", "2 hours"), s.choice("routines.focusDuration", "1 hour"), { vm.setChoice("routines.focusDuration", it) }, key = "routines.focusDuration")
+                ToggleRow("Show daily progress", s.toggle("routines.showProgress", true), { vm.setToggle("routines.showProgress", it) }, key = "routines.showProgress")
+                ChoiceRow("Habit history", listOf("Keep", "Export", "Delete"), s.choice("routines.habitHistory", "Keep"), { vm.setChoice("routines.habitHistory", it) }, key = "routines.habitHistory")
                 InfoRow("Habit categories", "Health & Wellness, Study, Work, Family, Finance, Personal Development")
             }
         }
@@ -167,23 +167,23 @@ fun AiAssistantSettingsScreen(
         ) {
             SettingsBanner("The assistant never sends messages, creates events, changes shared records or starts payments on its own. Your confirmation is always required.")
             SettingsGroup("ASSISTANT") {
-                ToggleRow("Enable GaGa AI Assistant", s.toggle("ai.enabled", false), { vm.setToggle("ai.enabled", it) }, subtitle = "Off until you turn it on", icon = Icons.Outlined.SmartToy)
-                ToggleRow("AI daily summary", s.toggle("ai.dailySummary", false), { vm.setToggle("ai.dailySummary", it) })
-                ToggleRow("Smart priority recommendations", s.toggle("ai.priorityRecommendations", false), { vm.setToggle("ai.priorityRecommendations", it) })
-                ToggleRow("Suggested replies", s.toggle("ai.suggestedReplies", false), { vm.setToggle("ai.suggestedReplies", it) })
-                ToggleRow("Chat-to-action suggestions", s.toggle("ai.chatToAction", false), { vm.setToggle("ai.chatToAction", it) })
-                ToggleRow("Summarize conversations", s.toggle("ai.summarize", false), { vm.setToggle("ai.summarize", it) }, subtitle = "Only conversations you choose")
+                ToggleRow("Enable GaGa AI Assistant", s.toggle("ai.enabled", false), { vm.setToggle("ai.enabled", it) }, key = "ai.enabled", subtitle = "Off until you turn it on", icon = Icons.Outlined.SmartToy)
+                ToggleRow("AI daily summary", s.toggle("ai.dailySummary", false), { vm.setToggle("ai.dailySummary", it) }, key = "ai.dailySummary")
+                ToggleRow("Smart priority recommendations", s.toggle("ai.priorityRecommendations", false), { vm.setToggle("ai.priorityRecommendations", it) }, key = "ai.priorityRecommendations")
+                ToggleRow("Suggested replies", s.toggle("ai.suggestedReplies", false), { vm.setToggle("ai.suggestedReplies", it) }, key = "ai.suggestedReplies")
+                ToggleRow("Chat-to-action suggestions", s.toggle("ai.chatToAction", false), { vm.setToggle("ai.chatToAction", it) }, key = "ai.chatToAction")
+                ToggleRow("Summarize conversations", s.toggle("ai.summarize", false), { vm.setToggle("ai.summarize", it) }, key = "ai.summarize", subtitle = "Only conversations you choose")
             }
             SettingsGroup("LANGUAGE") {
-                ChoiceRow("Detection languages", listOf("English", "Bengali", "Auto-detect"), s.choice("ai.detectionLanguage", "Auto-detect"), { vm.setChoice("ai.detectionLanguage", it) })
-                ChoiceRow("Assistant response language", listOf("English", "Bengali"), s.choice("ai.responseLanguage", "English"), { vm.setChoice("ai.responseLanguage", it) })
+                ChoiceRow("Detection languages", listOf("English", "Bengali", "Auto-detect"), s.choice("ai.detectionLanguage", "Auto-detect"), { vm.setChoice("ai.detectionLanguage", it) }, key = "ai.detectionLanguage")
+                ChoiceRow("Assistant response language", listOf("English", "Bengali"), s.choice("ai.responseLanguage", "English"), { vm.setChoice("ai.responseLanguage", it) }, key = "ai.responseLanguage")
             }
             SettingsGroup("PERSONALIZATION & PRIVACY") {
-                ToggleRow("Personalization", s.toggle("ai.personalization", false), { vm.setToggle("ai.personalization", it) })
-                ToggleRow("Allow use of individual conversations", s.toggle("ai.allowConversations", false), { vm.setToggle("ai.allowConversations", it) }, subtitle = "Per-conversation opt-in")
+                ToggleRow("Personalization", s.toggle("ai.personalization", false), { vm.setToggle("ai.personalization", it) }, key = "ai.personalization")
+                ToggleRow("Allow use of individual conversations", s.toggle("ai.allowConversations", false), { vm.setToggle("ai.allowConversations", it) }, key = "ai.allowConversations", subtitle = "Per-conversation opt-in")
                 InfoRow("Data retention", "AI processing and retention details")
                 InfoRow("Suggestion feedback", "Rate suggestions to improve them")
-                ActionRow("Delete AI-generated drafts", "Remove stored AI drafts", confirmation = "AI drafts deleted") { vm.clearValue("ai.drafts") }
+                ComingSoonRow("Delete AI-generated drafts", "No AI drafts are generated yet")
                 InfoRow("Processing status", "No AI processing errors")
             }
         }
@@ -215,15 +215,15 @@ fun SafeLocationSettingsScreen(
             SettingsBanner("SOS alerts are best-effort. They are not a guaranteed connection to emergency services — always call your local emergency number when you can.")
             SettingsGroup("EMERGENCY") {
                 InfoRow("Trusted emergency contacts", "People who receive your SOS")
-                ChoiceRow("SOS confirmation delay", listOf("None", "3 seconds", "5 seconds", "10 seconds"), s.choice("safe.sosDelay", "5 seconds"), { vm.setChoice("safe.sosDelay", it) })
-                ToggleRow("Safety check-in reminders", s.toggle("safe.checkIn", false), { vm.setToggle("safe.checkIn", it) })
-                ToggleRow("Safe-arrival reminders", s.toggle("safe.arrival", false), { vm.setToggle("safe.arrival", it) })
-                ToggleRow("Low-battery warnings", s.toggle("safe.lowBattery", true), { vm.setToggle("safe.lowBattery", it) }, subtitle = "During an active safety session")
+                ChoiceRow("SOS confirmation delay", listOf("None", "3 seconds", "5 seconds", "10 seconds"), s.choice("safe.sosDelay", "5 seconds"), { vm.setChoice("safe.sosDelay", it) }, key = "safe.sosDelay")
+                ToggleRow("Safety check-in reminders", s.toggle("safe.checkIn", false), { vm.setToggle("safe.checkIn", it) }, key = "safe.checkIn")
+                ToggleRow("Safe-arrival reminders", s.toggle("safe.arrival", false), { vm.setToggle("safe.arrival", it) }, key = "safe.arrival")
+                ToggleRow("Low-battery warnings", s.toggle("safe.lowBattery", true), { vm.setToggle("safe.lowBattery", it) }, key = "safe.lowBattery", subtitle = "During an active safety session")
             }
             SettingsGroup("LOCATION SHARING") {
                 SettingsNote("Live location is started and stopped inside each chat. These preferences set the defaults used when you share.")
-                ChoiceRow("Temporary sharing duration", listOf("15 minutes", "1 hour", "8 hours"), s.choice("safe.locationDuration", "1 hour"), { vm.setChoice("safe.locationDuration", it) })
-                ChoiceRow("Who receives updates", listOf("Trusted contacts", "Selected Circle"), s.choice("safe.locationAudience", "Trusted contacts"), { vm.setChoice("safe.locationAudience", it) })
+                ChoiceRow("Temporary sharing duration", listOf("15 minutes", "1 hour", "8 hours"), s.choice("safe.locationDuration", "1 hour"), { vm.setChoice("safe.locationDuration", it) }, key = "safe.locationDuration")
+                ChoiceRow("Who receives updates", listOf("Trusted contacts", "Selected Circle"), s.choice("safe.locationAudience", "Trusted contacts"), { vm.setChoice("safe.locationAudience", it) }, key = "safe.locationAudience")
                 InfoRow(
                     title = "Location permission",
                     subtitle = if (locationPermission) {
@@ -237,7 +237,7 @@ fun SafeLocationSettingsScreen(
                 ToggleRow(
                     title = "Background location",
                     checked = s.toggle("safe.backgroundLocation", false),
-                    onCheckedChange = { vm.setToggle("safe.backgroundLocation", it) },
+                    onCheckedChange = { vm.setToggle("safe.backgroundLocation", it) }, key = "safe.backgroundLocation",
                     subtitle = if (locationPermission) {
                         "Needs “Allow all the time” in Android settings"
                     } else {
@@ -258,7 +258,7 @@ fun SafeLocationSettingsScreen(
                 InfoRow("Sharing history & expiry", "See past shares and when they ended")
             }
             SettingsGroup("SAFETY SESSION") {
-                ChoiceRow("Session expiry behavior", listOf("Auto-stop", "Prompt to extend"), s.choice("safe.sessionExpiry", "Auto-stop"), { vm.setChoice("safe.sessionExpiry", it) })
+                ChoiceRow("Session expiry behavior", listOf("Auto-stop", "Prompt to extend"), s.choice("safe.sessionExpiry", "Auto-stop"), { vm.setChoice("safe.sessionExpiry", it) }, key = "safe.sessionExpiry")
                 InfoRow("Emergency contact verification", "Verify contacts receive alerts")
             }
         }
@@ -290,15 +290,15 @@ fun MultiDeviceSettingsScreen(
                 ActionRow("Signed-in devices", "Names, platform and last active time", icon = Icons.Outlined.Devices, onClick = onOpenSecurity)
                 ActionRow("Revoke a device session", "Sign out a device remotely", onClick = onOpenSecurity)
                 InfoRow("Device trust status", "Review which devices are trusted")
-                ToggleRow("Wipe local cache on sign-out", s.toggle("devices.wipeOnSignOut", true), { vm.setToggle("devices.wipeOnSignOut", it) })
+                ToggleRow("Wipe local cache on sign-out", s.toggle("devices.wipeOnSignOut", true), { vm.setToggle("devices.wipeOnSignOut", it) }, key = "devices.wipeOnSignOut")
             }
             SettingsGroup("SYNCHRONIZATION") {
-                ToggleRow("Sync preferences across devices", s.toggle("devices.syncPreferences", true), { vm.setToggle("devices.syncPreferences", it) })
-                ToggleRow("Sync tasks, drafts & reminders", s.toggle("devices.syncToday", true), { vm.setToggle("devices.syncToday", it) })
-                ChoiceRow("Resolve conflicting edits", listOf("Newest wins", "Ask me"), s.choice("devices.conflictPolicy", "Newest wins"), { vm.setChoice("devices.conflictPolicy", it) })
-                ChoiceRow("Preferred device for reminders", listOf("This device", "All devices"), s.choice("devices.reminderDevice", "All devices"), { vm.setChoice("devices.reminderDevice", it) })
+                ToggleRow("Sync preferences across devices", s.toggle("devices.syncPreferences", true), { vm.setToggle("devices.syncPreferences", it) }, key = "devices.syncPreferences")
+                ToggleRow("Sync tasks, drafts & reminders", s.toggle("devices.syncToday", true), { vm.setToggle("devices.syncToday", it) }, key = "devices.syncToday")
+                ChoiceRow("Resolve conflicting edits", listOf("Newest wins", "Ask me"), s.choice("devices.conflictPolicy", "Newest wins"), { vm.setChoice("devices.conflictPolicy", it) }, key = "devices.conflictPolicy")
+                ChoiceRow("Preferred device for reminders", listOf("This device", "All devices"), s.choice("devices.reminderDevice", "All devices"), { vm.setChoice("devices.reminderDevice", it) }, key = "devices.reminderDevice")
                 InfoRow("Last successful sync", "Up to date")
-                ActionRow("Retry synchronization", "Sync now", confirmation = "Sync requested") { vm.clearValue("devices.lastRetry") }
+                ComingSoonRow("Retry synchronization", "Device sync is not implemented yet")
             }
         }
     }
@@ -325,10 +325,10 @@ fun BackupRestoreSettingsScreen(
                 InfoRow("Size & categories", "Chats, People, Today, preferences")
             }
             SettingsGroup("SCHEDULE & ACTIONS") {
-                ChoiceRow("Automatic backup", listOf("Off", "Daily", "Weekly"), s.choice("backup.schedule", "Weekly"), { vm.setChoice("backup.schedule", it) })
-                ActionRow("Back up now", "Start a manual backup", confirmation = "Backup started") { vm.clearValue("backup.lastManual") }
-                ActionRow("Preview restore", "See what would be restored", confirmation = "Restore preview ready") { vm.clearValue("backup.previewAt") }
-                ActionRow("Delete backup", "Remove your stored backup", confirmation = "Backup deleted") { vm.clearValue("backup.deletedAt") }
+                ChoiceRow("Automatic backup", listOf("Off", "Daily", "Weekly"), s.choice("backup.schedule", "Weekly"), { vm.setChoice("backup.schedule", it) }, key = "backup.schedule")
+                ComingSoonRow("Back up now", "Account backup is not implemented yet")
+                ComingSoonRow("Preview restore", "Restore is not implemented yet")
+                ComingSoonRow("Delete backup", "No backup exists to delete yet")
             }
             SettingsGroup("RECOVERY") {
                 InfoRow("Restore progress", "No restore in progress")
@@ -355,15 +355,15 @@ fun NetworkPerformanceSettingsScreen(
                 .padding(bottom = GagaDimens.space32),
         ) {
             SettingsGroup("DATA USAGE") {
-                ToggleRow("Data saver mode", s.toggle("network.dataSaver", false), { vm.setToggle("network.dataSaver", it) }, icon = Icons.Outlined.NetworkCheck)
-                ToggleRow("Upload media on Wi-Fi only", s.toggle("network.wifiOnlyUploads", false), { vm.setToggle("network.wifiOnlyUploads", it) })
-                ChoiceRow("Background synchronization", listOf("Always", "Wi-Fi only", "Never"), s.choice("network.backgroundSync", "Wi-Fi only"), { vm.setChoice("network.backgroundSync", it) })
-                ToggleRow("Retry failed uploads on reconnect", s.toggle("network.retryUploads", true), { vm.setToggle("network.retryUploads", it) })
+                ToggleRow("Data saver mode", s.toggle("network.dataSaver", false), { vm.setToggle("network.dataSaver", it) }, key = "network.dataSaver", icon = Icons.Outlined.NetworkCheck)
+                ToggleRow("Upload media on Wi-Fi only", s.toggle("network.wifiOnlyUploads", false), { vm.setToggle("network.wifiOnlyUploads", it) }, key = "network.wifiOnlyUploads")
+                ChoiceRow("Background synchronization", listOf("Always", "Wi-Fi only", "Never"), s.choice("network.backgroundSync", "Wi-Fi only"), { vm.setChoice("network.backgroundSync", it) }, key = "network.backgroundSync")
+                ToggleRow("Retry failed uploads on reconnect", s.toggle("network.retryUploads", true), { vm.setToggle("network.retryUploads", it) }, key = "network.retryUploads")
             }
             SettingsGroup("CALLS & MEDIA QUALITY") {
-                ToggleRow("Network quality indicator", s.toggle("network.qualityIndicator", true), { vm.setToggle("network.qualityIndicator", it) })
-                ToggleRow("Optimize calls for weak connections", s.toggle("network.optimizeCalls", true), { vm.setToggle("network.optimizeCalls", it) })
-                ToggleRow("Adaptive video quality", s.toggle("network.adaptiveVideo", true), { vm.setToggle("network.adaptiveVideo", it) })
+                ToggleRow("Network quality indicator", s.toggle("network.qualityIndicator", true), { vm.setToggle("network.qualityIndicator", it) }, key = "network.qualityIndicator")
+                ToggleRow("Optimize calls for weak connections", s.toggle("network.optimizeCalls", true), { vm.setToggle("network.optimizeCalls", it) }, key = "network.optimizeCalls")
+                ToggleRow("Adaptive video quality", s.toggle("network.adaptiveVideo", true), { vm.setToggle("network.adaptiveVideo", it) }, key = "network.adaptiveVideo")
             }
             SettingsGroup("BATTERY & STORAGE") {
                 InfoRow("Battery usage", "See what uses the most power")

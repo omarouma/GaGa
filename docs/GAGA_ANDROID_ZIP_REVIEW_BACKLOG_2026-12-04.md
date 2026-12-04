@@ -11,6 +11,66 @@ The current repository already contains a meaningful native wallet foundation: s
 
 The archive adds important wallet/card specifications and a Settings Truth discipline. The current `main` tree audit did not find the archive's `docs/VIRTUAL_CARD.md`, `docs/SETTINGS_TRUTH.md`, or `android-native/ci/check_settings_truth.py`; no virtual-card issuer implementation or virtual-card migration was found in the current `main` tree. Treat these as missing from the inspected branch unless a later branch or unindexed path proves otherwise.
 
+## Implementation status — `feat/p0-settings-truth-wallet-hardening`
+
+This section records what the branch actually contains, so the backlog above
+stays a plan rather than a claim. Nothing here is deployed, and no feature flag
+has been flipped.
+
+**Done on the branch, verified locally**
+
+- **SET-01 Settings Truth.** `core/data/.../preferences/SettingsEffects.kt`
+  registers 109 keys with an explicit `LIVE` / `PLANNED` status; 8 are LIVE.
+  `android-native/ci/check_settings_truth.py` fails the build on an
+  unregistered key, a preference row without its `key = "<key>"` argument, a
+  LIVE key with no production consumer, a fake `ActionRow { vm.clearValue() }`
+  switch, or a missing `SettingsEffects.isLive(key)` guard. It is invoked from
+  `ci/verify_release_privacy.py`, the source scan that the existing
+  `release-privacy` workflow already runs on every push and pull request, and
+  `ci/test_settings_truth.py` adds 8 passing unit tests.
+  `docs/SETTINGS_TRUTH.md` documents the discipline and the LIVE inventory.
+- **SET-02 App Lock.** `AppLockPolicy` + `AppLockTimeout`
+  (immediately / 30s / 1m / 5m) with 6 passing JUnit tests. The gate uses
+  `SystemClock.elapsedRealtime()` and fails closed on a missing timestamp or a
+  negative delta (reboot / clock rollback). Settings exposes "Lock after" and
+  "Hide preview in Recents" (the latter honest about being Android 13+ only).
+  `SensitiveScreenEffect` applies `FLAG_SECURE`, and is wired into the QR
+  screen because a QR payload is a replayable account identifier.
+- **WLT-02 Virtual card — rails only.** Migration
+  `20261204000100_virtual_card.sql` adds display-metadata-only `virtual_cards`,
+  a replay-protected `virtual_card_events` inbox, RLS select-own with client
+  writes revoked, ledger types `card_funding` / `card_spend` / `card_refund`,
+  and seeds `virtual_card` and `virtual_card_funding` as **false**. Edge
+  Function `supabase/functions/virtual-card/` verifies Stripe-style webhook
+  signatures, rejects any payload containing card data, whitelists stored and
+  public fields, and fails closed on issuance. 14 Node tests pass. The Wallet
+  screen shows an honest "Virtual card — Soon" card; there is no fake flow.
+  `docs/VIRTUAL_CARD.md` lists the issuer, KYC, PCI, licensing and support
+  gates that are still unmet.
+- **WLT-01 / WLT-03 wallet hardening.** Migration
+  `20261204000200_wallet_idempotency_payload_binding.sql` adds a trigger that
+  rejects reuse of an idempotency key with a different payload, rewrites
+  `create_topup_intent` under an advisory lock with explicit conflict
+  detection, and requires a non-empty provider transaction id in
+  `credit_wallet_from_settlement`. `20261204000300_wallet_housekeeping.sql`
+  adds `expire_stale_topup_intents` (service-role only, refuses windows under
+  one hour, `for update skip locked`) and supporting indexes. The wallet quick
+  action is now labelled "Top up" (PR #207) and still reports honestly that
+  coin funding is unavailable.
+
+**Not done, and not claimed**
+
+- Migrations are **not applied** to any Supabase project. The live migration
+  history must be reconciled before they are.
+- The Android code has **not been compiled** on this machine (no JDK or Android
+  SDK); compile and unit-test verification is delegated to GitHub Actions.
+- No physical-device QA: app lock, Recents preview, FLAG_SECURE, wallet states,
+  calls, push and media remain untested on hardware.
+- No issuer contract, KYC provider, BIN or sandbox integration exists, so the
+  virtual card is not a feature, only a set of rails.
+- Play rollout, signing verification and account-deletion end-to-end checks are
+  untouched by this branch.
+
 ## P0 — Wallet and virtual card
 
 ### WLT-01 — Preserve and finish the existing GaGa Coins wallet

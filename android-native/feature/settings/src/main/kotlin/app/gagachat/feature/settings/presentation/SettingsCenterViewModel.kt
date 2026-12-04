@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.gagachat.core.data.preferences.ExpandedSettingsPreferences
 import app.gagachat.core.data.preferences.SettingsCenterPreferences
+import app.gagachat.core.data.preferences.SettingsEffects
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -65,6 +66,13 @@ class SettingsCenterViewModel @Inject constructor(
      * control is device-only and stays in the expansion store.
      */
     fun setToggle(key: String, value: Boolean) {
+        // Defence in depth for Settings Truth: the UI already renders planned
+        // controls as "Soon", but a future call site must not be able to persist
+        // a value that no production code consumes.
+        if (!SettingsEffects.isLive(key)) {
+            _saveError.value = "This setting is planned and is not active yet."
+            return
+        }
         viewModelScope.launch {
             _saveError.value = null
             try {
@@ -92,6 +100,10 @@ class SettingsCenterViewModel @Inject constructor(
     }
 
     fun setChoice(key: String, value: String) {
+        if (!SettingsEffects.isLive(key)) {
+            _saveError.value = "This setting is planned and is not active yet."
+            return
+        }
         viewModelScope.launch { prefs.setChoice(key, value) }
     }
 

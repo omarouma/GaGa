@@ -6,7 +6,11 @@ import base64
 import json
 import re
 import subprocess
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import check_settings_truth  # noqa: E402  (same-directory CI guard)
 
 ROOT = Path(__file__).resolve().parents[2]
 PRIVATE_KEY = re.compile(rb"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----\s+[A-Za-z0-9+/=\r\n]{80,}-----END (?:RSA |EC |OPENSSH )?PRIVATE KEY-----")
@@ -64,9 +68,15 @@ def main() -> int:
         path = ROOT / name
         if path.is_file():
             failures.extend(f'{name}: {kind}' for kind in credential_findings(path))
+    # Settings Truth is a source-level check too, and this script is the one
+    # source scan that CI already runs on every push and pull request. Wiring it
+    # here means the guard is enforced without a second workflow entry.
+    failures.extend(
+        f'Settings Truth: {problem}' for problem in check_settings_truth.validate(ROOT)
+    )
     for failure in failures:
         print(failure)
-    print('Credential scan: failed' if failures else 'Credential scan: passed (tracked working tree only)')
+    print('Source scan: failed' if failures else 'Source scan: passed (tracked working tree only)')
     return bool(failures)
 
 
