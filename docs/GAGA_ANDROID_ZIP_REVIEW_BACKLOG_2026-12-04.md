@@ -58,6 +58,39 @@ has been flipped.
   action is now labelled "Top up" (PR #207) and still reports honestly that
   coin funding is unavailable.
 
+- **Release artifacts verified and published.** `ci/verify_artifact_signature.py`
+  verifies the shipped bytes with no JDK: it parses the APK Signing Block and
+  checks both v3 and v2 against the chunked 1 MiB digest, including the EOCD
+  central-directory-offset rewrite the spec requires; for the AAB it walks the
+  v1 PKCS#7 over all 714 manifest entries. Both artifacts verify against the
+  pinned certificate `89194484…5b40`, independently agreeing with the
+  checked-in `apksigner` output. The 2.9.0 APK and AAB are published at
+  `releases/tag/android-2.9.0` and `releases/tag/bundle-2.9.0`, and the live
+  URLs were re-downloaded and hashed to confirm they serve those exact bytes.
+  The update manifest previously advertised `gagachat.app/downloads/gaga-latest.apk`,
+  a redirect still pointing at 2.8.24, so clients were offered a binary whose
+  hash could never match; it now names immutable release URLs, and two
+  regression tests forbid any mutable alias from returning.
+- **Play Integrity verification (server side).** The repository had no Play
+  Integrity integration at all. `supabase/functions/play-integrity/` now issues
+  nonces and evaluates the twelve checks — package name, token age, clock skew,
+  nonce match, licensing, `PLAY_RECOGNIZED`, certificate pin, version code,
+  device integrity, device activity, Play Protect, app-access risk — with a
+  stable reason code per failure. Nonces are consumed before the Google call so
+  a replay cannot be amplified. `20261204000400_play_integrity.sql` adds
+  RLS-locked, append-only challenge and verdict tables. 26 Node tests pass,
+  including the Play Console sample below. `ci/check_integrity_pins.py` fails CI
+  if the verifier's certificate pin, package name or minimum version code drifts
+  from the keystore we sign with. **This is verification, not enforcement:** no
+  Android client integration exists and the API is not enabled in the Cloud
+  project, so nothing calls it yet.
+- **Two long-failing instrumented tests fixed.** The location card ran 252dp
+  against its own 220dp budget; the map preview is a thumbnail (tapping opens
+  the full viewer), so it is now 80dp and the card is 212dp. `VideoReviewSheet`
+  titled itself "Send video" while the send button said the same, making every
+  matcher in `VideoReviewSheetTest` ambiguous; the title now reads "Review
+  video" and the test asserts exactly one "Send video" node exists.
+
 **Not done, and not claimed**
 
 - Migrations are **not applied** to any Supabase project. The live migration
@@ -68,8 +101,11 @@ has been flipped.
   calls, push and media remain untested on hardware.
 - No issuer contract, KYC provider, BIN or sandbox integration exists, so the
   virtual card is not a feature, only a set of rails.
-- Play rollout, signing verification and account-deletion end-to-end checks are
-  untouched by this branch.
+- Play Integrity is **not enforced**. Enabling the API, linking the Cloud
+  project to the Play listing, and writing the Android client are all still
+  outstanding; `docs/PLAY_INTEGRITY.md` lists them.
+- Play rollout and account-deletion end-to-end checks are untouched by this
+  branch.
 
 ## P0 — Wallet and virtual card
 
