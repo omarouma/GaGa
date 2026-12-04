@@ -4,6 +4,8 @@ import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -431,6 +433,7 @@ private fun EditGroupDialog(
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun GroupHeader(group: Group, access: GroupAccess) {
     androidx.compose.material3.Surface(
@@ -450,19 +453,30 @@ private fun GroupHeader(group: Group, access: GroupAccess) {
                 text = group.name,
                 style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
-            if (!group.description.isNullOrBlank()) {
+            group.description?.takeIf { it.isNotBlank() }?.let { description ->
                 Spacer(Modifier.height(GagaDimens.space4))
                 Text(
-                    text = group.description!!,
+                    text = description,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             Spacer(Modifier.height(GagaDimens.space12))
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(GagaDimens.space8),
-                verticalAlignment = Alignment.CenterVertically,
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(
+                    GagaDimens.space8,
+                    Alignment.CenterHorizontally,
+                ),
+                verticalArrangement = Arrangement.spacedBy(GagaDimens.space8),
             ) {
                 androidx.compose.material3.Surface(
                     shape = MaterialTheme.shapes.small,
