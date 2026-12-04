@@ -292,6 +292,7 @@ fun EarlyAccessToggle(
     title: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
+    key: String? = null,
 ) {
     SettingsGroup("EARLY ACCESS") {
         ToggleRow(
@@ -304,6 +305,7 @@ fun EarlyAccessToggle(
             checked = checked,
             onCheckedChange = onCheckedChange,
             icon = Icons.Outlined.NotificationsActive,
+            key = key,
         )
     }
 }
