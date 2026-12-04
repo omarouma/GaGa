@@ -425,13 +425,25 @@ private fun CallSurface(
 
         // Inside the PiP window there is no room for chrome: the media is the UI.
         if (!inPip) {
-            CallHeader(state = state, modifier = Modifier.align(Alignment.TopCenter))
-            ReconnectBanner(
-                visible = state.isReconnecting,
+            // Keep reconnect feedback in normal layout flow beneath the
+            // variable-height header. A fixed offset overlaps encrypted/group
+            // metadata and network-quality rows on expanded call headers.
+            Column(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = 148.dp, start = GagaDimens.space16, end = GagaDimens.space16),
-            )
+                    .fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                CallHeader(state = state)
+                ReconnectBanner(
+                    visible = state.isReconnecting,
+                    modifier = Modifier.padding(
+                        top = GagaDimens.space8,
+                        start = GagaDimens.space16,
+                        end = GagaDimens.space16,
+                    ),
+                )
+            }
             CallQuickActions(
                 onAudioRoute = { showAudioSheet = true },
                 onDiagnostics = { showDiagnostics = true },
