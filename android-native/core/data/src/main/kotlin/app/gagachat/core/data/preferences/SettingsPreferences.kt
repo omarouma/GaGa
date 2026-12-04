@@ -10,6 +10,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import app.gagachat.core.data.security.AppLockTimeout
 import app.gagachat.core.model.AccountPrivacy
 import app.gagachat.core.model.PrivacyAudience
 import app.gagachat.core.network.rest.SupabaseRestApi
@@ -162,6 +163,8 @@ class SettingsPreferences @Inject constructor(
     private val mediaPolicyKey = stringPreferencesKey("media_policy")
     private val autoDownloadKey = booleanPreferencesKey("auto_download_media")
     private val appLockKey = booleanPreferencesKey("app_lock_enabled")
+    private val appLockTimeoutKey = stringPreferencesKey("app_lock_timeout")
+    private val appLockHideRecentsKey = booleanPreferencesKey("app_lock_hide_recents")
     private val layoutSizeKey = stringPreferencesKey("layout_size")
     private val textScaleKey = stringPreferencesKey("text_scale")
     private val languageKey = stringPreferencesKey("app_language")
@@ -234,6 +237,23 @@ class SettingsPreferences @Inject constructor(
 
     val appLockEnabled: Flow<Boolean> =
         context.settingsDataStore.data.map { it[appLockKey] ?: false }
+
+    /**
+     * Grace period before App Lock re-arms (Master Spec §C — security).
+     * Defaults to [AppLockTimeout.IMMEDIATELY], which preserves the previous
+     * always-lock behaviour for existing users.
+     */
+    val appLockTimeout: Flow<AppLockTimeout> =
+        context.settingsDataStore.data.map { AppLockTimeout.fromName(it[appLockTimeoutKey]) }
+
+    /**
+     * Whether the Android Recents (task switcher) thumbnail is suppressed while
+     * App Lock is on. Defaults to true: if a user asked for a lock, leaking a
+     * screenshot of their last conversation into the task switcher would defeat
+     * the point. Only meaningful when [appLockEnabled] is true.
+     */
+    val appLockHideRecents: Flow<Boolean> =
+        context.settingsDataStore.data.map { it[appLockHideRecentsKey] ?: true }
 
     val layoutSize: Flow<app.gagachat.core.model.LayoutSize> =
         context.settingsDataStore.data.map { prefs ->
@@ -309,6 +329,12 @@ class SettingsPreferences @Inject constructor(
 
     suspend fun setAppLockEnabled(value: Boolean) =
         context.settingsDataStore.edit { it[appLockKey] = value }
+
+    suspend fun setAppLockTimeout(value: AppLockTimeout) =
+        context.settingsDataStore.edit { it[appLockTimeoutKey] = value.name }
+
+    suspend fun setAppLockHideRecents(value: Boolean) =
+        context.settingsDataStore.edit { it[appLockHideRecentsKey] = value }
 
     suspend fun setTextScale(value: TextScale) =
         context.settingsDataStore.edit { it[textScaleKey] = value.name }

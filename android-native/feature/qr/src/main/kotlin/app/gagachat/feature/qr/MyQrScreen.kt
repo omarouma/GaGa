@@ -93,6 +93,10 @@ fun MyQrScreen(
     onScan: () -> Unit = {},
     viewModel: MyQrViewModel = hiltViewModel(),
 ) {
+    // The QR payload is a durable identifier for this account: a screenshot of
+    // it can be replayed by anyone who obtains it. Block capture while the code
+    // is on screen (App Lock does not cover an unlocked device).
+    app.gagachat.core.ui.security.SensitiveScreenEffect()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }

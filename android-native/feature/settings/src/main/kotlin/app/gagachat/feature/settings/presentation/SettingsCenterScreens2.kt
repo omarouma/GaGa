@@ -45,22 +45,22 @@ fun WidgetsShortcutsSettingsScreen(
         ) {
             SettingsBanner("Widgets never reveal private messages, balances or sensitive reminders unless you allow it below.")
             SettingsGroup("WIDGETS") {
-                ToggleRow("Today widget", s.toggle("widgets.today", false), { vm.setToggle("widgets.today", it) }, icon = Icons.Outlined.Widgets)
-                ToggleRow("Upcoming reminders widget", s.toggle("widgets.reminders", false), { vm.setToggle("widgets.reminders", it) })
-                ToggleRow("Task checklist widget", s.toggle("widgets.tasks", false), { vm.setToggle("widgets.tasks", it) })
+                ToggleRow("Today widget", s.toggle("widgets.today", false), { vm.setToggle("widgets.today", it) }, key = "widgets.today", icon = Icons.Outlined.Widgets)
+                ToggleRow("Upcoming reminders widget", s.toggle("widgets.reminders", false), { vm.setToggle("widgets.reminders", it) }, key = "widgets.reminders")
+                ToggleRow("Task checklist widget", s.toggle("widgets.tasks", false), { vm.setToggle("widgets.tasks", it) }, key = "widgets.tasks")
             }
             SettingsGroup("SHORTCUTS") {
-                ToggleRow("Favorite contact shortcut", s.toggle("widgets.favoriteContact", false), { vm.setToggle("widgets.favoriteContact", it) })
-                ToggleRow("New chat shortcut", s.toggle("widgets.newChat", false), { vm.setToggle("widgets.newChat", it) })
-                ToggleRow("Quick expense entry", s.toggle("widgets.quickExpense", false), { vm.setToggle("widgets.quickExpense", it) })
-                ToggleRow("Create reminder shortcut", s.toggle("widgets.createReminder", false), { vm.setToggle("widgets.createReminder", it) })
-                ToggleRow("Quick SOS shortcut", s.toggle("widgets.quickSos", false), { vm.setToggle("widgets.quickSos", it) })
-                ToggleRow("Pinned Circle shortcut", s.toggle("widgets.pinnedCircle", false), { vm.setToggle("widgets.pinnedCircle", it) })
-                ToggleRow("Notification quick actions", s.toggle("widgets.notificationActions", true), { vm.setToggle("widgets.notificationActions", it) })
+                ToggleRow("Favorite contact shortcut", s.toggle("widgets.favoriteContact", false), { vm.setToggle("widgets.favoriteContact", it) }, key = "widgets.favoriteContact")
+                ToggleRow("New chat shortcut", s.toggle("widgets.newChat", false), { vm.setToggle("widgets.newChat", it) }, key = "widgets.newChat")
+                ToggleRow("Quick expense entry", s.toggle("widgets.quickExpense", false), { vm.setToggle("widgets.quickExpense", it) }, key = "widgets.quickExpense")
+                ToggleRow("Create reminder shortcut", s.toggle("widgets.createReminder", false), { vm.setToggle("widgets.createReminder", it) }, key = "widgets.createReminder")
+                ToggleRow("Quick SOS shortcut", s.toggle("widgets.quickSos", false), { vm.setToggle("widgets.quickSos", it) }, key = "widgets.quickSos")
+                ToggleRow("Pinned Circle shortcut", s.toggle("widgets.pinnedCircle", false), { vm.setToggle("widgets.pinnedCircle", it) }, key = "widgets.pinnedCircle")
+                ToggleRow("Notification quick actions", s.toggle("widgets.notificationActions", true), { vm.setToggle("widgets.notificationActions", it) }, key = "widgets.notificationActions")
             }
             SettingsGroup("PRIVACY") {
-                ToggleRow("Hide sensitive widget content", s.toggle("widgets.hideSensitive", true), { vm.setToggle("widgets.hideSensitive", it) })
-                ChoiceRow("Lock-screen privacy", listOf("Hide all", "Show sender", "Show all"), s.choice("widgets.lockScreenPrivacy", "Show sender"), { vm.setChoice("widgets.lockScreenPrivacy", it) })
+                ToggleRow("Hide sensitive widget content", s.toggle("widgets.hideSensitive", true), { vm.setToggle("widgets.hideSensitive", it) }, key = "widgets.hideSensitive")
+                ChoiceRow("Lock-screen privacy", listOf("Hide all", "Show sender", "Show all"), s.choice("widgets.lockScreenPrivacy", "Show sender"), { vm.setChoice("widgets.lockScreenPrivacy", it) }, key = "widgets.lockScreenPrivacy")
             }
         }
     }
@@ -92,7 +92,7 @@ fun BusinessTeamSettingsScreen(
             EarlyAccessToggle(
                 title = "Notify me about Business & Team",
                 checked = s.toggle("comingSoon.business.notify", false),
-                onCheckedChange = { vm.setToggle("comingSoon.business.notify", it) },
+                onCheckedChange = { vm.setToggle("comingSoon.business.notify", it) }, key = "comingSoon.business.notify",
             )
             SettingsNote("Administrators will manage business-owned records — never unrestricted private chats or personal tasks.")
         }
@@ -114,16 +114,16 @@ fun AntiSpamTrustSettingsScreen(
         ) {
             SettingsBanner("Core safety protections stay active where legally or operationally required, even if optional AI features are turned off.")
             SettingsGroup("FILTERING") {
-                ToggleRow("Spam filtering for unknown senders", s.toggle("trust.spamFilter", true), { vm.setToggle("trust.spamFilter", it) }, icon = Icons.Outlined.Shield)
-                ToggleRow("Suspected scam warnings", s.toggle("trust.scamWarnings", true), { vm.setToggle("trust.scamWarnings", it) })
-                ToggleRow("Suspicious link warnings", s.toggle("trust.urlWarnings", true), { vm.setToggle("trust.urlWarnings", it) })
-                ToggleRow("Message-request filtering", s.toggle("trust.messageRequests", true), { vm.setToggle("trust.messageRequests", it) })
-                ToggleRow("Repeated invitation protection", s.toggle("trust.repeatedInvites", true), { vm.setToggle("trust.repeatedInvites", it) })
+                ToggleRow("Spam filtering for unknown senders", s.toggle("trust.spamFilter", true), { vm.setToggle("trust.spamFilter", it) }, key = "trust.spamFilter", icon = Icons.Outlined.Shield)
+                ToggleRow("Suspected scam warnings", s.toggle("trust.scamWarnings", true), { vm.setToggle("trust.scamWarnings", it) }, key = "trust.scamWarnings")
+                ToggleRow("Suspicious link warnings", s.toggle("trust.urlWarnings", true), { vm.setToggle("trust.urlWarnings", it) }, key = "trust.urlWarnings")
+                ToggleRow("Message-request filtering", s.toggle("trust.messageRequests", true), { vm.setToggle("trust.messageRequests", it) }, key = "trust.messageRequests")
+                ToggleRow("Repeated invitation protection", s.toggle("trust.repeatedInvites", true), { vm.setToggle("trust.repeatedInvites", it) }, key = "trust.repeatedInvites")
             }
             SettingsGroup("CALLS & ACCOUNTS") {
-                ChoiceRow("Unknown callers", listOf("Allow", "Silence", "Block"), s.choice("trust.unknownCallers", "Silence"), { vm.setChoice("trust.unknownCallers", it) })
+                ChoiceRow("Unknown callers", listOf("Allow", "Silence", "Block"), s.choice("trust.unknownCallers", "Silence"), { vm.setChoice("trust.unknownCallers", it) }, key = "trust.unknownCallers")
                 ActionRow("Blocked account management", "Review and unblock accounts", onClick = onOpenBlocked)
-                ToggleRow("Security alerts", s.toggle("trust.securityAlerts", true), { vm.setToggle("trust.securityAlerts", it) })
+                ToggleRow("Security alerts", s.toggle("trust.securityAlerts", true), { vm.setToggle("trust.securityAlerts", it) }, key = "trust.securityAlerts")
             }
             SettingsGroup("REPORTING") {
                 InfoRow("Reported content history", "See what you've reported")
@@ -160,7 +160,7 @@ fun PremiumSettingsScreen(
             EarlyAccessToggle(
                 title = "Notify me about GaGa Premium",
                 checked = s.toggle("comingSoon.premium.notify", false),
-                onCheckedChange = { vm.setToggle("comingSoon.premium.notify", it) },
+                onCheckedChange = { vm.setToggle("comingSoon.premium.notify", it) }, key = "comingSoon.premium.notify",
             )
         }
     }
@@ -190,7 +190,7 @@ fun DeliveryServicesSettingsScreen(
             EarlyAccessToggle(
                 title = "Notify me about Delivery & Services",
                 checked = s.toggle("comingSoon.delivery.notify", false),
-                onCheckedChange = { vm.setToggle("comingSoon.delivery.notify", it) },
+                onCheckedChange = { vm.setToggle("comingSoon.delivery.notify", it) }, key = "comingSoon.delivery.notify",
             )
         }
     }
@@ -210,22 +210,22 @@ fun PersonalDashboardSettingsScreen(
         ) {
             SettingsNote("These preferences shape the whole GaGa experience, not just Today.")
             SettingsGroup("NAVIGATION") {
-                ChoiceRow("Default opening tab", listOf("Chats", "Today"), s.choice("dashboard.defaultTab", "Chats"), { vm.setChoice("dashboard.defaultTab", it) }, icon = Icons.Outlined.Dashboard)
-                ChoiceRow("View density", listOf("Compact", "Comfortable"), s.choice("dashboard.density", "Comfortable"), { vm.setChoice("dashboard.density", it) })
-                ToggleRow("Remember last Today filter", s.toggle("dashboard.rememberFilter", true), { vm.setToggle("dashboard.rememberFilter", it) })
-                ToggleRow("Show recommended actions", s.toggle("dashboard.recommended", true), { vm.setToggle("dashboard.recommended", it) })
-                ToggleRow("Personalized welcome summary", s.toggle("dashboard.welcomeSummary", true), { vm.setToggle("dashboard.welcomeSummary", it) })
+                ChoiceRow("Default opening tab", listOf("Chats", "Today"), s.choice("dashboard.defaultTab", "Chats"), { vm.setChoice("dashboard.defaultTab", it) }, key = "dashboard.defaultTab", icon = Icons.Outlined.Dashboard)
+                ChoiceRow("View density", listOf("Compact", "Comfortable"), s.choice("dashboard.density", "Comfortable"), { vm.setChoice("dashboard.density", it) }, key = "dashboard.density")
+                ToggleRow("Remember last Today filter", s.toggle("dashboard.rememberFilter", true), { vm.setToggle("dashboard.rememberFilter", it) }, key = "dashboard.rememberFilter")
+                ToggleRow("Show recommended actions", s.toggle("dashboard.recommended", true), { vm.setToggle("dashboard.recommended", it) }, key = "dashboard.recommended")
+                ToggleRow("Personalized welcome summary", s.toggle("dashboard.welcomeSummary", true), { vm.setToggle("dashboard.welcomeSummary", it) }, key = "dashboard.welcomeSummary")
             }
             SettingsGroup("LAYOUT") {
                 InfoRow("Reorder Today cards", "Drag cards to reorder")
                 InfoRow("Pin frequently used features", "Keep favourites within reach")
                 InfoRow("Hide unused modules", "Tidy up your dashboard")
                 InfoRow("Default quick actions", "Choose which actions appear first")
-                ActionRow("Restore original layout", "Reset the dashboard arrangement", confirmation = "Dashboard layout restored") { vm.clearValue("dashboard.layoutResetAt") }
+                ComingSoonRow("Restore original layout", "Dashboard layout customisation is not implemented yet")
             }
             SettingsGroup("FORMATS") {
-                ChoiceRow("Date format", listOf("Auto", "DD/MM/YYYY", "MM/DD/YYYY"), s.choice("dashboard.dateFormat", "Auto"), { vm.setChoice("dashboard.dateFormat", it) })
-                ChoiceRow("Preferred currency", listOf("USD", "EUR", "GBP", "BDT", "INR"), s.choice("dashboard.currency", "USD"), { vm.setChoice("dashboard.currency", it) })
+                ChoiceRow("Date format", listOf("Auto", "DD/MM/YYYY", "MM/DD/YYYY"), s.choice("dashboard.dateFormat", "Auto"), { vm.setChoice("dashboard.dateFormat", it) }, key = "dashboard.dateFormat")
+                ChoiceRow("Preferred currency", listOf("USD", "EUR", "GBP", "BDT", "INR"), s.choice("dashboard.currency", "USD"), { vm.setChoice("dashboard.currency", it) }, key = "dashboard.currency")
             }
         }
     }

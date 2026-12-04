@@ -3,6 +3,7 @@ package app.gagachat.feature.settings.presentation
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.gagachat.core.data.security.AppLockTimeout
 import app.gagachat.core.data.preferences.AppLanguage
 import app.gagachat.core.data.preferences.CallToneStyle
 import app.gagachat.core.data.preferences.ChatBackground
@@ -66,6 +67,8 @@ data class SettingsUiState(
     val autoDownloadEnabled: Boolean = true,
     val liteModeEnabled: Boolean = false,
     val appLockEnabled: Boolean = false,
+    val appLockTimeout: AppLockTimeout = AppLockTimeout.IMMEDIATELY,
+    val appLockHideRecents: Boolean = true,
     val layoutSize: app.gagachat.core.model.LayoutSize = app.gagachat.core.model.LayoutSize.COMPACT,
     val textScale: TextScale = TextScale.DEFAULT,
     val language: AppLanguage = AppLanguage.ENGLISH,
@@ -215,6 +218,16 @@ class SettingsViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
+            settingsPreferences.appLockTimeout.collect { v ->
+                _state.update { it.copy(appLockTimeout = v) }
+            }
+        }
+        viewModelScope.launch {
+            settingsPreferences.appLockHideRecents.collect { v ->
+                _state.update { it.copy(appLockHideRecents = v) }
+            }
+        }
+        viewModelScope.launch {
             settingsPreferences.layoutSize.collect { v -> _state.update { it.copy(layoutSize = v) } }
         }
         viewModelScope.launch {
@@ -335,6 +348,12 @@ class SettingsViewModel @Inject constructor(
 
     fun setAppLockEnabled(enabled: Boolean) =
         viewModelScope.launch { settingsPreferences.setAppLockEnabled(enabled) }
+
+    fun setAppLockTimeout(timeout: AppLockTimeout) =
+        viewModelScope.launch { settingsPreferences.setAppLockTimeout(timeout) }
+
+    fun setAppLockHideRecents(hide: Boolean) =
+        viewModelScope.launch { settingsPreferences.setAppLockHideRecents(hide) }
 
     fun setLayoutSize(size: app.gagachat.core.model.LayoutSize) =
         viewModelScope.launch { settingsPreferences.setLayoutSize(size) }

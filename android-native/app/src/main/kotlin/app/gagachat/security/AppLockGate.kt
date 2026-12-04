@@ -3,6 +3,7 @@ package app.gagachat.security
 import android.app.Activity
 import android.app.KeyguardManager
 import android.content.Context
+import android.os.SystemClock
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -32,6 +33,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import app.gagachat.core.data.security.AppLockPolicy
+import app.gagachat.core.data.security.AppLockTimeout
 
 /**
  * App Lock (Master Spec §C — security).
@@ -39,28 +42,57 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
  * When the user enables App Lock we gate the whole UI behind the device
  * credential (PIN / pattern / password / biometric) using the platform
  * [KeyguardManager]. This needs no extra dependency and reuses whatever the
- * device already trusts. The gate re-arms every time the app leaves the
- * foreground, so a resumed app always asks for the credential again.
+ * device already trusts.
+ *
+ * The gate re-arms after the app has been in the background for longer than
+ * [timeout]. The decision itself lives in [AppLockPolicy] so it can be unit
+ * tested; this composable only feeds it timestamps from
+ * [SystemClock.elapsedRealtime], which is monotonic and immune to the user
+ * changing the wall clock.
  */
 @Composable
 fun AppLockGate(
     enabled: Boolean,
+    timeout: AppLockTimeout = AppLockTimeout.IMMEDIATELY,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
     var unlocked by remember { mutableStateOf(!enabled) }
+    // elapsedRealtime when the app last left the foreground, or null when we
+    // have no trustworthy reference (cold start / process death).
+    var backgroundedAt by remember { mutableStateOf<Long?>(null) }
+    // Guards against re-locking during the very first ON_START of a cold launch,
+    // which would otherwise stack a second credential prompt.
+    var hasStartedOnce by remember { mutableStateOf(false) }
 
     // Re-arm whenever the setting is turned on.
     LaunchedEffect(enabled) {
-        if (enabled) unlocked = false else unlocked = true
+        unlocked = if (enabled) false else true
     }
 
-    // Re-arm when the app is backgrounded, so returning to it re-prompts.
     val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(enabled, lifecycleOwner) {
+    DisposableEffect(enabled, lifecycleOwner, timeout) {
         if (!enabled) return@DisposableEffect onDispose { }
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP) unlocked = false
+            when (event) {
+                Lifecycle.Event.ON_STOP -> {
+                    backgroundedAt = SystemClock.elapsedRealtime()
+                }
+
+                Lifecycle.Event.ON_START -> {
+                    if (hasStartedOnce) {
+                        val lock = AppLockPolicy.shouldLock(
+                            lastBackgroundedAt = backgroundedAt,
+                            now = SystemClock.elapsedRealtime(),
+                            timeout = timeout,
+                        )
+                        if (lock) unlocked = false
+                    }
+                    hasStartedOnce = true
+                }
+
+                else -> Unit
+            }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }

@@ -1,6 +1,7 @@
 package app.gagachat.feature.settings.presentation
 
 import app.gagachat.core.model.PrivacyAudience
+import app.gagachat.core.data.security.AppLockTimeout
 import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -36,6 +37,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Accessibility
 import androidx.compose.material.icons.outlined.BatteryAlert
 import androidx.compose.material.icons.outlined.CameraAlt
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
@@ -1116,6 +1119,7 @@ fun SecuritySettingsScreen(
     val secureDevice = (context.getSystemService(android.content.Context.KEYGUARD_SERVICE) as? android.app.KeyguardManager)?.isDeviceSecure == true
     var passwordVisible by remember { mutableStateOf(false) }
     var sessionsVisible by remember { mutableStateOf(false) }
+    var timeoutVisible by remember { mutableStateOf(false) }
     var currentPassword by remember { mutableStateOf("") }
     var newPassword by remember { mutableStateOf("") }
     var confirmation by remember { mutableStateOf("") }
@@ -1137,6 +1141,45 @@ fun SecuritySettingsScreen(
                 if (!session.isCurrent) TextButton(onClick = { viewModel.revokeSession(session.id, currentPassword); currentPassword = "" }, enabled = !state.securityBusy) { Text("Revoke") }
             }
         } }, confirmButton = { TextButton(onClick = { viewModel.revokeSession(null, currentPassword); currentPassword = "" }, enabled = !state.securityBusy) { Text("Sign out others") } }, dismissButton = { TextButton(onClick = viewModel::loadSessions) { Text("Refresh") } })
+    if (timeoutVisible) {
+        AlertDialog(
+            onDismissRequest = { timeoutVisible = false },
+            title = { Text("Lock after") },
+            text = {
+                Column {
+                    Text(
+                        "How long GaGa can stay in the background before it asks for your device unlock again.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    AppLockTimeout.entries.forEach { option ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .selectable(
+                                    selected = state.appLockTimeout == option,
+                                    onClick = {
+                                        viewModel.setAppLockTimeout(option)
+                                        timeoutVisible = false
+                                    },
+                                )
+                                .padding(vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(
+                                selected = state.appLockTimeout == option,
+                                onClick = {
+                                    viewModel.setAppLockTimeout(option)
+                                    timeoutVisible = false
+                                },
+                            )
+                            Text(option.settingsLabel(), modifier = Modifier.padding(start = 8.dp))
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { timeoutVisible = false }) { Text("Close") } },
+        )
+    }
     GagaScaffold(title = "Security", onBack = onBack) { padding ->
         Column(
             modifier = Modifier
@@ -1157,6 +1200,33 @@ fun SecuritySettingsScreen(
                     )
                 },
             )
+            if (state.appLockEnabled) {
+                GagaSettingsRow(
+                    title = "Lock after",
+                    subtitle = state.appLockTimeout.settingsLabel(),
+                    onClick = { timeoutVisible = true },
+                    leadingIcon = Icons.Outlined.Schedule,
+                )
+                GagaDivider()
+                val recentsSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                GagaSettingsRow(
+                    title = "Hide preview in Recents",
+                    subtitle = if (recentsSupported) {
+                        "Blanks the task-switcher thumbnail so your last chat is not visible"
+                    } else {
+                        "Requires Android 13 or newer. This device cannot hide it without blocking screenshots everywhere."
+                    },
+                    leadingIcon = Icons.Outlined.VisibilityOff,
+                    trailing = {
+                        Switch(
+                            checked = state.appLockHideRecents && recentsSupported,
+                            enabled = recentsSupported,
+                            onCheckedChange = viewModel::setAppLockHideRecents,
+                        )
+                    },
+                )
+                GagaDivider()
+            }
             GagaDivider()
             GagaSettingsRow(title = "Change password", subtitle = "Verify your current password before changing it", onClick = { passwordVisible = true })
             GagaSettingsRow(title = "Active sessions", subtitle = "Review devices and sign out other sessions", onClick = { sessionsVisible = true; viewModel.loadSessions() })
@@ -1412,3 +1482,12 @@ private const val LICENSES_TEXT =
         "• WebRTC (io.github.webrtc-sdk) — BSD 3-Clause License\n\n" +
         "Full licence texts are available from each project's repository. " +
         "Thank you to the maintainers of these projects."
+
+
+/** Human-readable App Lock grace period for the Security screen. */
+private fun AppLockTimeout.settingsLabel(): String = when (this) {
+    AppLockTimeout.IMMEDIATELY -> "Immediately"
+    AppLockTimeout.THIRTY_SECONDS -> "After 30 seconds"
+    AppLockTimeout.ONE_MINUTE -> "After 1 minute"
+    AppLockTimeout.FIVE_MINUTES -> "After 5 minutes"
+}

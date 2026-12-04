@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import app.gagachat.core.data.preferences.SettingsEffects
 import app.gagachat.core.ui.component.GagaDivider
 import app.gagachat.core.ui.component.GagaSectionHeader
 import app.gagachat.core.ui.component.GagaSettingsRow
@@ -86,7 +87,15 @@ fun ToggleRow(
     icon: ImageVector? = null,
     enabled: Boolean = true,
     confirmation: String? = null,
+    key: String? = null,
 ) {
+    // Settings Truth: a registered-but-planned control must never render as an
+    // active switch. It becomes an explanatory "Soon" row instead. Unknown keys
+    // are treated as planned, so a new control cannot silently ship as live.
+    if (key != null && !SettingsEffects.isLive(key)) {
+        ComingSoonRow(title = title, subtitle = subtitle)
+        return
+    }
     val notify = rememberSettingsNotifier()
     val handleChange: (Boolean) -> Unit = { newValue ->
         onCheckedChange(newValue)
@@ -122,7 +131,14 @@ fun ChoiceRow(
     subtitle: String? = null,
     icon: ImageVector? = null,
     enabled: Boolean = true,
+    key: String? = null,
 ) {
+    // Settings Truth: planned choices are explanatory rows, not radio dialogs
+    // that persist a value nothing consumes.
+    if (key != null && !SettingsEffects.isLive(key)) {
+        ComingSoonRow(title = title, subtitle = subtitle)
+        return
+    }
     var open by remember { mutableStateOf(false) }
     val notify = rememberSettingsNotifier()
     if (open) {
@@ -276,6 +292,7 @@ fun EarlyAccessToggle(
     title: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
+    key: String? = null,
 ) {
     SettingsGroup("EARLY ACCESS") {
         ToggleRow(
@@ -288,6 +305,7 @@ fun EarlyAccessToggle(
             checked = checked,
             onCheckedChange = onCheckedChange,
             icon = Icons.Outlined.NotificationsActive,
+            key = key,
         )
     }
 }

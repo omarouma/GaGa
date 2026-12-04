@@ -11,6 +11,102 @@ The current repository already contains a meaningful native wallet foundation: s
 
 The archive adds important wallet/card specifications and a Settings Truth discipline. The current `main` tree audit did not find the archive's `docs/VIRTUAL_CARD.md`, `docs/SETTINGS_TRUTH.md`, or `android-native/ci/check_settings_truth.py`; no virtual-card issuer implementation or virtual-card migration was found in the current `main` tree. Treat these as missing from the inspected branch unless a later branch or unindexed path proves otherwise.
 
+## Implementation status — `feat/p0-settings-truth-wallet-hardening`
+
+This section records what the branch actually contains, so the backlog above
+stays a plan rather than a claim. Nothing here is deployed, and no feature flag
+has been flipped.
+
+**Done on the branch, verified locally**
+
+- **SET-01 Settings Truth.** `core/data/.../preferences/SettingsEffects.kt`
+  registers 109 keys with an explicit `LIVE` / `PLANNED` status; 8 are LIVE.
+  `android-native/ci/check_settings_truth.py` fails the build on an
+  unregistered key, a preference row without its `key = "<key>"` argument, a
+  LIVE key with no production consumer, a fake `ActionRow { vm.clearValue() }`
+  switch, or a missing `SettingsEffects.isLive(key)` guard. It is invoked from
+  `ci/verify_release_privacy.py`, the source scan that the existing
+  `release-privacy` workflow already runs on every push and pull request, and
+  `ci/test_settings_truth.py` adds 8 passing unit tests.
+  `docs/SETTINGS_TRUTH.md` documents the discipline and the LIVE inventory.
+- **SET-02 App Lock.** `AppLockPolicy` + `AppLockTimeout`
+  (immediately / 30s / 1m / 5m) with 6 passing JUnit tests. The gate uses
+  `SystemClock.elapsedRealtime()` and fails closed on a missing timestamp or a
+  negative delta (reboot / clock rollback). Settings exposes "Lock after" and
+  "Hide preview in Recents" (the latter honest about being Android 13+ only).
+  `SensitiveScreenEffect` applies `FLAG_SECURE`, and is wired into the QR
+  screen because a QR payload is a replayable account identifier.
+- **WLT-02 Virtual card — rails only.** Migration
+  `20261204000100_virtual_card.sql` adds display-metadata-only `virtual_cards`,
+  a replay-protected `virtual_card_events` inbox, RLS select-own with client
+  writes revoked, ledger types `card_funding` / `card_spend` / `card_refund`,
+  and seeds `virtual_card` and `virtual_card_funding` as **false**. Edge
+  Function `supabase/functions/virtual-card/` verifies Stripe-style webhook
+  signatures, rejects any payload containing card data, whitelists stored and
+  public fields, and fails closed on issuance. 14 Node tests pass. The Wallet
+  screen shows an honest "Virtual card — Soon" card; there is no fake flow.
+  `docs/VIRTUAL_CARD.md` lists the issuer, KYC, PCI, licensing and support
+  gates that are still unmet.
+- **WLT-01 / WLT-03 wallet hardening.** Migration
+  `20261204000200_wallet_idempotency_payload_binding.sql` adds a trigger that
+  rejects reuse of an idempotency key with a different payload, rewrites
+  `create_topup_intent` under an advisory lock with explicit conflict
+  detection, and requires a non-empty provider transaction id in
+  `credit_wallet_from_settlement`. `20261204000300_wallet_housekeeping.sql`
+  adds `expire_stale_topup_intents` (service-role only, refuses windows under
+  one hour, `for update skip locked`) and supporting indexes. The wallet quick
+  action is now labelled "Top up" (PR #207) and still reports honestly that
+  coin funding is unavailable.
+
+- **Release artifacts verified and published.** `ci/verify_artifact_signature.py`
+  verifies the shipped bytes with no JDK: it parses the APK Signing Block and
+  checks both v3 and v2 against the chunked 1 MiB digest, including the EOCD
+  central-directory-offset rewrite the spec requires; for the AAB it walks the
+  v1 PKCS#7 over all 714 manifest entries. Both artifacts verify against the
+  pinned certificate `89194484…5b40`, independently agreeing with the
+  checked-in `apksigner` output. The 2.9.0 APK and AAB are published at
+  `releases/tag/android-2.9.0` and `releases/tag/bundle-2.9.0`, and the live
+  URLs were re-downloaded and hashed to confirm they serve those exact bytes.
+  The update manifest previously advertised `gagachat.app/downloads/gaga-latest.apk`,
+  a redirect still pointing at 2.8.24, so clients were offered a binary whose
+  hash could never match; it now names immutable release URLs, and two
+  regression tests forbid any mutable alias from returning.
+- **Play Integrity verification (server side).** The repository had no Play
+  Integrity integration at all. `supabase/functions/play-integrity/` now issues
+  nonces and evaluates the twelve checks — package name, token age, clock skew,
+  nonce match, licensing, `PLAY_RECOGNIZED`, certificate pin, version code,
+  device integrity, device activity, Play Protect, app-access risk — with a
+  stable reason code per failure. Nonces are consumed before the Google call so
+  a replay cannot be amplified. `20261204000400_play_integrity.sql` adds
+  RLS-locked, append-only challenge and verdict tables. 26 Node tests pass,
+  including the Play Console sample below. `ci/check_integrity_pins.py` fails CI
+  if the verifier's certificate pin, package name or minimum version code drifts
+  from the keystore we sign with. **This is verification, not enforcement:** no
+  Android client integration exists and the API is not enabled in the Cloud
+  project, so nothing calls it yet.
+- **Two long-failing instrumented tests fixed.** The location card ran 252dp
+  against its own 220dp budget; the map preview is a thumbnail (tapping opens
+  the full viewer), so it is now 80dp and the card is 212dp. `VideoReviewSheet`
+  titled itself "Send video" while the send button said the same, making every
+  matcher in `VideoReviewSheetTest` ambiguous; the title now reads "Review
+  video" and the test asserts exactly one "Send video" node exists.
+
+**Not done, and not claimed**
+
+- Migrations are **not applied** to any Supabase project. The live migration
+  history must be reconciled before they are.
+- The Android code has **not been compiled** on this machine (no JDK or Android
+  SDK); compile and unit-test verification is delegated to GitHub Actions.
+- No physical-device QA: app lock, Recents preview, FLAG_SECURE, wallet states,
+  calls, push and media remain untested on hardware.
+- No issuer contract, KYC provider, BIN or sandbox integration exists, so the
+  virtual card is not a feature, only a set of rails.
+- Play Integrity is **not enforced**. Enabling the API, linking the Cloud
+  project to the Play listing, and writing the Android client are all still
+  outstanding; `docs/PLAY_INTEGRITY.md` lists them.
+- Play rollout and account-deletion end-to-end checks are untouched by this
+  branch.
+
 ## P0 — Wallet and virtual card
 
 ### WLT-01 — Preserve and finish the existing GaGa Coins wallet
@@ -161,6 +257,44 @@ Each control requires a product spec, persisted preference, actual consumer beha
 - Existing issues #151, #148, #147, #145, #142, #140, #135 and #133 cover release/security, account deletion, Firebase hybrid, Realtime, signing, notifications and whole-app polish. Avoid creating duplicates; update/reuse these where applicable.
 - Existing wallet ledger documentation/code already establishes server-authoritative balances and append-only history; do not replace it with a second client-side wallet.
 
+## CI findings on this branch — all three resolved
+
+Running the full workflow on the branch surfaced three failures that already
+existed on `main` at `ecf16d2`. All three are now fixed and the branch is green
+on `privacy`, `render` and `build` (run 47287266459 / 47287266378 / 47287266423).
+
+**1. `privacy` job — the release registry advertised a version that was not
+being served.** `hosting/public/app-updates/android.json` claimed
+`latestVersionName: 2.9.0` with the 2.9.0 APK checksum, but its
+`channels.apk.url` was the mutable alias
+`https://gagachat.app/downloads/gaga-latest.apk`. That alias resolved to the
+**2.8.24** object, so the registry advertised 2.9.0 with a checksum the served
+file could never match, and `release_policy.validate_artifact_url` correctly
+rejected the alias.
+
+This needed release credentials rather than code, and both were supplied: the
+verified 2.9.0 APK and AAB are published at `releases/tag/android-2.9.0` and
+`releases/tag/bundle-2.9.0`, and the manifest now names those immutable URLs.
+Two regression tests assert that no mutable alias can return to the checked-in
+manifest, and that `validate_artifact_url` rejects one outright.
+
+**2. `render` job — `ChatConversationLayoutTest.locationCardIsCompactAndOpensAnInAppMap`
+failed its 220dp height budget.** The card measured roughly 252dp (34dp header +
+120dp map + 50dp label row + 48dp action row). The map is a thumbnail, not a
+surface you pan — tapping it opens `LocationMapViewerDialog`, where the real map
+lives — so the preview is now 80dp and the card is 212dp. The interaction is
+unchanged and the test passes.
+
+**3. `render` job — `VideoReviewSheetTest.sendingIsLatchedEvenWhenParentKeepsSheetOpen`
+found two nodes matching "Send video".** The sheet titled itself "Send video"
+while the send button said the same, so every matcher in the test was ambiguous.
+The title now reads "Review video" — it names the sheet rather than repeating the
+action — and the test asserts that exactly one "Send video" node exists so the
+collision cannot return.
+
+Items 2 and 3 were in `feature/chat`, which the rest of this branch does not
+touch; they are fixed here rather than left to block the run.
+
 ## Recommended execution order
 
 1. Finish review/CI for existing PR #198; do not merge until its visual workflow passes and QA APK is tested.
@@ -168,7 +302,14 @@ Each control requires a product spec, persisted preference, actual consumer beha
 3. Add Settings Truth registry/CI guard and mark unimplemented settings Soon.
 4. Complete App Lock/privacy enforcement and physical-device tests.
 5. Finish chat/groups/calls/profile regressions and accessibility.
-6. Reconcile backend migrations and release signing; only then prepare production candidate.
+6. Reconcile backend migrations, then prepare the production candidate. Release
+   signing is done: the 2.9.0 APK and AAB are published and cryptographically
+   verified against the pinned certificate, and `ci/verify_artifact_signature.py`
+   checks any future artifact the same way. What remains is applying the
+   migrations to a real Supabase project and reconciling the live history.
+7. Decide the Play Integrity enforcement policy per feature and write the
+   Android client. The server-side verifier exists and is tested; nothing calls
+   it yet.
 
 ## Definition of Done
 

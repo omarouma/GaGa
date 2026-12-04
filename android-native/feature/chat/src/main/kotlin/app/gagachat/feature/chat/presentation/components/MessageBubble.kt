@@ -1461,7 +1461,10 @@ private fun LocationContent(message: Message) {
             Icon(Icons.Outlined.LocationOn, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(18.dp))
             Text("Shared place", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
         }
-        Box(Modifier.fillMaxWidth().height(120.dp).clickable(enabled = hasCoords, onClick = openMap)) {
+        // A preview, not a map you pan: 80dp keeps the whole card inside the
+        // 220dp budget the layout test enforces, and a tap opens the full
+        // LocationMapViewerDialog where real navigation happens.
+        Box(Modifier.fillMaxWidth().height(80.dp).clickable(enabled = hasCoords, onClick = openMap)) {
             if (hasCoords) GagaTiledMap(lat!!, lng!!, 16, null, Modifier.fillMaxSize())
             else Text("Location unavailable", Modifier.padding(12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

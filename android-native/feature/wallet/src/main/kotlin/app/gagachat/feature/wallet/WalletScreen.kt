@@ -219,6 +219,45 @@ fun WalletScreen(
                         }
                     }
 
+                    if (!WalletFeatureFlags.VIRTUAL_CARD) {
+                        item {
+                            Surface(
+                                shape = MaterialTheme.shapes.medium,
+                                color = MaterialTheme.colorScheme.surfaceVariant,
+                            ) {
+                                Row(
+                                    Modifier.fillMaxWidth().padding(GagaDimens.space16),
+                                    horizontalArrangement = Arrangement.spacedBy(GagaDimens.space12),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Icon(
+                                        Icons.Outlined.CreditCard,
+                                        null,
+                                        Modifier.size(22.dp),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    Column(
+                                        Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
+                                            Text("Virtual card", fontWeight = FontWeight.SemiBold)
+                                            SoonBadge()
+                                        }
+                                        Text(
+                                            "Not available yet. A virtual debit card needs an issuing partner, identity verification and programme approval before it can be offered. No card is issued and no money moves.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
                     item {
                         Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceVariant) {
                             Column(
@@ -439,8 +478,24 @@ private fun QuickActions(
     ) {
         QuickAction(Icons.AutoMirrored.Filled.Send, "Send", onSend, Modifier.weight(1f))
         QuickAction(Icons.Outlined.ArrowDownward, "Receive", onReceive, Modifier.weight(1f))
-        QuickAction(Icons.Default.Add, "Add", onAdd, Modifier.weight(1f))
+        QuickAction(Icons.Default.Add, "Top up", onAdd, Modifier.weight(1f))
         QuickAction(Icons.Outlined.AccountBalanceWallet, "Wallets", onWallets, Modifier.weight(1f))
+    }
+}
+
+/** Small, honest "Soon" chip. Used only where the feature genuinely is not live. */
+@Composable
+private fun SoonBadge() {
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = MaterialTheme.colorScheme.secondaryContainer,
+    ) {
+        Text(
+            "Soon",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+        )
     }
 }
 

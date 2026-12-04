@@ -72,6 +72,38 @@ class FirebaseReleasePathsTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 validate_manifest(broken)
 
+    def test_checked_in_manifest_never_advertises_a_mutable_alias(self):
+        """The registry must name the exact bytes, not a moving redirect.
+
+        `https://gagachat.app/downloads/gaga-latest.apk` was in this file once.
+        It resolves through a redirect that still pointed at the *previous*
+        release, so every client was offered a binary whose hash did not match
+        the manifest, and the privacy gate rejected it. An immutable URL is the
+        only shape that can be verified end to end.
+        """
+        import json
+        manifest = json.loads((ROOT / "hosting/public/app-updates/android.json").read_text())
+        version = manifest["latestVersionName"]
+
+        apk_url = manifest["channels"]["apk"]["url"]
+        self.assertEqual(validate_artifact_url(apk_url, version, "apk"), apk_url)
+        self.assertNotIn("/downloads/", apk_url, "manifest must not use the mutable download alias")
+        self.assertNotIn("latest", apk_url)
+
+        aab = manifest.get("artifacts", {}).get("aab")
+        if aab is not None:
+            self.assertEqual(validate_artifact_url(aab["url"], version, "aab"), aab["url"])
+            self.assertNotIn("/downloads/", aab["url"])
+
+    def test_mutable_download_alias_is_rejected_outright(self):
+        version = "2.9.0"
+        for alias in [
+            "https://gagachat.app/downloads/gaga-latest.apk",
+            "https://gagachat.app/downloads/releases/2.9.0/GaGa-2.9.0-release.apk",
+        ]:
+            with self.subTest(url=alias), self.assertRaises(ValueError):
+                validate_artifact_url(alias, version, "apk")
+
 
 if __name__ == "__main__":
     unittest.main()

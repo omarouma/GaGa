@@ -9,6 +9,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -17,6 +18,7 @@ import app.gagachat.core.data.preferences.SettingsPreferences
 import app.gagachat.core.data.preferences.AppLanguage
 import app.gagachat.core.data.preferences.TextScale
 import app.gagachat.core.data.preferences.ThemeMode
+import app.gagachat.core.data.security.AppLockTimeout
 import app.gagachat.core.ui.theme.GagaPalette
 import app.gagachat.core.ui.theme.GagaTheme
 import app.gagachat.diagnostics.CrashReportGate
@@ -25,6 +27,7 @@ import app.gagachat.navigation.AppViewModel
 import app.gagachat.navigation.GagaApp
 import app.gagachat.push.DeepLinkRouter
 import app.gagachat.security.AppLockGate
+import app.gagachat.core.ui.security.applyRecentsProtection
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
@@ -84,6 +87,18 @@ class MainActivity : ComponentActivity() {
                 .collectAsStateWithLifecycle(initialValue = AppLanguage.ENGLISH)
             val appLockEnabled by settingsPreferences.appLockEnabled
                 .collectAsStateWithLifecycle(initialValue = false)
+            val appLockTimeout by settingsPreferences.appLockTimeout
+                .collectAsStateWithLifecycle(initialValue = AppLockTimeout.IMMEDIATELY)
+            val appLockHideRecents by settingsPreferences.appLockHideRecents
+                .collectAsStateWithLifecycle(initialValue = true)
+
+            // Recents thumbnail protection is a window-level property, so it has
+            // to be applied from the Activity rather than inside a composable.
+            // It only takes effect while App Lock is on; with the lock off the
+            // user has not asked for their screen to be hidden.
+            LaunchedEffect(appLockEnabled, appLockHideRecents) {
+                this@MainActivity.applyRecentsProtection(hidePreview = appLockEnabled && appLockHideRecents)
+            }
             val paletteId by settingsPreferences.themePalette
                 .collectAsStateWithLifecycle(initialValue = GagaPalette.EMERALD.id)
             val session by appViewModel.session.collectAsStateWithLifecycle()
@@ -108,7 +123,10 @@ class MainActivity : ComponentActivity() {
                 CrashReportGate {
                     // App Lock only guards a restored session, never the
                     // signed-out auth flow (Master Spec §C).
-                    AppLockGate(enabled = appLockEnabled && session != null) {
+                    AppLockGate(
+                        enabled = appLockEnabled && session != null,
+                        timeout = appLockTimeout,
+                    ) {
                         GagaApp()
                     }
                 }
