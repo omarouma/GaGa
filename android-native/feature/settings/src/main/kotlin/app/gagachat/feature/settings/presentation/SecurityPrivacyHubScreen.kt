@@ -29,6 +29,7 @@ import app.gagachat.core.ui.component.GagaDivider
 import app.gagachat.core.ui.component.GagaScaffold
 import app.gagachat.core.ui.component.GagaSectionHeader
 import app.gagachat.core.ui.component.GagaSettingsRow
+import app.gagachat.core.ui.i18n.LocalGagaStrings
 import app.gagachat.core.ui.theme.GagaDimens
 
 /**
@@ -74,13 +75,13 @@ fun SecurityPrivacyHubScreen(
                     )
                     Column(verticalArrangement = Arrangement.spacedBy(GagaDimens.space4)) {
                         Text(
-                            "Control your privacy",
+                            LocalGagaStrings.current.securityHubHeroTitle,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
                         )
                         Text(
-                            "Manage sign-in protection, devices, conversations and account safety.",
+                            LocalGagaStrings.current.securityHubHeroSubtitle,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
                         )
