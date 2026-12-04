@@ -257,48 +257,43 @@ Each control requires a product spec, persisted preference, actual consumer beha
 - Existing issues #151, #148, #147, #145, #142, #140, #135 and #133 cover release/security, account deletion, Firebase hybrid, Realtime, signing, notifications and whole-app polish. Avoid creating duplicates; update/reuse these where applicable.
 - Existing wallet ledger documentation/code already establishes server-authoritative balances and append-only history; do not replace it with a second client-side wallet.
 
-## CI findings on this branch (pre-existing, not caused by this branch)
+## CI findings on this branch — all three resolved
 
 Running the full workflow on the branch surfaced three failures that already
-exist on `main` at `ecf16d2`. They are recorded here because they block a green
-run and because one of them is a user-facing integrity problem.
+existed on `main` at `ecf16d2`. All three are now fixed and the branch is green
+on `privacy`, `render` and `build` (run 47287266459 / 47287266378 / 47287266423).
 
-**1. `privacy` job — the release registry advertises a version that is not
-being served.** `hosting/public/app-updates/android.json` claims
+**1. `privacy` job — the release registry advertised a version that was not
+being served.** `hosting/public/app-updates/android.json` claimed
 `latestVersionName: 2.9.0` with the 2.9.0 APK checksum, but its
-`channels.apk.url` is the mutable alias
-`https://gagachat.app/downloads/gaga-latest.apk`. That alias currently
-redirects to the **2.8.20** object:
+`channels.apk.url` was the mutable alias
+`https://gagachat.app/downloads/gaga-latest.apk`. That alias resolved to the
+**2.8.24** object, so the registry advertised 2.9.0 with a checksum the served
+file could never match, and `release_policy.validate_artifact_url` correctly
+rejected the alias.
 
-```
-location: https://fcjgbbmfqdkucfpqjxae.supabase.co/storage/v1/object/public/gaga-app-releases/2.8.20/GaGa-2.8.20-release.apk
-```
-
-The immutable 2.9.0 object does not exist (`404 NoSuchKey`). So the registry
-advertises 2.9.0 with a checksum that the served 2.8.20 file cannot match, and
-`release_policy.validate_artifact_url` correctly rejects the mutable alias. The
-same two tests fail on `main` (`Artifact URL is not an approved immutable
-release path`, 4 occurrences in run 47277764390).
-
-Fixing this needs release credentials, not code: publish
-`GaGa-2.9.0-release.apk` to
-`gaga-app-releases/2.9.0/` and point `channels.apk.url` at that immutable path.
-Until then the guard should keep failing, because the alternative is pointing
-the manifest at a URL that 404s.
+This needed release credentials rather than code, and both were supplied: the
+verified 2.9.0 APK and AAB are published at `releases/tag/android-2.9.0` and
+`releases/tag/bundle-2.9.0`, and the manifest now names those immutable URLs.
+Two regression tests assert that no mutable alias can return to the checked-in
+manifest, and that `validate_artifact_url` rejects one outright.
 
 **2. `render` job — `ChatConversationLayoutTest.locationCardIsCompactAndOpensAnInAppMap`
-fails its 220dp height budget.** The card in `MessageBubble.kt` is roughly
-250dp tall (header + 120dp map + label row + 48dp action row), so the
-`assertTrue(height / density <= 220f)` assertion fails. Either the card needs to
-shrink or the budget needs to be re-agreed; that is a design decision, not a
-mechanical fix.
+failed its 220dp height budget.** The card measured roughly 252dp (34dp header +
+120dp map + 50dp label row + 48dp action row). The map is a thumbnail, not a
+surface you pan — tapping it opens `LocationMapViewerDialog`, where the real map
+lives — so the preview is now 80dp and the card is 212dp. The interaction is
+unchanged and the test passes.
 
 **3. `render` job — `VideoReviewSheetTest.sendingIsLatchedEvenWhenParentKeepsSheetOpen`
-finds two nodes matching "Send video".** The sheet now renders that string in
-more than one place, so `onNodeWithText` is ambiguous. The test should target
-the enabled button node explicitly.
+found two nodes matching "Send video".** The sheet titled itself "Send video"
+while the send button said the same, so every matcher in the test was ambiguous.
+The title now reads "Review video" — it names the sheet rather than repeating the
+action — and the test asserts that exactly one "Send video" node exists so the
+collision cannot return.
 
-Items 2 and 3 are in `feature/chat`, which this branch does not touch.
+Items 2 and 3 were in `feature/chat`, which the rest of this branch does not
+touch; they are fixed here rather than left to block the run.
 
 ## Recommended execution order
 
@@ -307,7 +302,14 @@ Items 2 and 3 are in `feature/chat`, which this branch does not touch.
 3. Add Settings Truth registry/CI guard and mark unimplemented settings Soon.
 4. Complete App Lock/privacy enforcement and physical-device tests.
 5. Finish chat/groups/calls/profile regressions and accessibility.
-6. Reconcile backend migrations and release signing; only then prepare production candidate.
+6. Reconcile backend migrations, then prepare the production candidate. Release
+   signing is done: the 2.9.0 APK and AAB are published and cryptographically
+   verified against the pinned certificate, and `ci/verify_artifact_signature.py`
+   checks any future artifact the same way. What remains is applying the
+   migrations to a real Supabase project and reconciling the live history.
+7. Decide the Play Integrity enforcement policy per feature and write the
+   Android client. The server-side verifier exists and is tested; nothing calls
+   it yet.
 
 ## Definition of Done
 
