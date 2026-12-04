@@ -72,6 +72,33 @@ class ProfileLayoutTest {
     }
     @Test fun narrowLight() = render(false, 1f, "profile-light")
     @Test fun narrowLargeTextDark() = render(true, 2f, "profile-dark-large-text")
+    @Test
+    fun walletCardIsAccessibleAtCompactWidthAndLargeText() {
+        var opens = 0
+        compose.setContent {
+            GagaTheme(darkTheme = true, textScale = 2f) {
+                androidx.compose.material3.Surface {
+                    Column(Modifier.width(320.dp).verticalScroll(rememberScrollState())) {
+                        ProfileWalletCard(
+                            title = "GaGa Wallet",
+                            subtitle = "Coins, balance and recent activity",
+                            actionLabel = "OPEN WALLET",
+                            contentDescription = "Open GaGa Wallet",
+                            onClick = { opens++ },
+                        )
+                    }
+                }
+            }
+        }
+        compose.onNodeWithText("GaGa Wallet")
+            .assertIsDisplayed()
+            .assertHasClickAction()
+            .performClick()
+        assertTrue("Wallet card must navigate when activated", opens == 1)
+        compose.onNodeWithText("Coins, balance and recent activity").assertIsDisplayed()
+        save("profile-wallet-compact-large-text-dark.png")
+    }
+
     @Test fun realCoverImageStaysAboveProfileIdentity() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val file = File(context.cacheDir, "profile-cover-layout.png")
