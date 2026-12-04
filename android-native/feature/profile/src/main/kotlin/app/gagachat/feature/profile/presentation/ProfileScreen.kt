@@ -81,6 +81,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.gagachat.core.model.User
+import app.gagachat.core.ui.i18n.LocalGagaStrings
 import app.gagachat.core.ui.component.GagaAvatar
 import app.gagachat.core.ui.component.GagaDivider
 import app.gagachat.core.ui.component.GagaLoading
@@ -94,6 +95,7 @@ import app.gagachat.core.ui.theme.GagaOnGold
 import app.gagachat.core.ui.theme.GagaDimens
 import app.gagachat.core.ui.theme.MediaLabelScrim
 import app.gagachat.core.ui.theme.GagaGreen
+import app.gagachat.core.ui.theme.GagaGreenDeep
 import app.gagachat.core.ui.theme.GagaGreenContainer
 import app.gagachat.core.ui.util.TimeFormat
 import android.graphics.Bitmap
@@ -372,13 +374,11 @@ fun ProfileRoute(
                     onClick = onOpenMyQr,
                 )
                 GagaDivider()
-                GagaSettingsRow(
-                    title = "GaGa Wallet",
-                    subtitle = "Coins and activity • top-up availability varies",
-                    leadingIcon = Icons.Outlined.AccountBalanceWallet,
-                    leadingIconTint = GagaTheme.accents.amber,
-                    leadingIconContainerColor = GagaTheme.accents.amber.copy(alpha = 0.14f),
-                    trailing = { ChevronRight() },
+                ProfileWalletCard(
+                    title = LocalGagaStrings.current.profileWalletTitle,
+                    subtitle = LocalGagaStrings.current.profileWalletSubtitle,
+                    actionLabel = LocalGagaStrings.current.profileWalletAction,
+                    contentDescription = LocalGagaStrings.current.profileWalletActionDescription,
                     onClick = onOpenWallet,
                 )
                 GagaDivider()
@@ -1247,6 +1247,76 @@ private fun StatusTag(label: String, onClick: () -> Unit) {
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onPrimaryContainer,
             modifier = Modifier.weight(1f, fill = false),
+        )
+    }
+}
+
+
+/**
+ * Featured Wallet entry in the signed-in user's profile hub.
+ * Navigation only: balances and transaction data remain owned by WalletScreen.
+ */
+@Composable
+private fun ProfileWalletCard(
+    title: String,
+    subtitle: String,
+    actionLabel: String,
+    contentDescription: String,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = GagaDimens.space16, vertical = GagaDimens.space8)
+            .clip(RoundedCornerShape(22.dp))
+            .background(Brush.linearGradient(listOf(GagaGreen, GagaGreenDeep)))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = GagaDimens.space16, vertical = GagaDimens.space16),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(GagaDimens.space12),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color.White.copy(alpha = 0.16f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                Icons.Outlined.AccountBalanceWallet,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(25.dp),
+            )
+        }
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = Color.White,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = Color.White.copy(alpha = 0.92f),
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = actionLabel,
+                style = MaterialTheme.typography.labelSmall,
+                color = Color.White,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+        Icon(
+            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = contentDescription,
+            tint = Color.White,
+            modifier = Modifier.size(26.dp),
         )
     }
 }
