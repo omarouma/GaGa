@@ -128,8 +128,8 @@ fun GagaTiledMap(
                                     },
                                     onDragEnd = {
                                         if (accumulated != Offset.Zero) {
-                                            val x = centerX - accumulated.x / tilePx
-                                            val y = centerY - accumulated.y / tilePx
+                                            val x = centerX - (accumulated.x / tilePx).toDouble()
+                                            val y = centerY - (accumulated.y / tilePx).toDouble()
                                             val (lat, lon) = worldCoordinate(x, y, zoom)
                                             onSelected(lat, lon)
                                         }
