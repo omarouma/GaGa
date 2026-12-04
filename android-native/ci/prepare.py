@@ -31,46 +31,59 @@ def client(package_name: str) -> dict:
     build adds an `.debug` suffix. Both ids must therefore be present or
     `process<Variant>GoogleServices` fails with "No matching client found".
     """
-    return {
+    oauth_clients = [
+        {
+            "client_id": entry["client_id"],
+            "client_type": 1,
+            "android_info": {
+                "package_name": package_name,
+                "certificate_hash": entry["certificate_hash"],
+            },
+        }
+        for entry in v.get("android_oauth_clients", [])
+        if package_name == "gagachat.app"
+    ]
+    # A web OAuth client only exists once Google Sign-In has been enabled on the
+    # Firebase project. Emitting an empty client_id would make the google-services
+    # plugin generate a blank `default_web_client_id`, so omit the entry entirely
+    # when the project has not provisioned one yet.
+    if v.get("oauth_client_id"):
+        oauth_clients.append({"client_id": v["oauth_client_id"], "client_type": 3})
+
+    client_entry = {
         "client_info": {
             "mobilesdk_app_id": v["google_app_id"],
             "android_client_info": {"package_name": package_name},
         },
-        "oauth_client": (
-            [
-                {
-                    "client_id": entry["client_id"],
-                    "client_type": 1,
-                    "android_info": {
-                        "package_name": package_name,
-                        "certificate_hash": entry["certificate_hash"],
-                    },
-                }
-                for entry in v.get("android_oauth_clients", [])
-                if package_name == "gagachat.app"
-            ]
-            + [{"client_id": v["oauth_client_id"], "client_type": 3}]
-        ),
+        "oauth_client": oauth_clients,
         "api_key": [
             {"current_key": v["google_api_key"]},
         ],
-        "services": {
+    }
+    if v.get("oauth_client_id"):
+        client_entry["services"] = {
             "appinvite_service": {
                 "other_platform_oauth_client": [
                     {"client_id": v["oauth_client_id"], "client_type": 3},
                 ],
             },
-        },
-    }
+        }
+    return client_entry
 
+
+project_info = {
+    "project_number": v["gcm_defaultSenderId"],
+    "project_id": v["project_id"],
+    "storage_bucket": v["google_storage_bucket"],
+}
+# `firebase_url` is only present when a Realtime Database instance exists. The
+# plugin treats it as optional; an empty string would be written into the
+# generated resources and produce a bogus database URL at runtime.
+if v.get("firebase_database_url"):
+    project_info["firebase_url"] = v["firebase_database_url"]
 
 google = {
-    "project_info": {
-        "project_number": v["gcm_defaultSenderId"],
-        "firebase_url": v["firebase_database_url"],
-        "project_id": v["project_id"],
-        "storage_bucket": v["google_storage_bucket"],
-    },
+    "project_info": project_info,
     "client": [
         client("gagachat.app"),
         # Debug variant (applicationIdSuffix ".debug") so assembleDebug /
