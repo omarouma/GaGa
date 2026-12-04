@@ -41,12 +41,37 @@ data class GaGaUpdate(
     val installedVersionName: String = "",
     val channel: String = CHANNEL_APK,
 ) {
-    /** True when this update can be downloaded and installed inside the app. */
-    val isInAppInstallable: Boolean get() = channel == CHANNEL_APK && downloadUrl.startsWith("https://")
+    /**
+     * True when this update can be downloaded and installed inside the app.
+     *
+     * Deliberately strict. The in-app installer is the one code path that turns
+     * a network response into executable code, so it only accepts a direct,
+     * immutable, version-specific `.apk` URL over HTTPS. A mutable hosting alias
+     * (`/downloads/gaga-latest.apk`) resolves to "whatever is newest right now",
+     * which is exactly the property the release registry exists to avoid — it
+     * once served a 2.8.24 binary under a 2.9.0 manifest. The downloader still
+     * verifies SHA-256, but refusing the alias here means the app never even
+     * starts a download whose bytes it cannot predict.
+     */
+    val isInAppInstallable: Boolean
+        get() = channel == CHANNEL_APK &&
+            downloadUrl.startsWith("https://") &&
+            !isMutableDownloadAlias(downloadUrl) &&
+            downloadUrl.substringBefore('?').substringBefore('#').endsWith(".apk", ignoreCase = true)
 
     companion object {
         const val CHANNEL_APK = "apk"
         const val CHANNEL_PLAY = "play"
+
+        /**
+         * Hosting aliases that resolve to whichever object is newest at request
+         * time. A URL containing one of these can never be pinned to a digest.
+         */
+        private val MUTABLE_DOWNLOAD_ALIASES = listOf("/downloads/gaga-latest")
+
+        /** True when [url] is served through a mutable "latest" hosting alias. */
+        fun isMutableDownloadAlias(url: String): Boolean =
+            MUTABLE_DOWNLOAD_ALIASES.any { url.contains(it, ignoreCase = true) }
     }
 }
 
@@ -179,7 +204,16 @@ class AppUpdateRepository @Inject constructor(
         const val MANIFEST_URL = "https://gagachat.app/app-updates/android.json"
         private const val PLAY_PACKAGE = "com.android.vending"
         private const val PLAY_DESTINATION = "https://play.google.com/store/apps/details?id=gagachat.app"
-        private const val APK_DESTINATION = "https://gagachat.app/downloads/gaga-latest.apk"
+
+        /**
+         * Browser fallback for direct-download installs. This used to be the
+         * mutable `/downloads/gaga-latest.apk` hosting alias, which is precisely
+         * the kind of moving target the registry was introduced to eliminate. The
+         * releases page is stable, first-party and always shows the newest
+         * verified artifacts, so a user who cannot use the in-app installer still
+         * lands somewhere truthful.
+         */
+        private const val APK_DESTINATION = "https://github.com/omarouma/GaGa/releases/latest"
 
         const val REASON_UNREACHABLE = "Couldn't reach the update server. Check your connection and try again."
         const val REASON_INVALID = "The update information could not be verified."
