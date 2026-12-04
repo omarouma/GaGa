@@ -175,15 +175,48 @@ This is the honest list. None of it can be done from a repository checkout.
 2. **Link the Cloud project to the Play listing** (Play Console → Setup → App
    integrity). Without the link, `decodeIntegrityToken` returns
    `400 INVALID_ARGUMENT` for every request.
-3. **Android client work.** The client must call `POST /challenge`, pass the
-   nonce to `IntegrityManager.requestIntegrityToken`, and forward the token to
-   `POST /verify`. This is not yet written; the repository has no
-   `com.google.android.play:integrity` dependency.
-4. **Decide the enforcement policy per feature.** Today the endpoint returns a
-   verdict; nothing calls it. Turning it on for `wallet_transfer` before the
-   client work lands would break every transfer.
-5. **Schedule housekeeping.** `select expire_play_integrity_challenges();` on a
+3. **Decide the enforcement policy per feature.** The Android client now
+   exists and is wired into the wallet transfer path, but every flag in
+   `PlayIntegrityPolicy` is `false`. Turning `ENFORCE_WALLET_TRANSFER` on before
+   items 1 and 2 are done would deny every genuine transfer. Enable one feature
+   at a time and watch the `play_integrity_verdicts` audit table.
+4. **Schedule housekeeping.** `select expire_play_integrity_challenges();` on a
    daily `pg_cron` job, or the challenge table grows forever.
+
+## Android client
+
+`core/network` now depends on `com.google.android.play:integrity` and implements
+the flow the server expects:
+
+1. `PlayIntegrityApi.challenge()` calls `POST /play-integrity/challenge` with the
+   user's JWT and receives a single-use nonce.
+2. `GooglePlayIntegrityTokenProvider` passes that nonce to
+   `IntegrityManager.requestIntegrityToken(IntegrityTokenRequest.setNonce(...))`
+   and returns the opaque token.
+3. `PlayIntegrityApi.verify()` forwards `{ integrityToken, nonce, feature }` to
+   `POST /play-integrity/verify` and reads the server's ALLOW/DENY.
+
+The client deliberately uses the **classic** request API, not the standard
+`requestHash` API: the verifier binds the token by comparing
+`requestDetails.nonce` with the nonce it issued, and a standard token has no
+`nonce` field. Switching to the standard API requires changing the server
+verifier first.
+
+`DefaultPlayIntegrityRepository` maps the response to three outcomes:
+
+| Outcome | Meaning | Caller behaviour when the feature is enforced |
+| --- | --- | --- |
+| `Allowed(screenCaptureRisk)` | Server said ALLOW | Proceed; sensitive screens may force `FLAG_SECURE` |
+| `Denied(reason)` | Server said DENY | Block and show the "use the Play version" copy |
+| `Unavailable(reason)` | Challenge/token/verify outage or malformed response | Block (fail closed) and show a retry message |
+
+The wallet transfer path (`SendCoinsViewModel`) calls the repository only when
+`PlayIntegrityPolicy.isEnforced(WALLET_TRANSFER)` is true. With the flag off the
+call is skipped entirely, so the current 2.9.0 behaviour is unchanged and no
+user is blocked by an API that is not enabled yet.
+
+Cancellation is rethrown rather than mapped to a verdict, so a cancelled screen
+cannot be reported as a device-integrity failure.
 
 ## Why the client cannot be trusted with this
 

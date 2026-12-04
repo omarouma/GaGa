@@ -3,6 +3,10 @@ package app.gagachat.core.network.di
 import app.gagachat.core.network.auth.AuthTokenInterceptor
 import app.gagachat.core.network.auth.AuthTokenRefresher
 import app.gagachat.core.network.config.SupabaseConfig
+import app.gagachat.core.network.integrity.DefaultPlayIntegrityApi
+import app.gagachat.core.network.integrity.GooglePlayIntegrityTokenProvider
+import app.gagachat.core.network.integrity.IntegrityTokenProvider
+import app.gagachat.core.network.integrity.PlayIntegrityApi
 import app.gagachat.core.network.session.EncryptedSessionStore
 import app.gagachat.core.network.session.SessionStore
 import dagger.Binds
@@ -78,4 +82,18 @@ abstract class SessionModule {
     @Binds
     @Singleton
     abstract fun bindSessionStore(impl: EncryptedSessionStore): SessionStore
+}
+
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class IntegrityModule {
+    @Binds
+    @Singleton
+    abstract fun bindPlayIntegrityApi(impl: DefaultPlayIntegrityApi): PlayIntegrityApi
+
+    @Binds
+    @Singleton
+    abstract fun bindIntegrityTokenProvider(
+        impl: GooglePlayIntegrityTokenProvider,
+    ): IntegrityTokenProvider
 }

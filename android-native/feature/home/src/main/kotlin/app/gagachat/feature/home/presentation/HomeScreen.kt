@@ -62,6 +62,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.gagachat.core.model.Conversation
+import app.gagachat.core.ui.i18n.LocalGagaStrings
 import app.gagachat.core.ui.component.GagaEmptyState
 import app.gagachat.core.ui.component.GagaLoading
 import app.gagachat.core.ui.component.GagaScaffold
@@ -342,7 +343,11 @@ fun HomeRoute(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
             ) {
-                Text("Messages", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    LocalGagaStrings.current.inboxTitle,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                )
                 Text(
                     "${activeConversations.size} conversations",
                     style = MaterialTheme.typography.labelMedium,

@@ -5,6 +5,10 @@ import androidx.lifecycle.viewModelScope
 import app.gagachat.core.common.result.AppResult
 import app.gagachat.core.data.repository.FriendsRepository
 import app.gagachat.core.data.repository.WalletRepository
+import app.gagachat.core.data.security.IntegrityDecision
+import app.gagachat.core.data.security.IntegrityFeature
+import app.gagachat.core.data.security.PlayIntegrityPolicy
+import app.gagachat.core.data.security.PlayIntegrityRepository
 import app.gagachat.core.model.Friend
 import app.gagachat.core.ui.util.toUserMessage
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -43,6 +47,7 @@ data class SendCoinsUiState(
 class SendCoinsViewModel @Inject constructor(
     private val walletRepository: WalletRepository,
     private val friendsRepository: FriendsRepository,
+    private val integrityRepository: PlayIntegrityRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(SendCoinsUiState())
@@ -95,6 +100,36 @@ class SendCoinsViewModel @Inject constructor(
         // Claim the confirmed request before scheduling: queued taps must not launch another transfer.
         _state.update { it.copy(isSending = true, showConfirm = false, error = null) }
         viewModelScope.launch {
+            // Server-evaluated Play Integrity gate for money movement. The
+            // policy is off until the Play Integrity API is enabled and linked
+            // to the Play listing, so this is a no-op in the current build.
+            // When enabled it fails closed: neither a DENY nor an outage may
+            // let a transfer through.
+            if (PlayIntegrityPolicy.isEnforced(IntegrityFeature.WALLET_TRANSFER)) {
+                when (integrityRepository.verify(IntegrityFeature.WALLET_TRANSFER)) {
+                    is IntegrityDecision.Denied -> {
+                        _state.update {
+                            it.copy(
+                                isSending = false,
+                                error = "This device couldn't be verified for a transfer. " +
+                                    "Use the version of GaGa installed from Google Play.",
+                            )
+                        }
+                        return@launch
+                    }
+                    is IntegrityDecision.Unavailable -> {
+                        _state.update {
+                            it.copy(
+                                isSending = false,
+                                error = "Couldn't verify this device right now. " +
+                                    "Check your connection and try again.",
+                            )
+                        }
+                        return@launch
+                    }
+                    is IntegrityDecision.Allowed -> Unit
+                }
+            }
             when (val r = walletRepository.sendCoins(
                 toUserId = target.user.id,
                 toName = target.user.displayName,

@@ -103,6 +103,8 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.security.crypto)
     implementation(libs.androidx.datastore.preferences)
+    // On-device Play Integrity token minting (classic API). The server decides.
+    implementation(libs.play.integrity)
     implementation(libs.okhttp)
     implementation(libs.okhttp.logging)
 
