@@ -83,8 +83,16 @@ jobs:
           public = json.loads(pathlib.Path('android-native/ci/backend-public.json').read_text())
           firebase = public['firebase']
           gradle = pathlib.Path('android-native/app/build.gradle.kts').read_text()
-          assert firebase['project_id'] == 'oumagachat'
-          assert firebase['gcm_defaultSenderId'] == '545448312835'
+          # The public client config is the source of truth for the currently
+          # provisioned Android Firebase project. Do not pin a retired project
+          # ID here: the migration target is provisioned and verified separately.
+          project_id = firebase.get('project_id')
+          sender_id = str(firebase.get('gcm_defaultSenderId', ''))
+          app_id = firebase.get('google_app_id', '')
+          assert isinstance(project_id, str) and project_id.strip(), 'Firebase Android project_id is missing'
+          assert re.fullmatch(r'[0-9]+', sender_id), 'Firebase sender ID must be numeric'
+          assert re.fullmatch(rf'1:{re.escape(sender_id)}:android:[0-9a-f]+', app_id), 'Firebase app ID must match the configured sender ID'
+          assert firebase.get('google_api_key'), 'Firebase Android public API key is missing'
           assert 'applicationId = "gagachat.app"' in gradle
           json.loads(pathlib.Path('database.rules.json').read_text())
           firebase_hosting = json.loads(pathlib.Path('firebase.json').read_text())['hosting']
