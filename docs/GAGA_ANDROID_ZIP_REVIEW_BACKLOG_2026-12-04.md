@@ -221,6 +221,49 @@ Each control requires a product spec, persisted preference, actual consumer beha
 - Existing issues #151, #148, #147, #145, #142, #140, #135 and #133 cover release/security, account deletion, Firebase hybrid, Realtime, signing, notifications and whole-app polish. Avoid creating duplicates; update/reuse these where applicable.
 - Existing wallet ledger documentation/code already establishes server-authoritative balances and append-only history; do not replace it with a second client-side wallet.
 
+## CI findings on this branch (pre-existing, not caused by this branch)
+
+Running the full workflow on the branch surfaced three failures that already
+exist on `main` at `ecf16d2`. They are recorded here because they block a green
+run and because one of them is a user-facing integrity problem.
+
+**1. `privacy` job — the release registry advertises a version that is not
+being served.** `hosting/public/app-updates/android.json` claims
+`latestVersionName: 2.9.0` with the 2.9.0 APK checksum, but its
+`channels.apk.url` is the mutable alias
+`https://gagachat.app/downloads/gaga-latest.apk`. That alias currently
+redirects to the **2.8.20** object:
+
+```
+location: https://fcjgbbmfqdkucfpqjxae.supabase.co/storage/v1/object/public/gaga-app-releases/2.8.20/GaGa-2.8.20-release.apk
+```
+
+The immutable 2.9.0 object does not exist (`404 NoSuchKey`). So the registry
+advertises 2.9.0 with a checksum that the served 2.8.20 file cannot match, and
+`release_policy.validate_artifact_url` correctly rejects the mutable alias. The
+same two tests fail on `main` (`Artifact URL is not an approved immutable
+release path`, 4 occurrences in run 47277764390).
+
+Fixing this needs release credentials, not code: publish
+`GaGa-2.9.0-release.apk` to
+`gaga-app-releases/2.9.0/` and point `channels.apk.url` at that immutable path.
+Until then the guard should keep failing, because the alternative is pointing
+the manifest at a URL that 404s.
+
+**2. `render` job — `ChatConversationLayoutTest.locationCardIsCompactAndOpensAnInAppMap`
+fails its 220dp height budget.** The card in `MessageBubble.kt` is roughly
+250dp tall (header + 120dp map + label row + 48dp action row), so the
+`assertTrue(height / density <= 220f)` assertion fails. Either the card needs to
+shrink or the budget needs to be re-agreed; that is a design decision, not a
+mechanical fix.
+
+**3. `render` job — `VideoReviewSheetTest.sendingIsLatchedEvenWhenParentKeepsSheetOpen`
+finds two nodes matching "Send video".** The sheet now renders that string in
+more than one place, so `onNodeWithText` is ambiguous. The test should target
+the enabled button node explicitly.
+
+Items 2 and 3 are in `feature/chat`, which this branch does not touch.
+
 ## Recommended execution order
 
 1. Finish review/CI for existing PR #198; do not merge until its visual workflow passes and QA APK is tested.
