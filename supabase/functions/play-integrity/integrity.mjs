@@ -67,9 +67,14 @@ export const PINNED_CERTIFICATE_SHA256 = [
   // managed deployment certificate, so both digests stay valid during overlap:
   // direct-download APKs report this one, Play installs report Google's.
   "c8c02d08fb92a228eabd06c7a08651a0119e696ed50d97a4f914a709f84a1d91",
+  // Current Play App Signing deployment certificate (Play Console key changed
+  // 2026-12-04 18:57). Play installs report this digest, not the upload key's.
+  "70df9fe7af1666b7b53138dc5fb09c9285fcfd755f485f70f420d9dc38a967ac",
   // Superseded 2026-12-04 (keystore password lost). Kept so installs already
   // signed with it keep passing integrity until they are updated.
   "89194484e993214024c86af422c97153abc475d768b81c11b1e2ffcaca015b40",
+  // Previous Play deployment certificate, retired by the 2026-12-04 key change.
+  "e17ec9981d7fe88406ec9b98cdb028af5b4515acdc5902d81a0d67b950f3cc31",
 ];
 
 /** Minimum `versionCode` allowed to use integrity-gated features. */
