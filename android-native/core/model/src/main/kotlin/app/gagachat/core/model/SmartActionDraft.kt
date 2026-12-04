@@ -132,16 +132,21 @@ object SmartActionDraft {
         val h24 = match.groups["h24"]?.value
         return if (h24 != null) {
             var hour = h24.toInt()
-            val minute = match.groups["m"]!!.value.toInt()
+            // The `m` group is non-optional in the 24h branch of the pattern, so
+            // it is always present when `h24` matched. Read it defensively anyway:
+            // a future edit to `clock` must degrade to "no time found" rather than
+            // crash a chat message render with an NPE.
+            val minute = match.groups["m"]?.value?.toIntOrNull() ?: return null
             when (match.groups["ap24"]?.value) {
                 "pm" -> if (hour < 12) hour += 12
                 "am" -> if (hour == 12) hour = 0
             }
             LocalTime.of(hour, minute)
         } else {
-            var hour = match.groups["h12"]!!.value.toInt()
-            if (match.groups["ap12"]!!.value == "pm" && hour < 12) hour += 12
-            if (match.groups["ap12"]!!.value == "am" && hour == 12) hour = 0
+            var hour = match.groups["h12"]?.value?.toIntOrNull() ?: return null
+            val meridian = match.groups["ap12"]?.value ?: return null
+            if (meridian == "pm" && hour < 12) hour += 12
+            if (meridian == "am" && hour == 12) hour = 0
             LocalTime.of(hour, 0)
         }
     }

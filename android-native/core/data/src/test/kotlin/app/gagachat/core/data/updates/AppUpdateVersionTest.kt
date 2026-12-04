@@ -53,7 +53,42 @@ class AppUpdateVersionTest {
     // ---- In-app installability ----
 
     @Test fun apkChannelOverHttpsIsInAppInstallable() {
-        val update = update(channel = GaGaUpdate.CHANNEL_APK, url = "https://gagachat.app/downloads/gaga-latest.apk")
+        val update = update(
+            channel = GaGaUpdate.CHANNEL_APK,
+            url = "https://github.com/omarouma/GaGa/releases/download/android-2.9.1-build83/GaGa-2.9.1-release.apk",
+        )
+        assertTrue(update.isInAppInstallable)
+    }
+
+    @Test fun mutableDownloadAliasIsNeverInAppInstallable() {
+        val update = update(
+            channel = GaGaUpdate.CHANNEL_APK,
+            url = "https://gagachat.app/downloads/gaga-latest.apk",
+        )
+        assertFalse(update.isInAppInstallable)
+        assertTrue(GaGaUpdate.isMutableDownloadAlias("https://gagachat.app/downloads/gaga-latest.apk"))
+        assertTrue(GaGaUpdate.isMutableDownloadAlias("https://gagachat.app/downloads/gaga-latest-consolidated.apk"))
+    }
+
+    @Test fun immutableReleaseUrlIsNotAMutableAlias() {
+        assertFalse(
+            GaGaUpdate.isMutableDownloadAlias(
+                "https://github.com/omarouma/GaGa/releases/download/android-2.9.1-build83/GaGa-2.9.1-release.apk",
+            ),
+        )
+        assertFalse(GaGaUpdate.isMutableDownloadAlias("https://github.com/omarouma/GaGa/releases/latest"))
+    }
+
+    @Test fun httpsUrlThatIsNotAnApkIsNotInAppInstallable() {
+        val update = update(channel = GaGaUpdate.CHANNEL_APK, url = "https://github.com/omarouma/GaGa/releases/latest")
+        assertFalse(update.isInAppInstallable)
+    }
+
+    @Test fun apkUrlWithQueryStringIsStillInstallable() {
+        val update = update(
+            channel = GaGaUpdate.CHANNEL_APK,
+            url = "https://github.com/omarouma/GaGa/releases/download/android-2.9.1-build83/GaGa-2.9.1-release.apk?download=1",
+        )
         assertTrue(update.isInAppInstallable)
     }
 
