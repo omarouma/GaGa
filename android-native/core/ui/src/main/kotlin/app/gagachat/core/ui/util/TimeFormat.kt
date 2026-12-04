@@ -17,9 +17,21 @@ object TimeFormat {
     private val dayFormat = ThreadLocal.withInitial { SimpleDateFormat("MMM d", Locale.getDefault()) }
     private val fullFormat = ThreadLocal.withInitial { SimpleDateFormat("MMM d, yyyy", Locale.getDefault()) }
 
+    /**
+     * Formats with a thread-local [SimpleDateFormat].
+     *
+     * `ThreadLocal.get()` is annotated `@Nullable` on the platform, so the
+     * previous `get()!!` was an unchecked promise that could only ever fail by
+     * throwing inside a Compose recomposition — the worst possible place for a
+     * crash. Falling back to a one-shot formatter keeps the fast path allocation
+     * free while making the slow path impossible to crash.
+     */
+    private fun format(formatter: ThreadLocal<SimpleDateFormat>, epochMillis: Long, pattern: String): String =
+        (formatter.get() ?: SimpleDateFormat(pattern, Locale.getDefault())).format(Date(epochMillis))
+
     /** e.g. "9:41 AM" — used inside message bubbles. */
     fun messageTime(epochMillis: Long): String =
-        timeFormat.get()!!.format(Date(epochMillis))
+        format(timeFormat, epochMillis, "h:mm a")
 
     /** Compact timestamp for conversation list rows. */
     fun conversationTime(epochMillis: Long): String {
@@ -28,10 +40,10 @@ object TimeFormat {
         return when {
             diff < TimeUnit.MINUTES.toMillis(1) -> "now"
             diff < TimeUnit.HOURS.toMillis(1) -> "${TimeUnit.MILLISECONDS.toMinutes(diff)}m"
-            isSameDay(epochMillis, now) -> timeFormat.get()!!.format(Date(epochMillis))
+            isSameDay(epochMillis, now) -> format(timeFormat, epochMillis, "h:mm a")
             isYesterday(epochMillis, now) -> "Yesterday"
-            diff < TimeUnit.DAYS.toMillis(7) -> dayFormat.get()!!.format(Date(epochMillis))
-            else -> dayFormat.get()!!.format(Date(epochMillis))
+            diff < TimeUnit.DAYS.toMillis(7) -> format(dayFormat, epochMillis, "MMM d")
+            else -> format(dayFormat, epochMillis, "MMM d")
         }
     }
 
@@ -41,7 +53,7 @@ object TimeFormat {
         return when {
             isSameDay(epochMillis, now) -> "Today"
             isYesterday(epochMillis, now) -> "Yesterday"
-            else -> fullFormat.get()!!.format(Date(epochMillis))
+            else -> format(fullFormat, epochMillis, "MMM d, yyyy")
         }
     }
 
@@ -73,7 +85,7 @@ object TimeFormat {
             diff < TimeUnit.HOURS.toMillis(1) -> "${TimeUnit.MILLISECONDS.toMinutes(diff)}m ago"
             isSameDay(epochMillis, now) -> "${TimeUnit.MILLISECONDS.toHours(diff)}h ago"
             isYesterday(epochMillis, now) -> "Yesterday"
-            else -> dayFormat.get()!!.format(Date(epochMillis))
+            else -> format(dayFormat, epochMillis, "MMM d")
         }
     }
 
