@@ -68,6 +68,25 @@ export const PINNED_CERTIFICATE_SHA256 = [
 /** Minimum `versionCode` allowed to use integrity-gated features. */
 export const MIN_VERSION_CODE = 82;
 
+/**
+ * Features that have a defined policy.
+ *
+ * The request body names the feature, so an unlisted name must be rejected
+ * rather than defaulted — otherwise "wallet_transfer" can be downgraded to the
+ * weakest tier simply by sending something else.
+ */
+export const KNOWN_FEATURES = [
+  "chat",
+  "sign_in",
+  "wallet_transfer",
+  "virtual_card",
+  "account_recovery",
+];
+
+export function isKnownFeature(feature) {
+  return typeof feature === "string" && KNOWN_FEATURES.includes(feature);
+}
+
 /** A token older than this is rejected even if otherwise perfect. */
 export const MAX_TOKEN_AGE_MILLIS = 10 * 60 * 1000;
 
@@ -341,7 +360,12 @@ export function requiredLevelFor(feature) {
       return { requireStrongIntegrity: true, minDeviceActivityLevel: "LEVEL_3" };
     case "chat":
     case "sign_in":
-    default:
       return { requireStrongIntegrity: false, minDeviceActivityLevel: "LEVEL_2" };
+    default:
+      // Fail closed. An unrecognised feature must never inherit the weakest
+      // policy: the caller picks the feature, so a typo or an invented name
+      // would otherwise be a way to ask for the lowest bar. Callers should
+      // reject unknown features outright; this is the backstop if one does not.
+      return { requireStrongIntegrity: true, minDeviceActivityLevel: "LEVEL_3" };
   }
 }

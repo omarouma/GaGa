@@ -59,6 +59,27 @@ code, never an implicit pass.
     flag by forcing `FLAG_SECURE`. Callers that genuinely must not run under
     capture pass `blockOnCaptureRisk: true` and get a hard DENY.
 
+## Which feature is being verified
+
+The request body names the feature, and the feature selects the policy:
+`wallet_transfer` and `virtual_card` require `MEETS_STRONG_INTEGRITY`,
+`account_recovery` requires `LEVEL_3` device activity, and `chat` / `sign_in`
+take the base policy.
+
+Because the caller supplies that name, an unrecognised one is **rejected with
+`FEATURE_UNKNOWN`** rather than defaulted. Defaulting would be a downgrade path:
+label a wallet transfer `"chat"`, or invent a name that maps to the weakest
+tier, and strong integrity stops being required. `requiredLevelFor` also fails
+closed on an unknown name as a second line of defence, so a future caller that
+forgets the boundary check still gets the strictest policy rather than the
+loosest.
+
+This is a boundary check, not a substitute for server-side binding. When
+enforcement lands, the feature must be derived from the operation the server is
+about to authorise — the row it is about to write — not from the request body.
+A client that can choose its own policy tier can choose the weakest one.
+
+
 ## The Play Console sample
 
 The sample payload in the Play Console documentation is:

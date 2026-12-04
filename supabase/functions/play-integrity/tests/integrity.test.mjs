@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import test from "node:test";
 
 import {
+  KNOWN_FEATURES,
   MAX_TOKEN_AGE_MILLIS,
   MIN_VERSION_CODE,
   PACKAGE_NAME,
@@ -10,6 +11,7 @@ import {
   createNonce,
   evaluateVerdict,
   extractPayload,
+  isKnownFeature,
   normaliseDigest,
   requiredLevelFor,
   toPublicVerdict,
@@ -284,5 +286,22 @@ test("feature levels are ordered by risk", () => {
   assert.equal(requiredLevelFor("wallet_transfer").requireStrongIntegrity, true);
   assert.equal(requiredLevelFor("account_recovery").minDeviceActivityLevel, "LEVEL_3");
   assert.equal(requiredLevelFor("chat").requireStrongIntegrity, false);
-  assert.equal(requiredLevelFor("unknown_feature").requireStrongIntegrity, false);
+});
+
+test("an unrecognised feature fails closed rather than inheriting the weakest policy", () => {
+  // The request body names the feature, so defaulting an unknown name to the
+  // low tier would be a downgrade path: send "wallet_transfer" but label it
+  // something else and strong integrity stops being required.
+  const unknown = requiredLevelFor("wallet_transfer_v2");
+  assert.equal(unknown.requireStrongIntegrity, true);
+  assert.equal(unknown.minDeviceActivityLevel, "LEVEL_3");
+  assert.equal(requiredLevelFor(undefined).requireStrongIntegrity, true);
+  assert.equal(requiredLevelFor("").requireStrongIntegrity, true);
+});
+
+test("only listed features are accepted at the boundary", () => {
+  for (const feature of KNOWN_FEATURES) assert.equal(isKnownFeature(feature), true);
+  for (const feature of ["wallet_transfer_v2", "Chat", "chat ", "", undefined, null, 42]) {
+    assert.equal(isKnownFeature(feature), false);
+  }
 });

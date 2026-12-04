@@ -30,6 +30,7 @@ import {
   createNonce,
   evaluateVerdict,
   extractPayload,
+  isKnownFeature,
   requiredLevelFor,
   toPublicVerdict,
 } from "./integrity.mjs";
@@ -254,6 +255,10 @@ async function handleVerify(request: Request): Promise<Response> {
   const feature = typeof body.feature === "string" ? body.feature : "sign_in";
   if (!token || token.length > 16_384) return json({ error: "INTEGRITY_TOKEN_INVALID" }, 400);
   if (!nonce) return json({ error: "NONCE_REQUIRED" }, 400);
+  // Reject an unrecognised feature instead of defaulting it. The body names the
+  // feature, so defaulting would let a caller ask for a wallet transfer's
+  // guarantees under a name that maps to the weakest policy.
+  if (!isKnownFeature(feature)) return json({ error: "FEATURE_UNKNOWN" }, 400);
 
   const account = readServiceAccount();
   if (!account) return json({ error: "PLAY_INTEGRITY_NOT_CONFIGURED" }, 503);
