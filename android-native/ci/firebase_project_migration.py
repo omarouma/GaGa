@@ -66,6 +66,23 @@ REQUIRED_FIELDS = (
     "oauth_client_id",
 )
 
+# The Spark (free) plan cannot provision Firestore, a Realtime Database
+# instance, Cloud Storage or Identity Platform, because all four require a
+# billing account. GaGa's shipped build only uses FCM and Crashlytics from
+# Firebase -- the chat mirror and Google Sign-In are compiled out -- so on Spark
+# the only genuinely blocking requirements are the Android app registration and
+# its signing certificates. Everything else is reported as advisory so the gap
+# stays visible without failing a build that cannot use those services anyway.
+SPARK_BLOCKING_CHECKS = frozenset({"firebase_project", "android_app", "signing_certificates"})
+SPARK_REQUIRED_FIELDS = (
+    "google_app_id",
+    "google_api_key",
+    "project_id",
+    "gcm_defaultSenderId",
+)
+
+PROFILES = ("full", "spark")
+
 
 @dataclass
 class Check:
@@ -79,6 +96,7 @@ class Check:
 class Assessment:
     project_id: str
     checks: list[Check] = field(default_factory=list)
+    profile: str = "full"
 
     @property
     def blockers(self) -> list[Check]:
@@ -89,7 +107,10 @@ class Assessment:
         return not self.blockers
 
     def report(self) -> str:
-        lines = [f"Firebase project readiness: {self.project_id}", ""]
+        lines = [
+            f"Firebase project readiness: {self.project_id} (profile={self.profile})",
+            "",
+        ]
         for check in self.checks:
             mark = "PASS" if check.ok else ("FAIL" if check.blocking else "WARN")
             lines.append(f"  [{mark}] {check.name}: {check.detail}")
@@ -193,14 +214,32 @@ def _error_message(payload: Any) -> str:
 # --------------------------------------------------------------------------- #
 # Assessment
 # --------------------------------------------------------------------------- #
+def _apply_profile(result: Assessment, blocking_names: frozenset[str] | None) -> Assessment:
+    """Downgrade checks outside the profile's blocking set to advisory."""
+    if blocking_names is not None:
+        for check in result.checks:
+            check.blocking = check.name in blocking_names
+    return result
+
+
 def assess(
     project_id: str,
     fetch: Callable[[str], tuple[int, Any]],
     *,
     package_name: str = EXPECTED_PACKAGE,
+    profile: str = "full",
 ) -> Assessment:
-    """Probe a project for everything the GaGa release build needs."""
-    result = Assessment(project_id=project_id)
+    """Probe a project for everything the GaGa release build needs.
+
+    ``profile="full"`` treats every check as blocking. ``profile="spark"``
+    downgrades the billing-gated products (Firestore, Realtime Database,
+    Storage, Auth, OAuth) to advisory, because the shipped build does not use
+    them and a free-plan project can never provision them.
+    """
+    if profile not in PROFILES:
+        raise ValueError(f"Unknown profile {profile!r}; expected one of {PROFILES}")
+    blocking_names = SPARK_BLOCKING_CHECKS if profile == "spark" else None
+    result = Assessment(project_id=project_id, profile=profile)
 
     # 1. Firebase project itself.
     status, payload = fetch(f"https://firebase.googleapis.com/v1beta1/projects/{project_id}")
@@ -212,7 +251,7 @@ def assess(
         )
     )
     if status != 200:
-        return result
+        return _apply_profile(result, blocking_names)
 
     # 2. Registered Android app for our package.
     status, payload = fetch(
@@ -326,7 +365,7 @@ def assess(
         )
     )
 
-    return result
+    return _apply_profile(result, blocking_names)
 
 
 # --------------------------------------------------------------------------- #
@@ -339,6 +378,7 @@ def build_firebase_block(
     package_name: str = EXPECTED_PACKAGE,
     database_url: str | None = None,
     oauth_client_id: str | None = None,
+    required_fields: tuple[str, ...] = REQUIRED_FIELDS,
 ) -> dict[str, Any]:
     """Emit the ``firebase`` object for ci/backend-public.json.
 
@@ -402,7 +442,7 @@ def build_firebase_block(
         "pending_android_oauth_clients": [],
     }
 
-    missing = [field_name for field_name in REQUIRED_FIELDS if not block.get(field_name)]
+    missing = [field_name for field_name in required_fields if not block.get(field_name)]
     if missing:
         raise ValueError(
             "Generated block is missing required field(s): " + ", ".join(missing)
@@ -430,6 +470,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--credentials", required=True, type=Path)
     parser.add_argument("--google-services", type=Path)
     parser.add_argument("--out", type=Path)
+    parser.add_argument(
+        "--profile",
+        choices=PROFILES,
+        default="full",
+        help="'spark' treats billing-gated products as advisory (free plan)",
+    )
     args = parser.parse_args(argv)
 
     credentials = _load(args.credentials)
@@ -438,7 +484,7 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("credentials file has no project_id")
 
     token = service_account_token(credentials)
-    assessment = assess(project_id, http_fetch(token))
+    assessment = assess(project_id, http_fetch(token), profile=args.profile)
     print(assessment.report())
 
     if args.command == "assess":
@@ -447,7 +493,10 @@ def main(argv: list[str] | None = None) -> int:
     if not args.google_services:
         parser.error("generate requires --google-services")
     try:
-        block = build_firebase_block(_load(args.google_services), assessment)
+        required = SPARK_REQUIRED_FIELDS if args.profile == "spark" else REQUIRED_FIELDS
+        block = build_firebase_block(
+            _load(args.google_services), assessment, required_fields=required
+        )
     except ValueError as error:
         print(f"\nRefusing to generate: {error}", file=sys.stderr)
         return 1

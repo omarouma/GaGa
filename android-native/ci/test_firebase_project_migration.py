@@ -188,6 +188,84 @@ class GenerateTest(unittest.TestCase):
         self.assertIn("Expected exactly one client", str(caught.exception))
 
 
+class SparkProfileTest(unittest.TestCase):
+    """The free plan cannot provision billing-gated products.
+
+    A build that only uses FCM and Crashlytics must not be blocked by the
+    absence of Firestore, Realtime Database, Storage, Auth or an OAuth client.
+    """
+
+    def bare_fetch(self, url: str) -> tuple[int, object]:
+        if url.endswith(f"/projects/{PROJECT}"):
+            return 200, {"projectId": PROJECT}
+        if url.endswith("/androidApps"):
+            return 200, {"apps": [{"packageName": PACKAGE, "appId": APP_ID}]}
+        if url.endswith(f"/androidApps/{APP_ID}/sha"):
+            return 200, {"certificates": [{"certType": "SHA_1", "sha1Hash": "a" * 40}]}
+        return 403, {"error": {"message": "API has not been used in project"}}
+
+    def test_spark_profile_is_ready_without_billing_gated_products(self) -> None:
+        result = migration.assess(PROJECT, self.bare_fetch, profile="spark")
+        self.assertTrue(result.ready, result.report())
+        self.assertEqual(result.blockers, [])
+        # The gaps must still be visible, just not fatal.
+        advisory = {c.name for c in result.checks if not c.blocking}
+        self.assertEqual(
+            advisory,
+            {"firestore", "realtime_database", "storage_bucket", "firebase_auth", "oauth_web_client"},
+        )
+        self.assertIn("[WARN] firestore", result.report())
+
+    def test_spark_profile_still_blocks_on_missing_signing_certificates(self) -> None:
+        def no_certs(url: str) -> tuple[int, object]:
+            if url.endswith(f"/androidApps/{APP_ID}/sha"):
+                return 200, {"certificates": []}
+            return self.bare_fetch(url)
+
+        result = migration.assess(PROJECT, no_certs, profile="spark")
+        self.assertFalse(result.ready)
+        self.assertEqual([c.name for c in result.blockers], ["signing_certificates"])
+
+    def test_spark_profile_still_blocks_on_a_missing_android_app(self) -> None:
+        def no_app(url: str) -> tuple[int, object]:
+            if url.endswith("/androidApps"):
+                return 200, {"apps": []}
+            return self.bare_fetch(url)
+
+        result = migration.assess(PROJECT, no_app, profile="spark")
+        self.assertFalse(result.ready)
+        self.assertIn("android_app", {c.name for c in result.blockers})
+
+    def test_spark_generation_omits_billing_gated_fields(self) -> None:
+        # The console download for a project without Identity Platform carries
+        # an empty oauth_client list, so mirror that here.
+        config = google_services()
+        config["client"][0]["oauth_client"] = []
+        block = migration.build_firebase_block(
+            config,
+            migration.assess(PROJECT, self.bare_fetch, profile="spark"),
+            required_fields=migration.SPARK_REQUIRED_FIELDS,
+        )
+        for field_name in migration.SPARK_REQUIRED_FIELDS:
+            self.assertTrue(block[field_name], field_name)
+        self.assertEqual(block["firebase_database_url"], "")
+        self.assertEqual(block["oauth_client_id"], "")
+        self.assertEqual(block["android_oauth_clients"], [])
+
+    def test_full_profile_still_requires_billing_gated_fields(self) -> None:
+        block = migration.build_firebase_block(
+            google_services(),
+            ready_assessment(),
+            database_url="https://x.firebaseio.com",
+            oauth_client_id="x.apps.googleusercontent.com",
+        )
+        self.assertTrue(block["firebase_database_url"])
+
+    def test_unknown_profile_is_rejected(self) -> None:
+        with self.assertRaises(ValueError):
+            migration.assess(PROJECT, healthy_fetch, profile="enterprise")
+
+
 class ReplaceTest(unittest.TestCase):
     def test_only_the_firebase_block_changes(self) -> None:
         original = {

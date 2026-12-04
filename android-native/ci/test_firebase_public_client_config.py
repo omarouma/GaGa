@@ -1,4 +1,10 @@
-"""Ensure Google Services includes only approved PUBLIC client config."""
+"""Ensure Google Services includes only approved PUBLIC client config.
+
+The assertions are capability-driven: OAuth certificate checks only run when
+`firebase_capabilities.google_sign_in` is true, because a project without
+Identity Platform has no OAuth clients to compare against. The secret-leak and
+identity checks always run.
+"""
 from pathlib import Path
 import json
 import subprocess
@@ -28,17 +34,37 @@ def setUpModule() -> None:
             stdout=subprocess.DEVNULL,
         )
 
+
+def _public() -> dict:
+    return json.loads((ROOT / "ci/backend-public.json").read_text())
+
+
+def _release_client() -> dict:
+    clients = json.loads((ROOT / "app/google-services.json").read_text())["client"]
+    return next(
+        c
+        for c in clients
+        if c["client_info"]["android_client_info"]["package_name"] == "gagachat.app"
+    )
+
+
 class FirebaseClientConfigTest(unittest.TestCase):
     def test_android_oauth_certificate_matches_public_manifest(self):
-        config = json.loads((ROOT / "ci/backend-public.json").read_text())["firebase"]
-        clients = json.loads((ROOT / "app/google-services.json").read_text())["client"]
-        release = next(c for c in clients if c["client_info"]["android_client_info"]["package_name"] == "gagachat.app")
+        config = _public()
+        if not config.get("firebase_capabilities", {}).get("google_sign_in"):
+            # No Identity Platform on this project: the release client must not
+            # claim OAuth clients it cannot back with a real registration.
+            self.assertEqual(_release_client()["oauth_client"], [])
+            return
+        firebase = config["firebase"]
         registered = {
             (x["client_id"], x["android_info"]["certificate_hash"])
-            for x in release["oauth_client"] if x["client_type"] == 1
+            for x in _release_client()["oauth_client"]
+            if x["client_type"] == 1
         }
         expected = {
-            (x["client_id"], x["certificate_hash"]) for x in config["android_oauth_clients"]
+            (x["client_id"], x["certificate_hash"])
+            for x in firebase["android_oauth_clients"]
         }
         self.assertEqual(registered, expected)
         self.assertIn(
@@ -55,11 +81,27 @@ class FirebaseClientConfigTest(unittest.TestCase):
         raw = json.dumps(root).lower()
         for forbidden in ("private_key", "service_account", "firebase-adminsdk", "-----begin private key-----"):
             self.assertNotIn(forbidden, raw)
-        self.assertEqual(root["project_info"]["project_id"], "oumagachat")
+        self.assertEqual(
+            root["project_info"]["project_id"],
+            _public()["firebase"]["project_id"],
+        )
         self.assertTrue(any(
             c["client_info"]["android_client_info"]["package_name"] == "gagachat.app.debug"
             for c in root["client"]
         ))
+
+    def test_generated_config_mirrors_the_public_source_of_truth(self):
+        """prepare.py must not invent or drop identity fields."""
+        firebase = _public()["firebase"]
+        project = json.loads((ROOT / "app/google-services.json").read_text())["project_info"]
+        self.assertEqual(project["project_id"], firebase["project_id"])
+        self.assertEqual(project["project_number"], firebase["gcm_defaultSenderId"])
+        self.assertEqual(project["storage_bucket"], firebase["google_storage_bucket"])
+        if firebase.get("firebase_database_url"):
+            self.assertEqual(project["firebase_url"], firebase["firebase_database_url"])
+        else:
+            self.assertNotIn("firebase_url", project)
+
 
 if __name__ == "__main__":
     unittest.main()
