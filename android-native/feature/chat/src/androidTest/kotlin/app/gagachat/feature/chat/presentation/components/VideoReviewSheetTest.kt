@@ -29,6 +29,11 @@ class VideoReviewSheetTest {
             compose.waitUntil(timeoutMillis = 15_000) {
                 compose.onAllNodes(hasText("Send video") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
             }
+            // The sheet title used to read "Send video" too, so onNodeWithText
+            // matched two nodes and every assertion here was ambiguous. The
+            // title now names the sheet; exactly one "Send video" may exist.
+            compose.onNodeWithText("Review video").assertIsDisplayed()
+            assertEquals(1, compose.onAllNodesWithText("Send video").fetchSemanticsNodes().size)
             compose.onNodeWithText("Send video").performScrollTo().performClick()
             compose.onNodeWithText("Send video").assertIsNotEnabled()
             compose.runOnIdle { assertEquals(1, sends) }

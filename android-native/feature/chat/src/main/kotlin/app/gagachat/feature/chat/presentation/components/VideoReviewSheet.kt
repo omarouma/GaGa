@@ -105,7 +105,10 @@ fun VideoReviewSheet(uri: Uri, onDismiss: () -> Unit, onSend: (Uri, String) -> U
     ) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)
             .verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Send video", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            // The title names the sheet, not the action. Calling it "Send video"
+            // made it indistinguishable from the send button below, so both the
+            // accessibility tree and the test matcher saw two identical nodes.
+            Text("Review video", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text(if (exported != null) "Edited preview · ready to review" else "Original preview · export to see your edits",
                 style = MaterialTheme.typography.bodySmall)
             AndroidView(factory = { videoView }, modifier = Modifier.fillMaxWidth().height(240.dp)
