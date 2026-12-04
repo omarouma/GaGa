@@ -32,7 +32,7 @@ class SendCoinsViewModelTest {
             every { friend.user } returns user
             every { user.id } returns "recipient"
             every { user.displayName } returns "Recipient"
-            val vm = SendCoinsViewModel(wallet, friends)
+            val vm = SendCoinsViewModel(wallet, friends, mockk(relaxed = true))
             vm.select(friend)
             vm.onAmountChange("10")
             vm.requestConfirmation()
@@ -52,7 +52,7 @@ class SendCoinsViewModelTest {
             every { wallet.wallet } returns MutableStateFlow<Wallet?>(null)
             coEvery { wallet.refresh() } returns AppResult.Success(Unit)
             val friend = mockk<Friend>()
-            val vm = SendCoinsViewModel(wallet, friends)
+            val vm = SendCoinsViewModel(wallet, friends, mockk(relaxed = true))
             vm.select(friend)
             vm.onAmountChange("10")
             vm.send {}
