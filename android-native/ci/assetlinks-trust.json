@@ -4,6 +4,11 @@
   "relation": "delegate_permission/common.handle_all_urls",
   "fingerprints": [
     {
+      "sha256": "C8:C0:2D:08:FB:92:A2:28:EA:BD:06:C7:A0:86:51:A0:11:9E:69:6E:D5:0D:97:A4:F9:14:A7:09:F8:4A:1D:91",
+      "status": "production",
+      "reason": "Active production upload identity from 2026-12-04 (alias gaga-release, RSA-4096, CN=GaGa Chat, L=Khartoum). Replacement for the lost 2.9.0 keystore. Google Play App Signing remains enabled, so Play installs are still delivered under the managed deployment certificate above; this entry covers direct-download APKs signed with the upload key."
+    },
+    {
       "sha256": "E1:7E:C9:98:1D:7F:E8:84:06:EC:9B:98:CD:B0:28:AF:5B:45:15:AC:DC:59:02:D8:1A:0D:67:B9:50:F3:CC:31",
       "status": "play-app-signing",
       "reason": "Play App Signing certificate (deployment_cert.der from the Play Console certificate export, RSA-4096, CN=Android, O=Google Inc., valid 2026-12-03 to 2056-12-03). This is the key Google uses to sign the APKs actually delivered to users, so it MUST be served or App Links fail for every Play install."
@@ -25,8 +30,8 @@
     },
     {
       "sha256": "89:19:44:84:E9:93:21:40:24:C8:6A:F4:22:C9:71:53:AB:C4:75:D7:68:B8:1C:11:B1:E2:FF:CA:CA:01:5B:40",
-      "status": "production",
-      "reason": "2.9.0 production identity (alias gaga-release, RSA-4096, CN=GaGa Chat, L=Khartoum). Matches ci/release-signing-public.json and the signed 2.9.0 APK/AAB."
+      "status": "superseded",
+      "reason": "2.9.0 production upload identity (alias gaga-release, RSA-4096, CN=GaGa Chat, L=Khartoum). Superseded 2026-12-04 when its keystore password was lost. Still served so installs signed by it keep resolving App Links; no new artifact can be signed with it."
     },
     {
       "sha256": "74:9D:24:75:E3:F7:99:95:66:91:0D:F9:47:F4:3A:B9:14:61:CA:AD:48:14:9D:35:98:31:46:5F:CF:AF:03:B2",

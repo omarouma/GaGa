@@ -5,17 +5,17 @@
   "channels": {
     "production": {
       "alias": "gaga-release",
-      "sha256": "89194484e993214024c86af422c97153abc475d768b81c11b1e2ffcaca015b40",
-      "sha1": "fec7d81d7438abe63da2b3703b70aa59220b9561",
+      "sha256": "c8c02d08fb92a228eabd06c7a08651a0119e696ed50d97a4f914a709f84a1d91",
+      "sha1": "306feb31ad3da8f8dcb10ed148441a87c1ac7c7b",
       "distinguished_name": "CN=GaGa Chat, OU=Mobile, O=GaGa, L=Khartoum, C=SD",
-      "not_before": "2026-12-03T20:52:51Z",
-      "not_after": "2054-04-20T20:52:51Z",
+      "not_before": "2026-12-04T17:22:35Z",
+      "not_after": "2054-04-21T17:22:35Z",
       "status": "verified",
       "applies_to": [
         "direct_apk",
         "play_upload"
       ],
-      "evidence": "RSA-4096 keystore generated 2026-12-03 for the 2.9.0 production release at the release owner's request. Verified with keytool and apksigner against the signed GaGa-2.9.0-release.apk/.aab. Its SHA-1 is registered as a Firebase Android OAuth client in ci/backend-public.json so Google Sign-In works, and its SHA-256 is listed in hosting/public/.well-known/assetlinks.json so App Links keep resolving."
+      "evidence": "Replacement RSA-4096 upload key generated 2026-12-04 after the previous keystore password was lost. Same alias and distinguished name as its predecessor so no workflow or Gradle property changes are required. Google Play App Signing is enabled, so Play-distributed installs continue to be signed by the managed deployment key (E1:7E:C9:98...) and upgrade normally; only direct-download APKs require a fresh install. Must be uploaded to Play Console as the new upload key and registered as a Firebase Android OAuth client before Google Sign-In works on direct-download builds."
     },
     "play_upload_pending": {
       "alias": "upload",
@@ -52,6 +52,17 @@
         "play_delivery"
       ],
       "evidence": "Exported from Play Console after the 2.9.0 upload-key reset (certificates.zip: deployment_cert.der, RSA-4096). Google holds the private key; this is the certificate that signs every APK Play delivers, so it is the fingerprint App Links and Google Sign-In must trust for Play installs. Never used for direct-download APKs."
+    },
+    "production_lost_2026_12_04": {
+      "alias": "gaga-release",
+      "sha256": "89194484e993214024c86af422c97153abc475d768b81c11b1e2ffcaca015b40",
+      "sha1": "fec7d81d7438abe63da2b3703b70aa59220b9561",
+      "distinguished_name": "CN=GaGa Chat, OU=Mobile, O=GaGa, L=Khartoum, C=SD",
+      "not_before": "2026-12-03T20:52:51Z",
+      "not_after": "2054-04-20T20:52:51Z",
+      "status": "lost",
+      "applies_to": [],
+      "evidence": "Superseded. The keystore password for this identity was lost by the release owner on 2026-12-04 and PKCS12 offers no recovery path, so no artifact can ever be signed with it again. Retained for audit only: it must never be reinstated as the active channel. Artifacts already published under this certificate remain valid; Google Play re-signs Play-distributed builds with the managed deployment key, so existing Play installs keep upgrading."
     }
   },
   "rejected_candidates": [

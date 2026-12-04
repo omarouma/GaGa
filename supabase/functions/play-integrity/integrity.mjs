@@ -62,6 +62,13 @@ export const PACKAGE_NAME = "gagachat.app";
  * overlap window instead of a flag day.
  */
 export const PINNED_CERTIFICATE_SHA256 = [
+  // Active upload key from 2026-12-04. Replaced the 89194484... keystore after
+  // its password was lost. Play App Signing re-signs Play builds with the
+  // managed deployment certificate, so both digests stay valid during overlap:
+  // direct-download APKs report this one, Play installs report Google's.
+  "c8c02d08fb92a228eabd06c7a08651a0119e696ed50d97a4f914a709f84a1d91",
+  // Superseded 2026-12-04 (keystore password lost). Kept so installs already
+  // signed with it keep passing integrity until they are updated.
   "89194484e993214024c86af422c97153abc475d768b81c11b1e2ffcaca015b40",
 ];
 
