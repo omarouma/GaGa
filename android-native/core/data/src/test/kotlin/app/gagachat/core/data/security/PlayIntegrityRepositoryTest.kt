@@ -6,6 +6,7 @@ import app.gagachat.core.network.integrity.IntegrityVerifyOutcome
 import app.gagachat.core.network.integrity.IntegrityVerifyResponse
 import app.gagachat.core.network.integrity.PlayIntegrityApi
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -16,18 +17,17 @@ class PlayIntegrityRepositoryTest {
     private val nonce = "0123456789abcdef0123456789abcdef"
 
     private class FakeApi(
-        private val challenge: suspend () -> IntegrityChallenge = {
+        private val challengeFn: suspend () -> IntegrityChallenge = {
             IntegrityChallenge("0123456789abcdef0123456789abcdef")
         },
-        private val verify: suspend (String, String, String) -> IntegrityVerifyOutcome = { _, _, _ ->
-            IntegrityVerifyOutcome(200, IntegrityVerifyResponse(verdict = "ALLOW"))
-        },
+        private val verifyFn: suspend (String, String, String) -> IntegrityVerifyOutcome =
+            { _, _, _ -> IntegrityVerifyOutcome(200, IntegrityVerifyResponse(verdict = "ALLOW")) },
     ) : PlayIntegrityApi {
         var lastFeature: String? = null
         var lastNonce: String? = null
         var lastToken: String? = null
 
-        override suspend fun challenge(): IntegrityChallenge = challenge()
+        override suspend fun challenge(): IntegrityChallenge = challengeFn()
 
         override suspend fun verify(
             integrityToken: String,
@@ -37,7 +37,7 @@ class PlayIntegrityRepositoryTest {
             lastToken = integrityToken
             lastNonce = nonce
             lastFeature = feature
-            return verify(integrityToken, nonce, feature)
+            return verifyFn(integrityToken, nonce, feature)
         }
     }
 
@@ -69,7 +69,7 @@ class PlayIntegrityRepositoryTest {
     @Test
     fun allowCarriesScreenCaptureRisk() = runTest {
         val api = FakeApi(
-            verify = { _, _, _ ->
+            verifyFn = { _, _, _ ->
                 IntegrityVerifyOutcome(
                     200,
                     IntegrityVerifyResponse(verdict = "ALLOW", screenCaptureRisk = true),
@@ -86,7 +86,7 @@ class PlayIntegrityRepositoryTest {
     @Test
     fun denyKeepsTheStableServerReason() = runTest {
         val api = FakeApi(
-            verify = { _, _, _ ->
+            verifyFn = { _, _, _ ->
                 IntegrityVerifyOutcome(
                     200,
                     IntegrityVerifyResponse(verdict = "DENY", reason = "NONCE_MISMATCH"),
@@ -102,7 +102,7 @@ class PlayIntegrityRepositoryTest {
 
     @Test
     fun challengeOutageIsUnavailableNotDenied() = runTest {
-        val api = FakeApi(challenge = { throw IllegalStateException("offline") })
+        val api = FakeApi(challengeFn = { throw IllegalStateException("offline") })
         val repo = DefaultPlayIntegrityRepository(api, FakeTokens())
 
         val decision = repo.verify(IntegrityFeature.WALLET_TRANSFER)
@@ -112,7 +112,7 @@ class PlayIntegrityRepositoryTest {
 
     @Test
     fun shortNonceIsRejectedBeforeMintingAToken() = runTest {
-        val api = FakeApi(challenge = { IntegrityChallenge("short") })
+        val api = FakeApi(challengeFn = { IntegrityChallenge("short") })
         val tokens = FakeTokens()
         val repo = DefaultPlayIntegrityRepository(api, tokens)
 
@@ -137,7 +137,7 @@ class PlayIntegrityRepositoryTest {
 
     @Test
     fun unreadableVerifyBodyIsUnavailable() = runTest {
-        val api = FakeApi(verify = { _, _, _ -> IntegrityVerifyOutcome(503, null) })
+        val api = FakeApi(verifyFn = { _, _, _ -> IntegrityVerifyOutcome(503, null) })
         val repo = DefaultPlayIntegrityRepository(api, FakeTokens())
 
         val decision = repo.verify(IntegrityFeature.WALLET_TRANSFER)
@@ -148,7 +148,7 @@ class PlayIntegrityRepositoryTest {
     @Test
     fun errorEnvelopeIsUnavailableNotAllow() = runTest {
         val api = FakeApi(
-            verify = { _, _, _ ->
+            verifyFn = { _, _, _ ->
                 IntegrityVerifyOutcome(
                     503,
                     IntegrityVerifyResponse(error = "PLAY_INTEGRITY_NOT_CONFIGURED"),
@@ -165,11 +165,23 @@ class PlayIntegrityRepositoryTest {
         )
     }
 
-    @Test(expected = CancellationException::class)
-    fun cancellationPropagates() = runTest {
-        val api = FakeApi(challenge = { throw CancellationException("cancelled") })
+    @Test
+    fun cancellationPropagates() {
+        // Deliberately not `runTest`: a CancellationException escaping a
+        // runTest body is reported as a cancelled test rather than a verdict,
+        // which is exactly the confusion this test is guarding against.
+        val api = FakeApi(challengeFn = { throw CancellationException("cancelled") })
         val repo = DefaultPlayIntegrityRepository(api, FakeTokens())
 
-        repo.verify(IntegrityFeature.WALLET_TRANSFER)
+        var caught: Throwable? = null
+        runBlocking {
+            try {
+                repo.verify(IntegrityFeature.WALLET_TRANSFER)
+            } catch (error: Throwable) {
+                caught = error
+            }
+        }
+
+        assertTrue("expected a CancellationException, got $caught", caught is CancellationException)
     }
 }
