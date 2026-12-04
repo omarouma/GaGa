@@ -123,7 +123,7 @@ jobs:
                       assert not payload.get('private_key'), f'private key committed in {name}'
               # For non-JSON files only flag a PEM marker followed by key-like
               # base64 material; examples containing "..."/docs remain allowed.
-              pem = re.search(re.escape(private_marker) + r'\\s*(?:\\\\n|\\n)?([A-Za-z0-9+/=]{80,})', text)
+              pem = re.search(re.escape(private_marker) + r'\s*(?:\\n|\n)?([A-Za-z0-9+/=]{80,})', text)
               assert pem is None, f'private key material committed in {name}'
           PYFIREBASE
       - name: Configure existing public backend
