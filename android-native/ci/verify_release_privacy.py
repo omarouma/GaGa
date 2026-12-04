@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import check_integrity_pins  # noqa: E402  (same-directory CI guard)
 import check_settings_truth  # noqa: E402  (same-directory CI guard)
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -73,6 +74,12 @@ def main() -> int:
     # here means the guard is enforced without a second workflow entry.
     failures.extend(
         f'Settings Truth: {problem}' for problem in check_settings_truth.validate(ROOT)
+    )
+    # The Play Integrity verifier hard-codes the certificate digest it trusts.
+    # Nothing else compares that pin to the keystore we actually sign with, so a
+    # rotation could ship a verifier that denies every genuine install.
+    failures.extend(
+        f'Play Integrity pins: {problem}' for problem in check_integrity_pins.validate(ROOT)
     )
     for failure in failures:
         print(failure)

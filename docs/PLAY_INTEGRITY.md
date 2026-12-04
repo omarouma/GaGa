@@ -128,6 +128,22 @@ Without `PLAY_INTEGRITY_SERVICE_ACCOUNT` the function answers
 `503 PLAY_INTEGRITY_NOT_CONFIGURED`. It never pretends to have verified
 anything.
 
+## Keeping the pin honest
+
+`PINNED_CERTIFICATE_SHA256` is a hard-coded digest, and nothing at runtime
+compares it to the keystore we actually sign with. Rotate the keystore without
+updating that array and Google still answers `PLAY_RECOGNIZED` while our code
+answers `CERTIFICATE_NOT_PINNED` — every genuine install denied, and no test
+would notice.
+
+`android-native/ci/check_integrity_pins.py` closes that gap. It asserts that the
+verifier's pin contains `ci/release-signing-public.json`'s `sha256`, that
+`PACKAGE_NAME` matches both the signing pin and `applicationId`, that
+`MIN_VERSION_CODE` never exceeds the shipping `versionCode`, and that the
+migration enables RLS and revokes `anon`/`authenticated`. It runs from
+`verify_release_privacy.py`, which CI already executes on every push, so the
+check is enforced without adding a workflow entry.
+
 ## What is still required before switching on
 
 This is the honest list. None of it can be done from a repository checkout.
