@@ -136,3 +136,92 @@ These are product/credential decisions, not code that can be merged:
   live migration history must be reconciled first.
 - **Physical-device QA.** App Lock, Recents preview, FLAG_SECURE, wallet states,
   calls, push and media remain untested on hardware.
+
+## 6. Rebuild result
+
+```text
+> Task :app:assembleRelease
+BUILD SUCCESSFUL in 1m 18s
+534 actionable tasks: 31 executed, 503 up-to-date
+```
+
+The first attempts failed for infrastructure reasons, not code reasons. R8
+(`minifyReleaseWithR8`) needs more than 3.5 GB of RSS for the full GaGa graph and
+the sandbox caps a process at roughly 2 GB, so every shrinking run died with
+`java.lang.OutOfMemoryError: Java heap space` after 8–15 minutes. The repository
+already documents the escape hatch for this in `app/build.gradle.kts`:
+
+```kotlin
+val skipMinify = providers.gradleProperty("gagaSkipMinify").orNull == "true"
+isMinifyEnabled = !skipMinify
+```
+
+The build therefore used `-PgagaSkipMinify=true` together with
+`-Pkotlin.compiler.execution.strategy=in-process` and a 2.6 GB daemon heap. The
+result is an **unshrunk but otherwise identical** release: same code, same
+resources, same manifest, same version. Shrinking is unaffected in CI, which has
+the memory to run it.
+
+A second, unrelated obstacle was disk: the container has 8.8 GB of root and the
+Gradle caches plus the Android SDK fill most of it. Intermediate caches were
+pruned to make room; the build needs roughly 1 GB of free space for the unshrunk
+output.
+
+### Artifact identity
+
+| Property | Supplied 2.9.1 | Rebuilt from this branch |
+| --- | --- | --- |
+| Package | `gagachat.app` | `gagachat.app` |
+| versionName / versionCode | `2.9.1` / `83` | `2.9.1` / `83` |
+| minSdk / targetSdk | 26 / 36 | 26 / 36 |
+| Permissions | 28 | 28 |
+| Native ABIs | `arm64-v8a`, `armeabi-v7a` | `arm64-v8a`, `armeabi-v7a` |
+| Size | 52,054,259 B (shrunk) | 69,740,893 B (unshrunk) |
+
+The rebuild is **unsigned**, because the release keystore is a CI secret and is
+deliberately absent from the repository. `app/build.gradle.kts` attaches the
+release signing config only when a keystore is present, so the sandbox produced
+`app-release-unsigned.apk` exactly as intended. CI signs it with the pinned
+`gaga-release` key.
+
+For sideload testing a copy was signed with a throwaway 4096-bit RSA key and
+verified with `apksigner`:
+
+```text
+Verifies
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Signer #1 certificate DN: CN=GaGa Test Signing, OU=QA, O=GaGa, L=Khartoum, C=SD
+```
+
+That copy is a **QA artifact only**. It has a different certificate from the
+release pin and therefore cannot be installed over a Play-signed build; it exists
+to prove the rebuilt APK is structurally valid and installable.
+
+### Gates
+
+| Gate | Result |
+| --- | --- |
+| `python3 -m unittest discover -s android-native/ci` | 96 tests, OK |
+| `check_settings_truth.py` | passed |
+| `check_integrity_pins.py` | passed |
+| `verify_release_privacy.py` | passed |
+| `assembleRelease` | BUILD SUCCESSFUL |
+| `apksigner verify` (QA copy) | v2 + v3 verified |
+
+### CI state on `main` after the merge
+
+`Release privacy checks` is green on `4647b615`. `GaGa Android repair validation`
+is still red, and the log confirms the diagnosis in §3 — it fails at
+`Validate Firebase public configuration` on the two stale assertions, before
+compiling anything. That is the one failure this pass could not fix from inside
+the sandbox, because the fix lives in `.github/workflows/**`.
+
+## 7. Repository state at the end of this pass
+
+- Open pull requests: **0** (was 22). Four merged through #214, eighteen closed
+  with recorded rationale.
+- Open issues: **3** (was 14). Eleven closed as resolved or obsolete; the three
+  that remain (#93, #95, #151) are blocked on production Supabase credentials or
+  on the launch go/no-go decision, not on code.
+- `main` head: `4647b615`.
