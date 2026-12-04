@@ -33,6 +33,6 @@ class GagaTiledMapProjectionTest {
         val (latitude, longitude) = worldCoordinate(0.0, 0.5, 1)
 
         assertEquals(0.0, latitude, 0.000001)
-        assertEquals(-90.0, longitude, 0.000001)
+        assertEquals(-180.0, longitude, 0.000001)
     }
 }
