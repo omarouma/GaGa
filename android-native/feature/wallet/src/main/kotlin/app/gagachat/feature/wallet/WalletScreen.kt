@@ -439,7 +439,7 @@ private fun QuickActions(
     ) {
         QuickAction(Icons.AutoMirrored.Filled.Send, "Send", onSend, Modifier.weight(1f))
         QuickAction(Icons.Outlined.ArrowDownward, "Receive", onReceive, Modifier.weight(1f))
-        QuickAction(Icons.Default.Add, "Add", onAdd, Modifier.weight(1f))
+        QuickAction(Icons.Default.Add, "Top up", onAdd, Modifier.weight(1f))
         QuickAction(Icons.Outlined.AccountBalanceWallet, "Wallets", onWallets, Modifier.weight(1f))
     }
 }
