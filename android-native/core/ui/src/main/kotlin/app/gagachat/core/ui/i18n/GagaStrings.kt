@@ -144,6 +144,15 @@ data class GagaStrings(
     // Language screen
     val languageScreenSectionHeader: String,
     val languageSavedNote: String,
+
+    // Premium profile, inbox and security surfaces
+    val profileWalletTitle: String,
+    val profileWalletSubtitle: String,
+    val profileWalletAction: String,
+    val profileWalletActionDescription: String,
+    val inboxTitle: String,
+    val securityHubHeroTitle: String,
+    val securityHubHeroSubtitle: String,
 ) {
     /** "No settings match "query"" with the query interpolated. */
     fun settingsNoMatch(query: String): String = settingsNoMatchTemplate.format(query)
@@ -256,6 +265,13 @@ val EnglishStrings = GagaStrings(
 
     languageScreenSectionHeader = "APP LANGUAGE",
     languageSavedNote = "Your choice is saved on this device.",
+    profileWalletTitle = "GaGa Wallet",
+    profileWalletSubtitle = "Your coins, balance and transaction activity",
+    profileWalletAction = "OPEN WALLET",
+    profileWalletActionDescription = "Open GaGa Wallet",
+    inboxTitle = "Messages",
+    securityHubHeroTitle = "Your account, protected",
+    securityHubHeroSubtitle = "Manage sign-in protection, devices, conversations and account safety.",
 )
 
 val BengaliStrings = GagaStrings(
@@ -361,6 +377,13 @@ val BengaliStrings = GagaStrings(
 
     languageScreenSectionHeader = "অ্যাপের ভাষা",
     languageSavedNote = "আপনার পছন্দ এই ডিভাইসে সংরক্ষিত হয়।",
+    profileWalletTitle = "GaGa ওয়ালেট",
+    profileWalletSubtitle = "আপনার কয়েন, ব্যালেন্স ও লেনদেনের কার্যক্রম",
+    profileWalletAction = "ওয়ালেট খুলুন",
+    profileWalletActionDescription = "GaGa ওয়ালেট খুলুন",
+    inboxTitle = "বার্তাসমূহ",
+    securityHubHeroTitle = "আপনার অ্যাকাউন্ট, সুরক্ষিত",
+    securityHubHeroSubtitle = "সাইন-ইন সুরক্ষা, ডিভাইস, কথোপকথন ও অ্যাকাউন্টের নিরাপত্তা পরিচালনা করুন।",
 )
 
 val ChineseStrings = GagaStrings(
@@ -466,6 +489,13 @@ val ChineseStrings = GagaStrings(
 
     languageScreenSectionHeader = "应用语言",
     languageSavedNote = "你的选择已保存在此设备上。",
+    profileWalletTitle = "GaGa 钱包",
+    profileWalletSubtitle = "你的金币、余额和交易记录",
+    profileWalletAction = "打开钱包",
+    profileWalletActionDescription = "打开 GaGa 钱包",
+    inboxTitle = "消息",
+    securityHubHeroTitle = "账户安全，尽在掌握",
+    securityHubHeroSubtitle = "管理登录保护、设备、对话和账户安全。",
 )
 
 /**
