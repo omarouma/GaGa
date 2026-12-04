@@ -15,6 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -101,18 +103,45 @@ fun GagaTiledMap(
             }
         }
 
-        Box(Modifier.fillMaxSize().then(
-            if (onSelected != null) {
-                Modifier.pointerInput(latitude, longitude, zoom, wPx, hPx, tilePx) {
-                    detectTapGestures { pos: Offset ->
-                        val x = centerX + (pos.x - wPx / 2f) / tilePx
-                        val y = centerY + (pos.y - hPx / 2f) / tilePx
-                        val (lat, lon) = worldCoordinate(x, y, zoom)
-                        onSelected(lat, lon)
-                    }
-                }
-            } else Modifier
-        ))
+        Box(
+            Modifier.fillMaxSize()
+                .then(
+                    if (onSelected != null) {
+                        Modifier
+                            // A tap chooses the point directly beneath the finger.
+                            .pointerInput(latitude, longitude, zoom, wPx, hPx, tilePx) {
+                                detectTapGestures { pos: Offset ->
+                                    val x = centerX + (pos.x - wPx / 2f) / tilePx
+                                    val y = centerY + (pos.y - hPx / 2f) / tilePx
+                                    val (lat, lon) = worldCoordinate(x, y, zoom)
+                                    onSelected(lat, lon)
+                                }
+                            }
+                            // Dragging moves the map beneath a fixed centre pin. Apply the
+                            // accumulated pan once on release so recomposition cannot interrupt
+                            // an in-progress gesture.
+                            .pointerInput(latitude, longitude, zoom, tilePx) {
+                                var accumulated = Offset.Zero
+                                detectDragGestures(
+                                    onDrag = { change, dragAmount ->
+                                        change.consume()
+                                        accumulated += dragAmount
+                                    },
+                                    onDragEnd = {
+                                        if (accumulated != Offset.Zero) {
+                                            val x = centerX - accumulated.x / tilePx
+                                            val y = centerY - accumulated.y / tilePx
+                                            val (lat, lon) = worldCoordinate(x, y, zoom)
+                                            onSelected(lat, lon)
+                                        }
+                                        accumulated = Offset.Zero
+                                    },
+                                    onDragCancel = { accumulated = Offset.Zero },
+                                )
+                            }
+                    } else Modifier
+                ),
+        )
         Icon(
             Icons.Outlined.LocationOn,
             contentDescription = "Selected location pin",
