@@ -32,6 +32,8 @@ import app.gagachat.core.data.repository.UserRepository
 import app.gagachat.core.data.repository.WalletRepository
 import app.gagachat.core.data.preferences.AccountPrivacyController
 import app.gagachat.core.data.preferences.ExpandedSettingsPreferences
+import app.gagachat.core.data.security.DefaultPlayIntegrityRepository
+import app.gagachat.core.data.security.PlayIntegrityRepository
 import app.gagachat.core.data.preferences.SettingsPreferences
 import app.gagachat.core.data.preferences.SettingsToggleStore
 import dagger.Binds
@@ -120,4 +122,10 @@ abstract class DataModule {
 
     @Binds
     abstract fun bindAccountPrivacyController(impl: SettingsPreferences): AccountPrivacyController
+
+    @Binds
+    @Singleton
+    abstract fun bindPlayIntegrityRepository(
+        impl: DefaultPlayIntegrityRepository,
+    ): PlayIntegrityRepository
 }

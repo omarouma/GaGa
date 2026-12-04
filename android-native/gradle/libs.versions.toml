@@ -46,6 +46,9 @@ cameraX = "1.4.1"
 # io.grpc:grpc-android (Firestore) as well as directly for CameraX.
 guava = "33.7.2-android"
 livekit = "2.29.0"
+# Play Integrity: on-device token minting. The verdict is always evaluated by
+# the `play-integrity` Edge Function, never on the client.
+playIntegrity = "1.4.0"
 
 [libraries]
 # AndroidX core
@@ -141,6 +144,8 @@ livekit-android = { group = "io.livekit", name = "livekit-android", version.ref 
 
 # Security
 androidx-security-crypto = { group = "androidx.security", name = "security-crypto", version.ref = "securityCrypto" }
+# Play Integrity (classic request API: the server binds requestDetails.nonce).
+play-integrity = { group = "com.google.android.play", name = "integrity", version.ref = "playIntegrity" }
 
 # Firebase (push + fallback)
 androidx-credentials = { group = "androidx.credentials", name = "credentials", version.ref = "credentials" }

@@ -101,9 +101,10 @@ has been flipped.
   calls, push and media remain untested on hardware.
 - No issuer contract, KYC provider, BIN or sandbox integration exists, so the
   virtual card is not a feature, only a set of rails.
-- Play Integrity is **not enforced**. Enabling the API, linking the Cloud
-  project to the Play listing, and writing the Android client are all still
-  outstanding; `docs/PLAY_INTEGRITY.md` lists them.
+- Play Integrity is **not enforced**. The Android client is written and wired
+  behind `PlayIntegrityPolicy` (all flags `false`), but enabling the API in the
+  Cloud project, linking it to the Play listing, and choosing the per-feature
+  rollout are still outstanding; `docs/PLAY_INTEGRITY.md` lists them.
 - Play rollout and account-deletion end-to-end checks are untouched by this
   branch.
 
@@ -307,9 +308,9 @@ touch; they are fixed here rather than left to block the run.
    verified against the pinned certificate, and `ci/verify_artifact_signature.py`
    checks any future artifact the same way. What remains is applying the
    migrations to a real Supabase project and reconciling the live history.
-7. Decide the Play Integrity enforcement policy per feature and write the
-   Android client. The server-side verifier exists and is tested; nothing calls
-   it yet.
+7. Enable the Play Integrity API, link the Cloud project to the Play listing,
+   then flip `PlayIntegrityPolicy` one feature at a time. The server verifier,
+   Android client and wallet-transfer wiring now exist; enforcement is off.
 
 ## Definition of Done
 
