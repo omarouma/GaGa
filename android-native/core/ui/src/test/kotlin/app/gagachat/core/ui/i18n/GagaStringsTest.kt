@@ -89,4 +89,22 @@ class GagaStringsTest {
         assertThat(BengaliStrings.settingsNoMatch("wifi")).contains("wifi")
         assertThat(ChineseStrings.settingsNoMatch("wifi")).contains("wifi")
     }
+
+    @Test
+    fun `premium surfaces have localized copy in every supported language`() {
+        assertThat(allLanguages.getValue(GagaLanguages.ENGLISH).profileWalletTitle)
+            .isEqualTo("GaGa Wallet")
+        assertThat(allLanguages.getValue(GagaLanguages.BENGALI).profileWalletTitle)
+            .isEqualTo("GaGa ওয়ালেট")
+        assertThat(allLanguages.getValue(GagaLanguages.CHINESE).profileWalletTitle)
+            .isEqualTo("GaGa 钱包")
+        allLanguages.values.forEach { strings ->
+            assertThat(strings.profileWalletSubtitle).isNotBlank()
+            assertThat(strings.profileWalletAction).isNotBlank()
+            assertThat(strings.profileWalletActionDescription).isNotBlank()
+            assertThat(strings.inboxTitle).isNotBlank()
+            assertThat(strings.securityHubHeroTitle).isNotBlank()
+            assertThat(strings.securityHubHeroSubtitle).isNotBlank()
+        }
+    }
 }
