@@ -4,6 +4,36 @@ All notable changes to the GaGa Chat native Android app are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased] — consolidation on top of 2.9.1 (versionCode 83)
+
+**No version bump.** This is the 2.9.1 release with the outstanding open
+workstreams folded in, so the uploaded bundle and `main` describe the same app.
+
+### Added
+- **Premium Profile → Wallet entry** with accessible semantics and a minimum
+  88dp touch target, plus localized copy in English, Bengali and Chinese.
+- **Play Integrity Android client** (`core/network` token provider,
+  `core/data` policy/repository, wallet gate). All five feature flags default to
+  `false`; when a flag is enabled the gate fails closed on both `Denied` and
+  `Unavailable`.
+- **Wallet transfer send-guard**: a queued double-tap can no longer start a
+  second transfer, with regression tests.
+
+### Fixed
+- **Album uploads** no longer publish a partial album when one attachment in the
+  group failed; the whole message is marked failed and stays retryable instead
+  of spinning WorkManager on already-uploaded siblings.
+- **Wi-Fi-only uploads** is now opt-in (`false` by default) instead of silently
+  blocking mobile-data uploads for every user.
+- **Group identity header** wraps cleanly at narrow widths and no longer uses an
+  unsafe nullable assertion for the description.
+- **Active call** identity/status panel and **chat composer** surface hierarchy
+  refined.
+
+### Documentation
+- `docs/CONSOLIDATION_2.9.1.md` records the PR classification, the CI workflow
+  defects and the rebuild.
+
 ## [2.9.1] — versionCode 83
 
 **Signing-key rotation release. No application behaviour changes.**

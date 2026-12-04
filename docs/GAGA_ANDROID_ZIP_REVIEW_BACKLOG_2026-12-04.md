@@ -198,7 +198,7 @@ Each control requires a product spec, persisted preference, actual consumer beha
 - Wallet remains a full route and must be discoverable from Profile and contextual chat payment actions.
 - Keep external watch-only addresses distinct from custodial deposits/payment rails.
 - Avoid Today UI and unsupported controls.
-- The existing open PR #198 already covers premium frontend refinement across Profile/Wallet entry, Chats, Groups, Calls and Security & Privacy. Review and finish that PR rather than creating duplicate redesign work.
+- PR #198 was closed as conflicting. Its still-relevant work was rebased onto 2.9.1 as PR #213 and is now merged into `main` (see `docs/CONSOLIDATION_2.9.1.md`).
 
 ### APP-02 — Chat and attachments
 - Refine inbox/search/filter/unread/pinned states and conversation header.
@@ -254,7 +254,7 @@ Each control requires a product spec, persisted preference, actual consumer beha
 - A Settings Effects registry matching the archive's described guard.
 
 **Important existing work / open PR:**
-- PR #198, `feature/premium-frontend-rebuild-dec-2026`, is already the active visual workstream. Its visual workflow run #46934738864 is **cancelled**, so compilation/emulator QA is not confirmed. Do not merge it based on the cancelled run.
+- PR #198 was closed; its useful subset landed as PR #213 (merged), with the visual workflow green before merge.
 - Existing issues #151, #148, #147, #145, #142, #140, #135 and #133 cover release/security, account deletion, Firebase hybrid, Realtime, signing, notifications and whole-app polish. Avoid creating duplicates; update/reuse these where applicable.
 - Existing wallet ledger documentation/code already establishes server-authoritative balances and append-only history; do not replace it with a second client-side wallet.
 
