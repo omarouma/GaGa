@@ -149,3 +149,45 @@ gh workflow run publish-signed-android.yml --repo omarouma/GaGa --ref main
   are versionCode 82; the signed build predates this branch. Shipping the
   improvements signed requires Path A or Path B above, plus a versionCode bump.
 - No physical-device QA, no Play internal-track run, no issuer/KYC/BIN contract.
+
+## 7. Post-merge state of `main` (2026-12-04)
+
+PR #208 merged as `eeef4ab`. Workflow outcomes on that commit:
+
+| Workflow | Result | Note |
+|---|---|---|
+| Release privacy checks | **success** | was **failing** on `main` at `ecf16d2`; the merge fixed it |
+| GaGa Android repair validation | **success** | compiles the branch; degrades to unsigned |
+| Build approved signed GaGa candidate | failure | pre-existing: signing secret unset |
+| Publish verified signed GaGa Android release | failure | pre-existing, see below |
+
+Both failures trace to the same root — the release key is not configured — and
+neither was introduced by this branch. The publish workflow already failed on
+`main` at `462fb01` before the merge.
+
+### A second blocker on the publish path
+
+`publish-signed-android.yml` fails with:
+
+> `HTTP 422: Cannot upload assets to an immutable release.`
+> (`.../releases/468802916/assets?name=signature-verification.txt`)
+
+The `android-2.9.0` release has **immutable releases enabled**, and it currently
+holds exactly `GaGa-2.9.0-release.apk` and `SHA256SUMS.txt`. The workflow's
+"mirror" step tries to upload `signature-verification.txt`, which is a *new*
+asset, and GitHub refuses to add assets to an immutable release.
+
+The verification step that matters — step 4, *"Verify public staged assets and
+approved signing identity"* — **passed**: it downloaded the published APK and AAB,
+checked their SHA-256s against the manifest, ran real `apksigner` against the
+pinned certificate, and ran `jarsigner`/`keytool` against the AAB. So the
+published release is confirmed good by GitHub's own tooling; only the mirroring
+of an extra text file fails.
+
+Two ways to clear it, both owner-side:
+
+1. Turn off **immutable releases** for the repository, or
+2. Change the mirror step to skip assets that are not already present on an
+   immutable release (it already refuses to *overwrite*; it should also refuse
+   to *add*). This file is under `.github/workflows/`, which this token cannot
+   push to.
