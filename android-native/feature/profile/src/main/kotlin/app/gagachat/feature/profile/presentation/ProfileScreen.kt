@@ -1257,7 +1257,7 @@ private fun StatusTag(label: String, onClick: () -> Unit) {
  * Navigation only: balances and transaction data remain owned by WalletScreen.
  */
 @Composable
-private fun ProfileWalletCard(
+internal fun ProfileWalletCard(
     title: String,
     subtitle: String,
     actionLabel: String,
