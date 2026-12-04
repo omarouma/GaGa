@@ -76,9 +76,9 @@ jobs:
             # Replace every existing entry instead of appending a duplicate.
             lines = [line for line in lines if not line.startswith("disk.dataPartition.size=")]
             lines.append("disk.dataPartition.size=2048M")
-            config.write_text("\\n".join(lines) + "\\n")
+            config.write_text("\n".join(lines) + "\n")
             print("Configured emulator userdata size:")
-            print("\\n".join(line for line in lines if line.startswith("disk.dataPartition.size=")))
+            print("\n".join(line for line in lines if line.startswith("disk.dataPartition.size=")))
             PY
             df -h "$ANDROID_AVD_HOME"
             grep '^disk.dataPartition.size=' "$ANDROID_AVD_HOME/test.avd/config.ini"
