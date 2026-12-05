@@ -18,9 +18,9 @@ script answers the same question with only Python and `openssl`:
 It is a *verifier*, not a signer. It never writes to the artifact.
 
 Usage:
-    python3 verify_artifact_signature.py --artifact GaGa-2.9.0-release.apk \
+    python3 verify_artifact_signature.py --artifact GaGa-2.9.1-release.apk \
         --pin-file ci/release-signing-public.json
-    python3 verify_artifact_signature.py --artifact GaGa-2.9.0-release.aab \
+    python3 verify_artifact_signature.py --artifact GaGa-2.9.1-release.aab \
         --pin-file ci/release-signing-public.json
 
 Exit code 0 only when the artifact is signed and the certificate matches the
