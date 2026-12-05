@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
   "packageName": "gagachat.app",
-  "latestVersionCode": 82,
-  "latestVersionName": "2.9.0",
+  "latestVersionCode": 83,
+  "latestVersionName": "2.9.1",
   "minimumSupportedVersionCode": 0,
-  "publishedAt": "2026-12-03T22:35:00+00:00",
-  "releaseNotes": "GaGa 2.9.0: three-tab navigation (Chats, Calls, Me), the GaGa logo inside your QR code, branded profile sharing links, a redesigned wallet activity screen, and call reliability fixes. Signed with the new 2.9.0 production certificate.",
+  "publishedAt": "2026-12-04T20:11:20+00:00",
+  "releaseNotes": "GaGa 2.9.1: premium Profile and Wallet entry, localized copy in English, Bengali and Chinese, a cleaner call panel and message composer, group header wrapping fixes, wallet accessibility and layout fixes, reliable album uploads with opt-in Wi-Fi-only uploads, and a wallet transfer guard. Same production certificate as 2.9.0.",
   "channels": {
     "apk": {
-      "versionCode": 82,
-      "url": "https://github.com/omarouma/GaGa/releases/download/android-2.9.0/GaGa-2.9.0-release.apk",
-      "sha256": "2c3854eb7a2d389b3a7c447b2a5937cfd06a3fb3c380229ca06831e58ea2ec3c",
-      "sizeBytes": 69706547
+      "versionCode": 83,
+      "url": "https://github.com/omarouma/GaGa/releases/download/android-2.9.1-build83/GaGa-2.9.1-release.apk",
+      "sha256": "10a9fa2b1250b04a97bf14eff1b68d815469883b371a7beac6eb257a3d291e2b",
+      "sizeBytes": 52054259
     },
     "play": {
       "versionCode": 0,
@@ -20,10 +20,10 @@
   },
   "artifacts": {
     "aab": {
-      "versionCode": 82,
-      "url": "https://github.com/omarouma/GaGa/releases/download/bundle-2.9.0/GaGa-2.9.0-release.aab",
-      "sha256": "741d9c1348fcb2c0a70547b008ac7293d200200cec7feabc299ac0b7d4dc5527",
-      "sizeBytes": 47690854
+      "versionCode": 83,
+      "url": "https://github.com/omarouma/GaGa/releases/download/bundle-2.9.1-build83/GaGa-2.9.1-release.aab",
+      "sha256": "0519fa6ce7573213c60cafda1ada612ef0192c001e015875fd3a4c50d5e24128",
+      "sizeBytes": 39927961
     }
   }
 }

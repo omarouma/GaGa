@@ -52,6 +52,20 @@ class FirebaseReleasePathsTest(unittest.TestCase):
             with self.subTest(url=bad), self.assertRaises(ValueError):
                 validate_artifact_url(bad, version, "apk")
 
+    def test_build_numbered_release_tag_is_accepted(self):
+        """2.9.1 ships under `android-2.9.1-build83`; that tag is still immutable."""
+        version = "2.9.1"
+        for tag, ext in [("android-2.9.1-build83", "apk"), ("bundle-2.9.1-build83", "aab")]:
+            url = (f"https://github.com/{NEW_REPOSITORY}/releases/download/"
+                   f"{tag}/GaGa-{version}-release.{ext}")
+            with self.subTest(tag=tag):
+                self.assertEqual(validate_artifact_url(url, version, ext), url)
+        # A tag for a different version must still be refused.
+        wrong = (f"https://github.com/{NEW_REPOSITORY}/releases/download/"
+                 f"android-2.9.0-build82/GaGa-2.9.1-release.apk")
+        with self.assertRaises(ValueError):
+            validate_artifact_url(wrong, version, "apk")
+
     def test_apk_only_manifest_preserves_the_independent_play_channel(self):
         import copy
         import json

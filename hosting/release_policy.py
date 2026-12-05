@@ -14,13 +14,17 @@ def validate_artifact_url(url, version, extension):
     parsed = urlparse(url)
     tag = "android" if extension == "apk" else "bundle"
     filename = f"GaGa-{version}-release.{extension}"
+    # GitHub release tags may carry the build number, e.g. `android-2.9.1-build83`.
+    # The suffix is still immutable: a tag is a fixed ref, unlike a download alias.
+    tag_pattern = rf"{tag}-{re.escape(version)}(?:-build[0-9]+)?"
     allowed = {
-        ("github.com", f"/{REPOSITORY}/releases/download/{tag}-{version}/{filename}"),
-        (RELEASE_HOST, f"/storage/v1/object/public/gaga-app-releases/{version}/{filename}"),
+        ("github.com", rf"/{REPOSITORY}/releases/download/{tag_pattern}/{re.escape(filename)}"),
+        (RELEASE_HOST, rf"/storage/v1/object/public/gaga-app-releases/{re.escape(version)}/{re.escape(filename)}"),
     }
     if (parsed.scheme != "https" or parsed.netloc != parsed.hostname
             or parsed.query or parsed.fragment
-            or (parsed.hostname, parsed.path) not in allowed):
+            or not any(parsed.hostname == host and re.fullmatch(pattern, parsed.path)
+                       for host, pattern in allowed)):
         raise ValueError("Artifact URL is not an approved immutable release path")
     return url
 

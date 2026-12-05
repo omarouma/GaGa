@@ -225,3 +225,90 @@ the sandbox, because the fix lives in `.github/workflows/**`.
   that remain (#93, #95, #151) are blocked on production Supabase credentials or
   on the launch go/no-go decision, not on code.
 - `main` head: `4647b615`.
+
+## 8. Follow-up pass: the release surface was still advertising 2.9.0
+
+The code was consolidated, but the *release surface* around it had not moved.
+Auditing it against the backlog turned up four real defects, all now fixed.
+
+### 8.1 The in-app updater could never offer 2.9.1
+
+`hosting/public/app-updates/android.json` is the registry the in-app updater
+reads. It still said:
+
+```json
+"latestVersionCode": 82,
+"latestVersionName": "2.9.0",
+```
+
+A user on 2.9.0 asking for updates was told they were current, because the
+registry's idea of "latest" was their own version. It now names 2.9.1 / 83 and
+points at the published immutable assets:
+
+| Field | Value |
+| --- | --- |
+| APK URL | `…/releases/download/android-2.9.1-build83/GaGa-2.9.1-release.apk` |
+| APK SHA-256 | `10a9fa2b1250b04a97bf14eff1b68d815469883b371a7beac6eb257a3d291e2b` |
+| APK size | 52,054,259 B |
+| AAB SHA-256 | `0519fa6ce7573213c60cafda1ada612ef0192c001e015875fd3a4c50d5e24128` |
+| AAB size | 39,927,961 B |
+
+Every value was read from the actual GitHub release assets, not transcribed from
+a document. The APK digest is byte-identical to the binary supplied for this
+review, which is the strongest available cross-check that the registry now
+describes real bytes.
+
+### 8.2 Ten unproven certificates could claim the app's links
+
+`ci/verify_assetlinks.py --strict` failed on `main`:
+
+```text
+assetlinks gate FAILED: 10 unattributed-legacy fingerprint(s) still served
+```
+
+`assetlinks.json` is a trust file: any fingerprint listed there may handle
+`https://gagachat.app` links. Ten of the served fingerprints predate the 2.8.14
+audit and are **not attributable to any artifact this repository ever
+published** — the registry itself described them as "unproven, pending removal".
+An unknown app signed with one of those keys could have opened gagachat.app
+links. They were removed from both the served file and the registry, leaving the
+eleven identities that can be traced to a real build. The gate now reports
+`11 fingerprint(s) served, all attributable`.
+
+### 8.3 The website still said 2.9.0
+
+`download.html` and the schema.org `softwareVersion` in `index.html` advertised
+2.9.0 (build 82), and both `firebase.json` files redirected
+`/downloads/gaga-latest.apk` to the 2.9.0 path — which would have 404'd once the
+2.9.0 objects were pruned. Both configs now redirect to
+`/downloads/releases/2.9.1/`, and that directory was created with the release's
+real `SHA256SUMS.txt` and `signature-verification.txt` plus an
+`UPDATE-COMPATIBILITY.txt` describing the 2026-12-04 key rotation.
+
+### 8.4 The release policy rejected the real 2.9.1 tag
+
+`hosting/release_policy.py` only accepted `releases/download/android-<version>/`,
+but the 2.9.1 releases are tagged `android-2.9.1-build83`. The policy now accepts
+an optional `-build<code>` suffix. That does not weaken it: a tag is a fixed ref,
+whereas the mutable `/downloads/gaga-latest.apk` alias it exists to reject is
+not. A regression test covers both the accepted and the wrong-version case.
+
+### 8.5 Gates after this pass
+
+| Gate | Result |
+| --- | --- |
+| `python3 -m unittest discover -s android-native/ci` | 96 tests, OK |
+| `python3 -m unittest discover -s hosting/tests` | 27 tests, OK |
+| `check_settings_truth.py` | passed |
+| `check_integrity_pins.py` | passed |
+| `verify_release_privacy.py` | passed |
+| `verify_assetlinks.py --strict` | passed (11 served, 0 unattributed) |
+
+### 8.6 What this pass did not touch
+
+The `publish-signed-android` workflow still asserts the update manifest
+advertises 2.9.0. That assertion is now *wrong* and will fail — but it lives in
+`.github/workflows/**`, which this token cannot write. It is included in
+`ci-workflow-fixes.patch` alongside the Firebase-literal and alias fixes. Until
+that patch is applied, expect that one workflow to fail on the version
+assertion; the manifest itself is correct.

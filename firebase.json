@@ -124,27 +124,27 @@
     "redirects": [
       {
         "source": "/downloads/gaga-latest.apk",
-        "destination": "/downloads/releases/2.9.0/GaGa-2.9.0-release.apk",
+        "destination": "/downloads/releases/2.9.1/GaGa-2.9.1-release.apk",
         "type": 302
       },
       {
         "source": "/downloads/gaga-latest-consolidated.apk",
-        "destination": "/downloads/releases/2.9.0/GaGa-2.9.0-release.apk",
+        "destination": "/downloads/releases/2.9.1/GaGa-2.9.1-release.apk",
         "type": 302
       },
       {
-        "source": "/downloads/releases/2.9.0/GaGa-2.9.0-release.apk",
-        "destination": "/downloads/releases/2.9.0/GaGa-2.9.0-release.apk",
+        "source": "/downloads/releases/2.9.1/GaGa-2.9.1-release.apk",
+        "destination": "/downloads/releases/2.9.1/GaGa-2.9.1-release.apk",
         "type": 302
       },
       {
         "source": "/downloads/SHA256SUMS.txt",
-        "destination": "/downloads/releases/2.9.0/SHA256SUMS.txt",
+        "destination": "/downloads/releases/2.9.1/SHA256SUMS.txt",
         "type": 302
       },
       {
         "source": "/downloads/releases/2.8.20/GaGa-2.8.20-release.apk",
-        "destination": "/downloads/releases/2.9.0/GaGa-2.9.0-release.apk",
+        "destination": "/downloads/releases/2.9.1/GaGa-2.9.1-release.apk",
         "type": 302
       }
     ],

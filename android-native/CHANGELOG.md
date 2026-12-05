@@ -30,6 +30,25 @@ workstreams folded in, so the uploaded bundle and `main` describe the same app.
 - **Active call** identity/status panel and **chat composer** surface hierarchy
   refined.
 
+### Security
+- **Ten unproven certificates removed from `assetlinks.json`.** They predate the
+  2.8.14 audit and are not attributable to any artifact this repository ever
+  published, yet they were served with `delegate_permission/common.handle_all_urls`
+  — i.e. an unknown app could have claimed `https://gagachat.app` App Links. The
+  trust registry now documents exactly the eleven attributable identities, and
+  `ci/verify_assetlinks.py --strict` reports zero unattributed fingerprints.
+
+### Changed
+- **Update registry moved to 2.9.1 (versionCode 83).** `hosting/public/app-updates/android.json`
+  still advertised 2.9.0/82, so the in-app updater never offered 2.9.1. It now
+  names the published `android-2.9.1-build83` / `bundle-2.9.1-build83` assets with
+  their real SHA-256 digests and sizes (APK `10a9fa2b…291e2b`, 52,054,259 B).
+- **Hosting redirects and website copy** point at `/downloads/releases/2.9.1/`,
+  and `download.html` / the schema.org block report version 2.9.1 (build 83).
+- **`hosting/release_policy.py`** accepts build-numbered GitHub release tags
+  (`android-2.9.1-build83`). The suffix is still immutable; a tag is a fixed ref,
+  unlike the mutable download alias the policy exists to reject.
+
 ### Documentation
 - `docs/CONSOLIDATION_2.9.1.md` records the PR classification, the CI workflow
   defects and the rebuild.
