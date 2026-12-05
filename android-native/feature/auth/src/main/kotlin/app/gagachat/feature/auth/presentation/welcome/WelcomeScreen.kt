@@ -49,19 +49,7 @@ private data class Advantage(
     val description: String,
 )
 
-/**
- * First-run Welcome screen (Master Spec §C — startup journey).
- *
- * The very first thing a brand-new install sees after the OS splash. It states
- * the product promise ("Chat. Organize. Get Things Done."), introduces GaGa's
- * three core advantages, and offers the two entry points into the funnel:
- *  - Get Started → the Introduction tour (then sign-up), and
- *  - I already have an account → straight to Sign In.
- *
- * Purely presentational: all routing is delegated to the caller so the screen
- * stays reusable and testable. Shown exactly once per install (see
- * [app.gagachat.core.data.preferences.AppIntroPreferences]).
- */
+/** First-run Welcome screen; routing remains delegated to the caller. */
 @Composable
 fun WelcomeRoute(
     onGetStarted: () -> Unit,
@@ -98,33 +86,21 @@ fun WelcomeRoute(
     ) {
         Spacer(Modifier.height(GagaDimens.space16))
 
-        // Hero: soft green halo behind the brand mark.
         Box(contentAlignment = Alignment.Center) {
             Box(
                 modifier = Modifier
-                    .size(200.dp)
+                    .size(216.dp)
                     .clip(RoundedCornerShape(percent = 50))
                     .background(
                         Brush.radialGradient(
-                            colors = listOf(
-                                GagaGreen.copy(alpha = 0.22f),
-                                Color.Transparent,
-                            ),
+                            colors = listOf(GagaGreen.copy(alpha = 0.18f), Color.Transparent),
                         ),
                     ),
             )
-            GagaAnimatedLogo(size = 112.dp, elevation = 12.dp)
+            GagaAnimatedLogo(size = 136.dp, elevation = 12.dp)
         }
 
         Spacer(Modifier.height(GagaDimens.space16))
-
-        Text(
-            text = "GaGa",
-            style = MaterialTheme.typography.displaySmall,
-            fontWeight = FontWeight.ExtraBold,
-            color = MaterialTheme.colorScheme.primary,
-        )
-        Spacer(Modifier.height(GagaDimens.space4))
         Text(
             text = "Chat. Organize. Get Things Done.",
             style = MaterialTheme.typography.titleMedium,
@@ -141,14 +117,12 @@ fun WelcomeRoute(
         )
 
         Spacer(Modifier.height(GagaDimens.space32))
-
         advantages.forEach { advantage ->
             AdvantageRow(advantage)
             Spacer(Modifier.height(GagaDimens.space12))
         }
 
         Spacer(Modifier.height(GagaDimens.space16))
-
         GagaPrimaryButton(
             text = "Get Started",
             onClick = onGetStarted,

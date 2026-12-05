@@ -1,46 +1,74 @@
 #!/usr/bin/env python3
-"""Build the 512x512 Google Play store icon from the real app launcher assets.
-
-The Play listing icon must match the installed app icon. The installed icon is an
-adaptive icon: a solid ``gaga_green`` (#0B6B45 emerald) background plus a white "GaGa"
-speech-bubble foreground whose canvas is exactly the 108dp adaptive-icon grid
-(the xxxhdpi foreground is 432px = 108dp * 4).
-
-Google applies its own rounding mask to the 512x512 listing icon, so this writes a
-full-bleed square (no transparent corners) that reproduces the launcher icon.
-"""
+"""Render the official GaGa Android VectorDrawable as the Google Play 512px icon."""
 from pathlib import Path
-
-from PIL import Image
+import re
+import xml.etree.ElementTree as ET
+from PIL import Image, ImageDraw
 
 HERE = Path(__file__).resolve().parent
-RES = HERE.parent / "app" / "src" / "main" / "res"
-
-# gaga_green from app/src/main/res/values/colors.xml
-EMERALD = (0x0B, 0x6B, 0x45, 255)
+VECTOR = HERE.parent / "core" / "ui" / "src" / "main" / "res" / "drawable" / "ic_gaga_logo.xml"
+OUT = HERE / "icon-512.png"
 SIZE = 512
+SCALE = 4
+ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
 
-foreground = Image.open(RES / "drawable-xxxhdpi" / "ic_launcher_foreground.png").convert("RGBA")
-foreground = foreground.resize((SIZE, SIZE), Image.LANCZOS)
 
-canvas = Image.new("RGBA", (SIZE, SIZE), EMERALD)
-# Diagonal emerald gradient matching drawable/ic_launcher_background.xml.
-grad = Image.new("RGBA", (SIZE, SIZE))
-gp = grad.load()
-start = (0x12, 0x85, 0x5A)
-end = (0x07, 0x52, 0x33)
-for y in range(SIZE):
-    for x in range(SIZE):
-        t = (x + y) / (2 * (SIZE - 1))
-        gp[x, y] = (
-            int(start[0] + (end[0] - start[0]) * t),
-            int(start[1] + (end[1] - start[1]) * t),
-            int(start[2] + (end[2] - start[2]) * t),
-            255,
-        )
-canvas.alpha_composite(grad)
-canvas.alpha_composite(foreground)
+def parse_subpaths(path_data: str):
+    tokens = re.findall(r"[MLZ]|-?\d+(?:\.\d+)?", path_data)
+    subpaths, current, i = [], [], 0
+    while i < len(tokens):
+        token = tokens[i]
+        if token == "M":
+            if current:
+                subpaths.append(current)
+            current = [(round(float(tokens[i + 1]) * SCALE), round(float(tokens[i + 2]) * SCALE))]
+            i += 3
+        elif token == "L":
+            current.append((round(float(tokens[i + 1]) * SCALE), round(float(tokens[i + 2]) * SCALE)))
+            i += 3
+        elif token == "Z":
+            if current:
+                subpaths.append(current)
+                current = []
+            i += 1
+        else:
+            raise ValueError(f"Unsupported vector path token: {token}")
+    if current:
+        subpaths.append(current)
+    return subpaths
 
-out = HERE / "icon-512.png"
-canvas.convert("RGB").save(out, "PNG")
-print(f"wrote {out} ({canvas.size[0]}x{canvas.size[1]})")
+
+def polygon_area(points):
+    return abs(sum(
+        points[i][0] * points[(i + 1) % len(points)][1]
+        - points[(i + 1) % len(points)][0] * points[i][1]
+        for i in range(len(points))
+    )) / 2
+
+
+def main():
+    root = ET.parse(VECTOR).getroot()
+    canvas = Image.new("RGB", (SIZE * SCALE, SIZE * SCALE), "#00C300")
+    draw = ImageDraw.Draw(canvas)
+
+    for path in root.findall(ANDROID_NS + "path"):
+        data = path.attrib.get(ANDROID_NS + "pathData", "")
+        fill = path.attrib.get(ANDROID_NS + "fillColor", "#00C300")
+        for points in parse_subpaths(data):
+            if len(points) < 3 or fill.lower() == "#00000000":
+                continue
+            # The two tiny inner counters in the GaGa 'a' glyphs are holes in
+            # the even-odd VectorDrawable; paint them with the brand background.
+            area = polygon_area(points)
+            xs = [p[0] for p in points]
+            ys = [p[1] for p in points]
+            cx, cy = sum(xs) / len(xs), sum(ys) / len(ys)
+            is_counter = area < 150 * SCALE * SCALE and 220 * SCALE < cx < 335 * SCALE and 245 * SCALE < cy < 280 * SCALE
+            draw.polygon(points, fill="#00C300" if is_counter else fill)
+
+    canvas.resize((SIZE, SIZE), Image.Resampling.LANCZOS).save(OUT, "PNG", optimize=True)
+    print(f"Generated {OUT} from {VECTOR}")
+
+
+if __name__ == "__main__":
+    main()

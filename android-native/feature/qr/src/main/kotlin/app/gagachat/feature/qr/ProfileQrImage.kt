@@ -2,11 +2,11 @@ package app.gagachat.feature.qr
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import android.net.Uri
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import app.gagachat.core.ui.R
 import com.google.zxing.BarcodeFormat
@@ -83,7 +83,13 @@ internal object ProfileQrImage {
     }
 
     private fun loadLogo(context: Context): Bitmap? = runCatching {
-        BitmapFactory.decodeResource(context.resources, R.drawable.ic_gaga_logo)
+        val drawable = ContextCompat.getDrawable(context, R.drawable.ic_gaga_logo) ?: return null
+        val size = 512
+        Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).also { bitmap ->
+            val canvas = Canvas(bitmap)
+            drawable.setBounds(0, 0, size, size)
+            drawable.draw(canvas)
+        }
     }.getOrNull()
 
     /** Writes the logo-bearing QR PNG, resolving the brand mark from [context]. */
