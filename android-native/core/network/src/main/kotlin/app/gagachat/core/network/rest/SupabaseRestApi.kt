@@ -2,6 +2,7 @@ package app.gagachat.core.network.rest
 
 import app.gagachat.core.network.config.SupabaseConfig
 import app.gagachat.core.network.dto.BlockRow
+import app.gagachat.core.network.dto.ChatPinnedMessageRow
 import app.gagachat.core.network.dto.CallHistoryRow
 import app.gagachat.core.network.dto.CreateCallResponse
 import app.gagachat.core.network.dto.ChatReadRow
@@ -1288,6 +1289,40 @@ class SupabaseRestApi @Inject constructor(
             setBody(mapOf("read" to true))
         }
     }
+
+    // ---- Shared Chat Message Pins ----
+
+    /** Pins a server-synced message for every participant in the conversation. */
+    suspend fun pinChatMessage(chatId: String, messageId: String) {
+        client.post("${config.restUrl}/rpc/gaga_pin_message") {
+            auth()
+            contentType(ContentType.Application.Json)
+            setBody(buildJsonObject {
+                put("p_chat_id", chatId)
+                put("p_message_id", messageId)
+            })
+        }
+    }
+
+    /** Removes a shared conversation pin. Backend membership checks remain authoritative. */
+    suspend fun unpinChatMessage(chatId: String, messageId: String) {
+        client.post("${config.restUrl}/rpc/gaga_unpin_message") {
+            auth()
+            contentType(ContentType.Application.Json)
+            setBody(buildJsonObject {
+                put("p_chat_id", chatId)
+                put("p_message_id", messageId)
+            })
+        }
+    }
+
+    /** Returns the current shared pin list, newest pin first. */
+    suspend fun getChatPinnedMessages(chatId: String): List<ChatPinnedMessageRow> =
+        client.post("${config.restUrl}/rpc/gaga_list_pinned_messages") {
+            auth()
+            contentType(ContentType.Application.Json)
+            setBody(buildJsonObject { put("p_chat_id", chatId) })
+        }.body()
 
     // ---- Saved Messages ----
 
