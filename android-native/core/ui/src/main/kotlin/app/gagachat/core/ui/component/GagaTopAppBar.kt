@@ -117,7 +117,7 @@ fun GagaTopAppBar(
                         // Brand anchor: the GaGa mark sits to the left of the
                         // wordmark on primary screens (home) so the logo is
                         // always visible.
-                        GagaMark(size = if (smallTitleSpace) 24.dp else 32.dp)
+                        GagaMark(size = if (smallTitleSpace) 28.dp else 36.dp)
                         Spacer(Modifier.width(8.dp))
                     } else if (avatarUrl != null || avatarStatus != null || onTitleClick != null) {
                         // Chat header identity: real avatar (or initials fallback)
