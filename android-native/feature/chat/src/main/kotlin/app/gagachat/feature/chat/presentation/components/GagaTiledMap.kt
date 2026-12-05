@@ -102,40 +102,36 @@ fun GagaTiledMap(
             }
         }
 
+        // Read the latest centre and callback without restarting pointer input on
+        // every coordinate update. This keeps a drag continuous while tiles recompose.
+        val currentCenterX by rememberUpdatedState(centerX)
+        val currentCenterY by rememberUpdatedState(centerY)
+        val currentZoom by rememberUpdatedState(zoom)
+        val currentOnSelected by rememberUpdatedState(onSelected)
         Box(
             Modifier.fillMaxSize()
                 .then(
                     if (onSelected != null) {
                         Modifier
-                            // A tap chooses the point directly beneath the finger.
-                            .pointerInput(latitude, longitude, zoom, wPx, hPx, tilePx) {
+                            .pointerInput(Unit) {
                                 detectTapGestures { pos: Offset ->
-                                    val x = centerX + (pos.x - wPx / 2f) / tilePx
-                                    val y = centerY + (pos.y - hPx / 2f) / tilePx
-                                    val (lat, lon) = worldCoordinate(x, y, zoom)
-                                    onSelected(lat, lon)
+                                    val x = currentCenterX + (pos.x - wPx / 2f) / tilePx
+                                    val y = currentCenterY + (pos.y - hPx / 2f) / tilePx
+                                    val (lat, lon) = worldCoordinate(x, y, currentZoom)
+                                    currentOnSelected?.invoke(lat, lon)
                                 }
                             }
-                            // Dragging moves the map beneath a fixed centre pin. Apply the
-                            // accumulated pan once on release so recomposition cannot interrupt
-                            // an in-progress gesture.
-                            .pointerInput(latitude, longitude, zoom, tilePx) {
-                                var accumulated = Offset.Zero
+                            // Update the map centre during the drag, not only on release.
+                            // The fixed centre pin therefore feels like a native map picker.
+                            .pointerInput(tilePx) {
                                 detectDragGestures(
                                     onDrag = { change, dragAmount ->
                                         change.consume()
-                                        accumulated += dragAmount
+                                        val x = currentCenterX - dragAmount.x / tilePx
+                                        val y = currentCenterY - dragAmount.y / tilePx
+                                        val (lat, lon) = worldCoordinate(x, y, currentZoom)
+                                        currentOnSelected?.invoke(lat, lon)
                                     },
-                                    onDragEnd = {
-                                        if (accumulated != Offset.Zero) {
-                                            val x = centerX - (accumulated.x / tilePx).toDouble()
-                                            val y = centerY - (accumulated.y / tilePx).toDouble()
-                                            val (lat, lon) = worldCoordinate(x, y, zoom)
-                                            onSelected(lat, lon)
-                                        }
-                                        accumulated = Offset.Zero
-                                    },
-                                    onDragCancel = { accumulated = Offset.Zero },
                                 )
                             }
                     } else Modifier
