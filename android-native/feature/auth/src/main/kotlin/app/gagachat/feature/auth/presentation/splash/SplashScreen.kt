@@ -24,7 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -50,11 +49,10 @@ fun SplashRoute(
         }
     }
 
-    // Gentle entrance animation so the brand mark "settles" instead of popping.
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { visible = true }
     val scale by animateFloatAsState(
-        targetValue = if (visible) 1f else 0.82f,
+        targetValue = if (visible) 1f else 0.88f,
         animationSpec = tween(durationMillis = 520),
         label = "splashScale",
     )
@@ -75,21 +73,11 @@ fun SplashRoute(
             verticalArrangement = Arrangement.Center,
         ) {
             GagaAnimatedLogo(
-                size = 128.dp,
+                size = 152.dp,
                 elevation = 12.dp,
-                modifier = Modifier
-                    .scale(scale)
-                    .alpha(alpha),
+                modifier = Modifier.scale(scale).alpha(alpha),
             )
             Spacer(Modifier.height(GagaDimens.space24))
-            Text(
-                text = "GaGa",
-                style = MaterialTheme.typography.displaySmall,
-                fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.alpha(alpha),
-            )
-            Spacer(Modifier.height(GagaDimens.space4))
             Text(
                 text = "Chat. Organize. Get things done.",
                 style = MaterialTheme.typography.bodyMedium,
