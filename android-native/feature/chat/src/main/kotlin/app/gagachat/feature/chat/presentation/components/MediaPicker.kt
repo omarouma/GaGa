@@ -27,6 +27,9 @@ class MediaPickerLaunchers(
     val takePhoto: () -> Unit,
 )
 
+/** Keep picker order stable while removing duplicate provider results and enforcing the album cap. */
+internal fun normalizePickedImageUris(uris: List<Uri>): List<Uri> = uris.distinct().take(10)
+
 @Composable
 fun rememberMediaPicker(
     onImagesPicked: (List<Uri>) -> Unit,
@@ -53,7 +56,7 @@ fun rememberMediaPicker(
         contract = ActivityResultContracts.PickMultipleVisualMedia(maxItems = 10),
     ) { uris ->
         if (uris.isNotEmpty()) {
-            val selected = uris.take(10)
+            val selected = normalizePickedImageUris(uris)
             selected.forEach(::retainReadAccess)
             onImagesPicked(selected)
         }
@@ -80,7 +83,14 @@ fun rememberMediaPicker(
         contract = ActivityResultContracts.TakePicture(),
     ) { success ->
         val uri = pendingCameraUri
-        if (success && uri != null) onCameraPhotoPicked(uri)
+        pendingCameraUri = null
+        if (success && uri != null) {
+            onCameraPhotoPicked(uri)
+        } else if (uri != null) {
+            // Remove abandoned capture files when the user cancels or the
+            // camera reports failure; successful captures remain staged for review.
+            runCatching { context.contentResolver.delete(uri, null, null) }
+        }
     }
 
     return remember(imagesLauncher, videoLauncher, fileLauncher, audioLauncher, cameraLauncher) {

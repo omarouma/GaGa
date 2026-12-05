@@ -11,6 +11,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
@@ -103,8 +104,16 @@ fun VideoReviewSheet(uri: Uri, onDismiss: () -> Unit, onSend: (Uri, String) -> U
         onDismissRequest = { if (!busy && !sent) onDismiss() },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)
-            .verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(
+            Modifier.fillMaxWidth()
+                .heightIn(min = 360.dp, max = 760.dp)
+                .imePadding()
+                .padding(horizontal = 20.dp),
+        ) {
+            Column(
+                Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
             // The title names the sheet, not the action. Calling it "Send video"
             // made it indistinguishable from the send button below, so both the
             // accessibility tree and the test matcher saw two identical nodes.
@@ -196,21 +205,35 @@ fun VideoReviewSheet(uri: Uri, onDismiss: () -> Unit, onSend: (Uri, String) -> U
                     Text("Export & preview")
                 }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss, enabled = !busy && !sent) { Text("Cancel") }
-                Button(onClick = {
-                    // Latch immediately: fast repeated taps cannot enqueue two uploads.
-                    if (!sent && !busy) {
-                        sent = true
-                        videoView.stopPlayback()
-                        exported?.let { handedOff += it }
-                        onSend(exported?.let(Uri::fromFile) ?: uri, caption)
+            Spacer(Modifier.height(12.dp))
+            }
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 3.dp,
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    TextButton(onClick = onDismiss, enabled = !busy && !sent) { Text("Cancel") }
+                    Button(
+                        modifier = Modifier.testTag("video-review-send"),
+                        onClick = {
+                            // Latch immediately: fast repeated taps cannot enqueue two uploads.
+                            if (!sent && !busy) {
+                                sent = true
+                                videoView.stopPlayback()
+                                exported?.let { handedOff += it }
+                                onSend(exported?.let(Uri::fromFile) ?: uri, caption)
+                            }
+                        },
+                        enabled = editable && !pendingText && !pendingTrim && (original || exported != null),
+                    ) {
+                        Text(if (original) "Send video" else "Send edited video")
                     }
-                }, enabled = editable && !pendingText && !pendingTrim && (original || exported != null)) {
-                    Text(if (original) "Send video" else "Send edited video")
                 }
             }
-            Spacer(Modifier.height(16.dp))
         }
     }
 }

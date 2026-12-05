@@ -18,6 +18,7 @@ import android.widget.MediaController
 import android.widget.VideoView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -183,34 +184,50 @@ fun MediaViewerOverlay(
 
 @Composable
 private fun ImagePane(message: Message) {
-    val signed = rememberSignedMediaUrl(message.mediaUrl)
+    var refreshAttempt by remember(message.localId, message.mediaUrl) {
+        androidx.compose.runtime.mutableIntStateOf(0)
+    }
+    val signed = rememberSignedMediaUrl(message.mediaUrl, refreshKey = refreshAttempt)
     val model = rememberExistingLocalMedia(message.localMediaPath) ?: signed
     var scale by remember { mutableFloatStateOf(1f) }
     var offsetX by remember { mutableFloatStateOf(0f) }
     var offsetY by remember { mutableFloatStateOf(0f) }
 
     if (model.isNullOrBlank()) {
-        ViewerMessage("Photo unavailable")
+        ViewerMessage("Photo unavailable", onRetry = { refreshAttempt++ })
         return
     }
 
     SubcomposeAsyncImage(
         model = model,
-        contentDescription = "Photo",
+        contentDescription = "Photo. Pinch to zoom, double-tap to zoom or reset.",
         contentScale = ContentScale.Fit,
         modifier = Modifier
             .fillMaxSize()
             .pointerInput(Unit) {
                 detectTransformGestures { _, pan, zoom, _ ->
-                    scale = (scale * zoom).coerceIn(1f, 5f)
-                    if (scale > 1f) {
-                        offsetX += pan.x
-                        offsetY += pan.y
+                    val nextScale = (scale * zoom).coerceIn(1f, 5f)
+                    scale = nextScale
+                    // Keep the image within the viewport. Unbounded translation
+                    // made it possible to fling the photo completely off-screen.
+                    offsetX = if (nextScale <= 1f) 0f else
+                        clampMediaViewerOffset(offsetX + pan.x, size.width.toFloat(), nextScale)
+                    offsetY = if (nextScale <= 1f) 0f else
+                        clampMediaViewerOffset(offsetY + pan.y, size.height.toFloat(), nextScale)
+                }
+            }
+            .pointerInput(Unit) {
+                detectTapGestures(onDoubleTap = {
+                    if (scale > 1.05f) {
+                        scale = 1f
+                        offsetX = 0f
+                        offsetY = 0f
                     } else {
+                        scale = 2.5f
                         offsetX = 0f
                         offsetY = 0f
                     }
-                }
+                })
             }
             .graphicsLayer(
                 scaleX = scale,
@@ -219,16 +236,26 @@ private fun ImagePane(message: Message) {
                 translationY = offsetY,
             ),
         loading = { ViewerLoading() },
-        error = { ViewerMessage("Couldn't load photo") },
+        error = { ViewerMessage("Couldn't load photo", onRetry = { refreshAttempt++ }) },
     )
+}
+
+/** Clamp photo panning so a zoomed image cannot be moved entirely off-screen. */
+internal fun clampMediaViewerOffset(offsetPx: Float, viewportPx: Float, scale: Float): Float {
+    val safeScale = scale.coerceIn(1f, 5f)
+    val maxOffset = (viewportPx.coerceAtLeast(0f) * (safeScale - 1f) / 2f).coerceAtLeast(0f)
+    return offsetPx.coerceIn(-maxOffset, maxOffset)
 }
 
 @Composable
 private fun VideoPane(message: Message, isMuted: Boolean) {
-    val signed = rememberSignedMediaUrl(message.mediaUrl)
+    var refreshAttempt by remember(message.localId, message.mediaUrl) {
+        androidx.compose.runtime.mutableIntStateOf(0)
+    }
+    val signed = rememberSignedMediaUrl(message.mediaUrl, refreshKey = refreshAttempt)
     val source = rememberExistingLocalMedia(message.localMediaPath) ?: signed
     if (source.isNullOrBlank()) {
-        ViewerMessage("Video unavailable")
+        ViewerMessage("Video unavailable", onRetry = { refreshAttempt++ })
         return
     }
     val context = LocalContext.current
@@ -254,7 +281,7 @@ private fun VideoPane(message: Message, isMuted: Boolean) {
         }
     }
     if (failed) {
-        ViewerMessage("Couldn't play video. Close it and try again.")
+        ViewerMessage("Couldn't play video.", onRetry = { failed = false; refreshAttempt++ })
         return
     }
     androidx.compose.runtime.key(source) {
@@ -291,7 +318,7 @@ private fun ViewerLoading() {
 }
 
 @Composable
-private fun ViewerMessage(text: String) {
+private fun ViewerMessage(text: String, onRetry: (() -> Unit)? = null) {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -310,6 +337,11 @@ private fun ViewerMessage(text: String) {
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.padding(top = 12.dp),
             )
+            if (onRetry != null) {
+                TextButton(onClick = onRetry) {
+                    Text("Try again", color = Color.White)
+                }
+            }
         }
     }
 }

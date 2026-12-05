@@ -904,8 +904,12 @@ private fun UploadStatusOverlay(status: MediaStatus, progress: Int?, onRetry: ()
             .fillMaxSize()
             .background(MediaLabelScrim)
             .then(
-                if (failed) Modifier.clickable(onClick = onRetry) else Modifier,
-            ),
+                if (failed) Modifier.clickable(
+                    onClickLabel = "Retry media upload",
+                    onClick = onRetry,
+                ) else Modifier,
+            )
+            .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

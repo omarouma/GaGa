@@ -34,8 +34,8 @@ class VideoReviewSheetTest {
             // title now names the sheet; exactly one "Send video" may exist.
             compose.onNodeWithText("Review video").assertIsDisplayed()
             assertEquals(1, compose.onAllNodesWithText("Send video").fetchSemanticsNodes().size)
-            compose.onNodeWithText("Send video").performScrollTo().performClick()
-            compose.onNodeWithText("Send video").assertIsNotEnabled()
+            compose.onNodeWithTag("video-review-send").assertIsDisplayed().performClick()
+            compose.onNodeWithTag("video-review-send").assertIsNotEnabled()
             compose.runOnIdle { assertEquals(1, sends) }
         } finally { source.delete() }
     }

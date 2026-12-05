@@ -46,7 +46,7 @@ class MediaUrlResolver @Inject constructor(
      * returning its known-invalid /object/public URL would both generate noisy
      * HTTP 400s and make renderers retry an address that can never be authorized.
      */
-    suspend fun resolve(url: String?): String? {
+    suspend fun resolve(url: String?, forceRefresh: Boolean = false): String? {
         if (url?.startsWith("gaga-view-once:") == true) return null
         if (url.isNullOrBlank()) return url
         if (!isPrivateStorageUrl(url)) return url
@@ -58,7 +58,7 @@ class MediaUrlResolver @Inject constructor(
         val userId = sessionStore.userId()?.takeIf { it.isNotBlank() } ?: return null
         val cacheKey = scopedMediaCacheKey(userId, url)
         val now = System.currentTimeMillis()
-        cache[cacheKey]?.let { cached ->
+        if (!forceRefresh) cache[cacheKey]?.let { cached ->
             if (cached.expiresAtMillis - SIGNED_URL_REFRESH_SKEW_MS > now) return cached.url
         }
 

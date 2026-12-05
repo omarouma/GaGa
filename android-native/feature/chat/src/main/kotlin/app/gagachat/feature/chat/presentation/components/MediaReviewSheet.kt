@@ -123,10 +123,15 @@ fun MediaReviewSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .heightIn(min = 360.dp, max = 720.dp)
                 .imePadding()
-                .verticalScroll(rememberScrollState())
                 .padding(horizontal = GagaDimens.space20),
         ) {
+            Column(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState()),
+            ) {
             Text(
                 text = "Send photos",
                 style = MaterialTheme.typography.titleLarge,
@@ -211,19 +216,26 @@ fun MediaReviewSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.size(GagaDimens.space12))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TextButton(onClick = onDismiss) { Text("Cancel") }
-                Spacer(Modifier.size(GagaDimens.space8))
-                Button(
-                    onClick = { sendSelection() },
-                    enabled = ordered.isNotEmpty(),
-                ) { Text("Send (${ordered.size})") }
             }
-            Spacer(Modifier.size(GagaDimens.space12))
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 3.dp,
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TextButton(onClick = onDismiss) { Text("Cancel") }
+                    Spacer(Modifier.size(GagaDimens.space8))
+                    Button(
+                        onClick = { sendSelection() },
+                        enabled = ordered.isNotEmpty(),
+                        modifier = Modifier.testTag("media-review-send"),
+                    ) { Text("Send (${ordered.size})") }
+                }
+            }
         }
     }
     previewUri?.let { selected ->
