@@ -14,7 +14,7 @@ ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
 
 
 def parse_subpaths(path_data: str):
-    tokens = re.findall(r"[MLZ]|-?\\d+(?:\\.\\d+)?", path_data)
+    tokens = re.findall(r"[MLZ]|-?\d+(?:\.\d+)?", path_data)
     subpaths, current, i = [], [], 0
     while i < len(tokens):
         token = tokens[i]
