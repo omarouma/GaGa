@@ -43,7 +43,7 @@ import app.gagachat.core.database.entity.UserEntity
         ContactPhotoOverrideEntity::class,
         SyncStateEntity::class,
     ],
-    version = 10,
+    version = 11,
     exportSchema = true,
 )
 abstract class GagaDatabase : RoomDatabase() {
@@ -59,6 +59,13 @@ abstract class GagaDatabase : RoomDatabase() {
 
     companion object {
         const val NAME = "gaga.db"
+
+        /** v10 → v11: record the most recent live-location coordinate update. */
+        val MIGRATION_10_11 = object : Migration(10, 11) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE messages ADD COLUMN liveUpdatedAt INTEGER")
+            }
+        }
 
         /** Additive: preserve existing messages and pending contact-card sends. */
         val MIGRATION_9_10 = object : Migration(9, 10) {

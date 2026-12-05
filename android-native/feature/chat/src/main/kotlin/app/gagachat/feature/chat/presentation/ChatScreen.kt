@@ -264,6 +264,7 @@ fun ChatRoute(
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val pendingLocation by viewModel.pendingLocation.collectAsStateWithLifecycle()
+    val isRefreshingLocation by viewModel.isRefreshingLocation.collectAsStateWithLifecycle()
     val savedPlaces by viewModel.savedPlaces.collectAsStateWithLifecycle()
     val linkPreviews by viewModel.linkPreviews.collectAsStateWithLifecycle()
     val enterToSend by viewModel.enterToSend.collectAsStateWithLifecycle()
@@ -843,6 +844,8 @@ fun ChatRoute(
             LocationPreviewDialog(
                 preview = preview,
                 savedPlaces = savedPlaces,
+                isRefreshingLocation = isRefreshingLocation,
+                onRefreshLocation = viewModel::refreshLocationPreview,
                 onConfirm = { lat, lon -> viewModel.confirmShareLocation(lat, lon) },
                 onSaveFavourite = { label, detail, lat, lon ->
                     viewModel.saveLocationFavourite(label, detail, lat, lon)

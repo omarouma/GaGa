@@ -65,6 +65,8 @@ data class MessageEntity(
     val hiddenForMe: Boolean = false,
     /** Live-location expiry (epoch millis); null for a static pin. */
     val liveExpiresAt: Long? = null,
+    /** Most recent accepted coordinate update (epoch millis). */
+    val liveUpdatedAt: Long? = null,
     /** Poll question (non-blank => poll message). */
     val pollQuestion: String? = null,
     /** JSON array of poll option labels. */

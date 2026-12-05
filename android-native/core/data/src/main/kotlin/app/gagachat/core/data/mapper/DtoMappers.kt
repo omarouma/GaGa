@@ -110,6 +110,7 @@ fun MessageRow.toDomain(): Message {
         longitude = if (type == MessageType.LOCATION) meta?.double("lng") else null,
         mediaDurationMs = if (type == MessageType.AUDIO) meta?.long("duration_ms") else null,
         liveExpiresAt = meta?.long("live_expires_at"),
+        liveUpdatedAt = meta?.long("live_updated_at"),
         pollQuestion = meta?.obj("poll")?.string("question"),
         pollOptions = meta?.obj("poll")?.stringList("options") ?: emptyList(),
     )

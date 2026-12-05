@@ -462,15 +462,19 @@ class DefaultMessageRepository @Inject constructor(
         withContext(dispatchers.io) {
             val entity = messageDao.getByLocalId(localId) ?: return@withContext
             val expiresAt = entity.liveExpiresAt ?: return@withContext
-            messageDao.updateLiveLocation(localId, latitude, longitude)
-            entity.serverMessageId?.let { serverId ->
-                val meta = buildJsonObject {
-                    put("lat", latitude)
-                    put("lng", longitude)
-                    put("live_expires_at", expiresAt)
-                }
-                runCatching { restApi.updateMessageMetadata(serverId, meta) }
+            val now = timeProvider.nowMillis()
+            val serverId = entity.serverMessageId
+                ?: throw IllegalStateException("Live location message is not synced yet")
+            val meta = buildJsonObject {
+                put("lat", latitude)
+                put("lng", longitude)
+                put("live_expires_at", expiresAt)
+                put("live_updated_at", now)
             }
+            // Do not mark a coordinate fresh locally until the server has accepted
+            // it. A not-yet-synced initial message is retried by the service.
+            restApi.updateMessageMetadata(serverId, meta)
+            messageDao.updateLiveLocation(localId, latitude, longitude, now)
         }
     }
 
@@ -478,15 +482,18 @@ class DefaultMessageRepository @Inject constructor(
         withContext(dispatchers.io) {
             val entity = messageDao.getByLocalId(localId) ?: return@withContext
             val now = timeProvider.nowMillis()
-            messageDao.updateLiveExpiry(localId, now)
-            entity.serverMessageId?.let { serverId ->
-                val meta = buildJsonObject {
-                    entity.latitude?.let { put("lat", it) }
-                    entity.longitude?.let { put("lng", it) }
-                    put("live_expires_at", now)
-                }
-                runCatching { restApi.updateMessageMetadata(serverId, meta) }
+            val serverId = entity.serverMessageId
+                ?: throw IllegalStateException("Live location message is not synced yet")
+            val meta = buildJsonObject {
+                entity.latitude?.let { put("lat", it) }
+                entity.longitude?.let { put("lng", it) }
+                put("live_expires_at", now)
+                put("live_updated_at", now)
             }
+            // End the remote share first. If this fails, leave the local row active
+            // so the UI does not claim recipients have been notified.
+            restApi.updateMessageMetadata(serverId, meta)
+            messageDao.updateLiveExpiry(localId, now, now)
         }
     }
 

@@ -40,6 +40,7 @@ object DatabaseModule {
                 GagaDatabase.MIGRATION_7_8,
                 GagaDatabase.MIGRATION_8_9,
                 GagaDatabase.MIGRATION_9_10,
+                GagaDatabase.MIGRATION_10_11,
             )
             .fallbackToDestructiveMigrationOnDowngrade()
             .build()

@@ -1757,6 +1757,29 @@ private fun PollContent(
  * the share is active, a "Stop" action. The countdown ticks once a second; once
  * the share lapses the card degrades to a static location card.
  */
+internal enum class LiveLocationFreshness { FRESH, WAITING, STALE, ENDED }
+
+internal fun liveLocationFreshness(
+    lastUpdatedAt: Long?,
+    now: Long,
+    expiresAt: Long,
+): LiveLocationFreshness = when {
+    expiresAt <= now -> LiveLocationFreshness.ENDED
+    lastUpdatedAt == null -> LiveLocationFreshness.WAITING
+    now - lastUpdatedAt in 0L..150_000L -> LiveLocationFreshness.FRESH
+    else -> LiveLocationFreshness.STALE
+}
+
+private fun formatLocationAge(millis: Long): String {
+    val seconds = (millis.coerceAtLeast(0L) / 1_000L)
+    return when {
+        seconds < 5L -> "just now"
+        seconds < 60L -> "${seconds}s ago"
+        seconds < 3_600L -> "${seconds / 60L}m ago"
+        else -> "${seconds / 3_600L}h ${(seconds % 3_600L) / 60L}m ago"
+    }
+}
+
 @Composable
 private fun LiveLocationContent(
     message: Message,
@@ -1775,8 +1798,9 @@ private fun LiveLocationContent(
             kotlinx.coroutines.delay(1_000)
         }
     }
-    val remaining = (expiresAt - now).coerceAtLeast(0L)
-    val active = remaining > 0L
+    val freshness = liveLocationFreshness(message.liveUpdatedAt, now, expiresAt)
+    val active = freshness != LiveLocationFreshness.ENDED
+    val updateAge = message.liveUpdatedAt?.let { now - it }
 
     val openMap = {
         if (hasCoords) {
@@ -1795,10 +1819,11 @@ private fun LiveLocationContent(
             .clip(RoundedCornerShape(14.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .semantics {
-                contentDescription = if (active) {
-                    "Live location, updates for ${formatRemaining(remaining)}"
-                } else {
-                    "Live location ended"
+                contentDescription = when (freshness) {
+                    LiveLocationFreshness.FRESH -> "Live location updated ${updateAge?.let(::formatLocationAge) ?: "recently"}"
+                    LiveLocationFreshness.WAITING -> "Live location waiting for first update"
+                    LiveLocationFreshness.STALE -> "Live location update delayed"
+                    LiveLocationFreshness.ENDED -> "Live location ended"
                 }
             },
     ) {
@@ -1818,8 +1843,11 @@ private fun LiveLocationContent(
             if (hasCoords) GagaTiledMap(lat!!, lng!!, 16, null, Modifier.fillMaxSize())
             else Text("Location unavailable", Modifier.padding(12.dp))
             Surface(
-                color = if (active) MaterialTheme.colorScheme.errorContainer
-                else MaterialTheme.colorScheme.surfaceVariant,
+                color = when (freshness) {
+                    LiveLocationFreshness.FRESH -> MaterialTheme.colorScheme.primaryContainer
+                    LiveLocationFreshness.WAITING, LiveLocationFreshness.STALE -> MaterialTheme.colorScheme.tertiaryContainer
+                    LiveLocationFreshness.ENDED -> MaterialTheme.colorScheme.surfaceVariant
+                },
                 shape = RoundedCornerShape(50),
                 modifier = Modifier
                     .align(Alignment.TopStart)
@@ -1834,17 +1862,28 @@ private fun LiveLocationContent(
                             .size(7.dp)
                             .clip(CircleShape)
                             .background(
-                                if (active) MaterialTheme.colorScheme.error
-                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                when (freshness) {
+                                    LiveLocationFreshness.FRESH -> MaterialTheme.colorScheme.primary
+                                    LiveLocationFreshness.WAITING, LiveLocationFreshness.STALE -> MaterialTheme.colorScheme.tertiary
+                                    LiveLocationFreshness.ENDED -> MaterialTheme.colorScheme.onSurfaceVariant
+                                },
                             ),
                     )
                     Spacer(Modifier.width(GagaDimens.space4))
                     Text(
-                        text = if (active) "LIVE" else "ENDED",
+                        text = when (freshness) {
+                            LiveLocationFreshness.FRESH -> "LIVE"
+                            LiveLocationFreshness.WAITING -> "WAITING"
+                            LiveLocationFreshness.STALE -> "UPDATE DELAYED"
+                            LiveLocationFreshness.ENDED -> "ENDED"
+                        },
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = if (active) MaterialTheme.colorScheme.onErrorContainer
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = when (freshness) {
+                            LiveLocationFreshness.FRESH -> MaterialTheme.colorScheme.onPrimaryContainer
+                            LiveLocationFreshness.WAITING, LiveLocationFreshness.STALE -> MaterialTheme.colorScheme.onTertiaryContainer
+                            LiveLocationFreshness.ENDED -> MaterialTheme.colorScheme.onSurfaceVariant
+                        },
                     )
                 }
             }
@@ -1864,15 +1903,21 @@ private fun LiveLocationContent(
             Spacer(Modifier.width(GagaDimens.space8))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = if (active) "Live location" else "Live location ended",
+                    text = when (freshness) {
+                        LiveLocationFreshness.FRESH -> "Live location"
+                        LiveLocationFreshness.WAITING -> "Waiting for location update"
+                        LiveLocationFreshness.STALE -> "Location update delayed"
+                        LiveLocationFreshness.ENDED -> "Live location ended"
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
-                    text = if (active) {
-                        "Updates for ${formatRemaining(remaining)} · ends ${formatClock(expiresAt)}"
-                    } else {
-                        "Ended ${formatClock(expiresAt)}"
+                    text = when (freshness) {
+                        LiveLocationFreshness.FRESH -> "Updated ${updateAge?.let(::formatLocationAge) ?: "recently"} · ends ${formatClock(expiresAt)}"
+                        LiveLocationFreshness.WAITING -> "Waiting for first fix · ends ${formatClock(expiresAt)}"
+                        LiveLocationFreshness.STALE -> "Last update ${updateAge?.takeIf { it >= 0L }?.let(::formatLocationAge) ?: "time unavailable"} · ends ${formatClock(expiresAt)}"
+                        LiveLocationFreshness.ENDED -> "Ended ${formatClock(expiresAt)}"
                     },
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1897,18 +1942,6 @@ private fun LiveLocationContent(
                 }
             }
         }
-    }
-}
-
-private fun formatRemaining(millis: Long): String {
-    val totalSeconds = (millis / 1000).coerceAtLeast(0)
-    val hours = totalSeconds / 3600
-    val minutes = (totalSeconds % 3600) / 60
-    val seconds = totalSeconds % 60
-    return when {
-        hours > 0 -> "${hours}h ${minutes}m"
-        minutes > 0 -> "${minutes}m ${seconds}s"
-        else -> "${seconds}s"
     }
 }
 
