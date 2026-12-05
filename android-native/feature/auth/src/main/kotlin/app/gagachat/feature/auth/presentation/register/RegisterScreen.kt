@@ -86,7 +86,7 @@ fun RegisterRoute(
         ) {
             Spacer(Modifier.height(GagaDimens.space16))
             GagaBrandHeader(
-                logoSize = 72.dp,
+                logoSize = 96.dp,
                 tagline = "Chat. Organize. Get things done.",
             )
             Spacer(Modifier.height(GagaDimens.space32))

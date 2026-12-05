@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun GagaAnimatedLogo(
     modifier: Modifier = Modifier,
-    size: Dp = 112.dp,
+    size: Dp = 120.dp,
     elevation: Dp = 8.dp,
 ) {
     var entered by remember { mutableStateOf(false) }
