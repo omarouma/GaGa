@@ -27,6 +27,9 @@ class MediaPickerLaunchers(
     val takePhoto: () -> Unit,
 )
 
+/** Keep picker order stable while removing duplicate provider results and enforcing the album cap. */
+internal fun normalizePickedImageUris(uris: List<Uri>): List<Uri> = uris.distinct().take(10)
+
 @Composable
 fun rememberMediaPicker(
     onImagesPicked: (List<Uri>) -> Unit,
@@ -53,7 +56,7 @@ fun rememberMediaPicker(
         contract = ActivityResultContracts.PickMultipleVisualMedia(maxItems = 10),
     ) { uris ->
         if (uris.isNotEmpty()) {
-            val selected = uris.distinct().take(10)
+            val selected = normalizePickedImageUris(uris)
             selected.forEach(::retainReadAccess)
             onImagesPicked(selected)
         }
