@@ -4,6 +4,61 @@ All notable changes to the GaGa Chat native Android app are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.9.2] — versionCode 84
+
+**Correctness release. No new screens, no schema change.** Ships the twelve fixes
+from the five-area review pass (`docs/REVIEW_PASS_2026-12-06.md`) and bumps the
+version so the in-app updater can offer them. Full notes: `docs/RELEASE_2.9.2.md`.
+
+### Fixed
+- **A failed send destroyed the draft and the reply target.** `send()` cleared
+  both before dispatching and restored neither on failure, so a message written
+  as a reply came back as a bare message — or the composer was simply empty.
+  Both are restored, guarded so a late failure cannot overwrite new typing.
+- **Drafts did not survive process death.** `DraftStore` was in-memory only;
+  every draft vanished when Android killed the process — the exact scenario
+  drafts exist for. It is now written through to a `gaga_drafts` DataStore and
+  rehydrated at start-up, and `ChatViewModel` follows the store until the user
+  types so a late hydration cannot clobber them.
+- **Drafts leaked across accounts.** Conversation ids survive sign-out, so an
+  unsent draft could reappear for the next account on the device.
+  `clearLocalSession()` now calls `DraftStore.clearAll()`.
+- **Pagination could silently skip messages.** `loadOlder()` used
+  `sortTimestamp`, which falls back to the device clock, so one old unsent
+  message pushed the cursor days into the past and every message in between was
+  never fetched. The cursor now comes from `createdAtServer` only.
+- **A still-uploading attachment burned the send retry budget.** `retry()`
+  reported "not uploaded yet" as a send failure, so the worker exhausted its
+  attempts and marked the message terminally FAILED while the upload finished
+  seconds later. It now returns `Loading`, and the worker hands ownership back
+  to the media pipeline instead of failing the row.
+- **Queued messages could reach the server out of order.** Each queued message
+  has its own WorkManager job, so two messages composed offline ran in parallel
+  and could arrive reversed. `retry()` now waits for an older PENDING message in
+  the same conversation, returning `Loading` so the wait costs no retry budget.
+- **Queued and scheduled messages looked identical.** `PENDING` shared the clock
+  icon with `SCHEDULED` and announced "Sending" indefinitely. It now uses
+  `CloudQueue` and announces "Waiting to send".
+- **Nothing explained a queued message.** `ChatScreen` now shows a banner above
+  the composer distinguishing "Sending N messages…" from "You're offline. N
+  messages will send automatically when you reconnect."
+- **An involuntary sign-out was unexplained.** `AuthRepository` now exposes
+  `sessionEndedReason`, and the sign-in screen shows a dismissible banner
+  instead of dropping the user on a bare login form.
+- **The failed-message retry was a 16 dp tap target** — a third of the Material
+  minimum, on the only control that can rescue a message. It now meets 48 dp and
+  carries a "Retry sending" action label.
+- **`gagachat://today` was a silent no-op.** It mapped to a destination that was
+  never registered, so those notifications did nothing. It now opens Home, and
+  any unregistered deep link is logged and falls back to Home.
+
+### Notes
+- Wallet and daily-life states were audited and needed no changes; cold-start
+  routing was audited and is already correct with no network at launch.
+- String externalisation (107 strings vs ~510 literals) is deliberately **not**
+  part of this release; it is a mechanical migration that belongs in its own
+  change.
+
 ## [Unreleased] — consolidation on top of 2.9.1 (versionCode 83)
 
 **No version bump.** This is the 2.9.1 release with the outstanding open
