@@ -64,7 +64,7 @@ fun GagaEmptyState(
             if (brandMark) {
                 // Branded empty state: show the GaGa mark so the identity is
                 // reinforced on the app's most-seen "first run" screens.
-                GagaMark(size = 56.dp)
+                GagaMark(size = 64.dp)
             } else {
                 Icon(
                     imageVector = icon,
