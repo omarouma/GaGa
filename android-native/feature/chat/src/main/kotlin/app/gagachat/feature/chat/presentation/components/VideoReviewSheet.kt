@@ -107,6 +107,7 @@ fun VideoReviewSheet(uri: Uri, onDismiss: () -> Unit, onSend: (Uri, String) -> U
         Column(
             Modifier.fillMaxWidth()
                 .heightIn(min = 360.dp, max = 760.dp)
+                .imePadding()
                 .padding(horizontal = 20.dp),
         ) {
             Column(
