@@ -1,11 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="gaga_green">#0B6B45</color>
+    <color name="gaga_green">#00C300</color>
     <color name="white">#FFFFFFFF</color>
-
-    <!-- Window colour shown before Compose draws its first frame. Kept in sync
-         with LightBackground in core/ui/theme/Color.kt. -->
     <color name="gaga_window_background">#F7FBF8</color>
-    <!-- Splash background: emerald reads correctly on both themes. -->
-    <color name="gaga_splash_background">#075233</color>
+    <color name="gaga_splash_background">#00C300</color>
 </resources>
