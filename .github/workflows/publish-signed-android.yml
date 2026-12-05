@@ -25,6 +25,7 @@ jobs:
           python3 - <<'PY'
           import json, hashlib, urllib.request, urllib.error, pathlib, os, re, subprocess, sys
           from urllib.parse import urlparse
+          GITHUB_RELEASE_ROOT = 'https://github.com/omarouma/GaGa/releases/download/'
           sys.path.insert(0, "hosting")
           from release_policy import validate_manifest
           manifest = json.loads(pathlib.Path('hosting/public/app-updates/android.json').read_text())
@@ -40,6 +41,7 @@ jobs:
           def release_asset_url(url, expected_name):
               parsed = urlparse(url or '')
               parts = parsed.path.split('/')
+              assert url.startswith(GITHUB_RELEASE_ROOT), 'Release asset URL must use the official GaGa GitHub releases path'
               assert parsed.scheme == 'https' and parsed.netloc == 'github.com'
               assert len(parts) >= 7 and parts[3:5] == ['releases', 'download']
               assert parts[1:3] == ['omarouma', 'GaGa'] and parts[-1] == expected_name
