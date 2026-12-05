@@ -32,6 +32,7 @@ Committed on `feature/messenger-style-media-ux-2.9.3`:
 - Picker results are normalized in a dedicated helper: duplicate URIs are removed while preserving selection order and the 10-photo limit. Added regression tests for order, deduplication, cap and empty selection.
 - Cancelled or failed camera captures clear the pending URI and attempt to delete the abandoned temporary capture.
 - Upload status surfaces expose a concise accessibility description and a named retry action for TalkBack users.
+- Full-screen viewer photo/video failure states now offer a retry action; private media retries explicitly request a fresh signed URL instead of reusing a failed cached capability.
 
 Validation snapshot:
 - GitHub privacy checks have passed on earlier commits in this PR; checks on the latest commit are still queued/in progress.
