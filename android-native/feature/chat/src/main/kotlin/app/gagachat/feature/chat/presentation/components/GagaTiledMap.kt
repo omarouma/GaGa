@@ -127,6 +127,8 @@ fun GagaTiledMap(
                             // two-finger pinch changes zoom while preserving the selected
                             // centre. Pointer input stays alive while Compose redraws tiles.
                             .pointerInput(tilePx) {
+                                var fractionalZoom = 0.0
+                                var lastReportedZoom = currentZoom
                                 detectTransformGestures { _, pan, zoomChange, _ ->
                                     if (pan != Offset.Zero) {
                                         val x = currentCenterX - pan.x / tilePx
@@ -134,10 +136,21 @@ fun GagaTiledMap(
                                         val (lat, lon) = worldCoordinate(x, y, currentZoom)
                                         currentOnSelected?.invoke(lat, lon)
                                     }
-                                    if (zoomChange.isFinite() && zoomChange > 0f && kotlin.math.abs(zoomChange - 1f) > 0.015f) {
-                                        val delta = (kotlin.math.ln(zoomChange.toDouble()) / kotlin.math.ln(2.0))
-                                        val nextZoom = (currentZoom + delta).roundToInt().coerceIn(3, 18)
-                                        if (nextZoom != currentZoom) currentOnZoomChanged?.invoke(nextZoom)
+                                    if (currentZoom != lastReportedZoom) {
+                                        lastReportedZoom = currentZoom
+                                        fractionalZoom = 0.0
+                                    }
+                                    if (zoomChange.isFinite() && zoomChange > 0f && kotlin.math.abs(zoomChange - 1f) > 0.003f) {
+                                        fractionalZoom += kotlin.math.ln(zoomChange.toDouble()) / kotlin.math.ln(2.0)
+                                        val wholeSteps = fractionalZoom.toInt()
+                                        if (wholeSteps != 0) {
+                                            val nextZoom = (currentZoom + wholeSteps).coerceIn(3, 18)
+                                            fractionalZoom -= wholeSteps
+                                            if (nextZoom != currentZoom) {
+                                                lastReportedZoom = nextZoom
+                                                currentOnZoomChanged?.invoke(nextZoom)
+                                            }
+                                        }
                                     }
                                 }
                             }
