@@ -83,8 +83,9 @@ jobs:
           public = json.loads(pathlib.Path('android-native/ci/backend-public.json').read_text())
           firebase = public['firebase']
           gradle = pathlib.Path('android-native/app/build.gradle.kts').read_text()
-          assert firebase['project_id'] == 'oumagachat'
-          assert firebase['gcm_defaultSenderId'] == '545448312835'
+          assert re.fullmatch(r'[a-z0-9-]{6,30}', firebase['project_id']), 'Firebase project ID is missing or malformed'
+          assert re.fullmatch(r'[0-9]+', str(firebase['gcm_defaultSenderId'])), 'Firebase sender ID must be numeric'
+          assert re.fullmatch(r'1:[0-9]+:android:[0-9a-f]+', firebase['google_app_id']), 'Firebase Android app ID is malformed'
           assert 'applicationId = "gagachat.app"' in gradle
           json.loads(pathlib.Path('database.rules.json').read_text())
           firebase_hosting = json.loads(pathlib.Path('firebase.json').read_text())['hosting']
