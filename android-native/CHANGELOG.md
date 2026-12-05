@@ -55,6 +55,17 @@ schema or Storage policy change.**
 - Updated Play icon and density-icon generation scripts to use the same vector
   master asset.
 
+### Security
+- **Removed a false end-to-end encryption claim from calls.** The previous
+  `CallE2ee` derived the per-call frame key as `SHA-256(salt + callId)` with the
+  salt compiled into the APK, so any installer could reconstruct the key. Frame
+  encryption is now explicitly disabled (`ENABLED = false`, `optionsFor()`
+  returns `null`) and the derivation is deleted rather than left dormant, so it
+  cannot be reinstated by accident. Calls keep WebRTC transport encryption
+  (DTLS-SRTP), which is not end-to-end because the media server terminates it.
+  A future design must bind key establishment to authenticated participant
+  device identities. A unit test pins the gate closed.
+
 ### Notes
 - Physical-device background/battery qualification for live location and
   two-account weak-network media tests remain manual QA gates; they are not
