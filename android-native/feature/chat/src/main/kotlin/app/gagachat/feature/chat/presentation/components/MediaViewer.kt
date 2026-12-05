@@ -18,6 +18,7 @@ import android.widget.MediaController
 import android.widget.VideoView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -196,21 +197,34 @@ private fun ImagePane(message: Message) {
 
     SubcomposeAsyncImage(
         model = model,
-        contentDescription = "Photo",
+        contentDescription = "Photo. Pinch to zoom, double-tap to zoom or reset.",
         contentScale = ContentScale.Fit,
         modifier = Modifier
             .fillMaxSize()
             .pointerInput(Unit) {
                 detectTransformGestures { _, pan, zoom, _ ->
-                    scale = (scale * zoom).coerceIn(1f, 5f)
-                    if (scale > 1f) {
-                        offsetX += pan.x
-                        offsetY += pan.y
+                    val nextScale = (scale * zoom).coerceIn(1f, 5f)
+                    scale = nextScale
+                    // Keep the image within the viewport. Unbounded translation
+                    // made it possible to fling the photo completely off-screen.
+                    offsetX = if (nextScale <= 1f) 0f else
+                        clampMediaViewerOffset(offsetX + pan.x, size.width.toFloat(), nextScale)
+                    offsetY = if (nextScale <= 1f) 0f else
+                        clampMediaViewerOffset(offsetY + pan.y, size.height.toFloat(), nextScale)
+                }
+            }
+            .pointerInput(Unit) {
+                detectTapGestures(onDoubleTap = {
+                    if (scale > 1.05f) {
+                        scale = 1f
+                        offsetX = 0f
+                        offsetY = 0f
                     } else {
+                        scale = 2.5f
                         offsetX = 0f
                         offsetY = 0f
                     }
-                }
+                })
             }
             .graphicsLayer(
                 scaleX = scale,
@@ -221,6 +235,13 @@ private fun ImagePane(message: Message) {
         loading = { ViewerLoading() },
         error = { ViewerMessage("Couldn't load photo") },
     )
+}
+
+/** Clamp photo panning so a zoomed image cannot be moved entirely off-screen. */
+internal fun clampMediaViewerOffset(offsetPx: Float, viewportPx: Float, scale: Float): Float {
+    val safeScale = scale.coerceIn(1f, 5f)
+    val maxOffset = (viewportPx.coerceAtLeast(0f) * (safeScale - 1f) / 2f).coerceAtLeast(0f)
+    return offsetPx.coerceIn(-maxOffset, maxOffset)
 }
 
 @Composable
