@@ -53,7 +53,7 @@ fun rememberMediaPicker(
         contract = ActivityResultContracts.PickMultipleVisualMedia(maxItems = 10),
     ) { uris ->
         if (uris.isNotEmpty()) {
-            val selected = uris.take(10)
+            val selected = uris.distinct().take(10)
             selected.forEach(::retainReadAccess)
             onImagesPicked(selected)
         }
@@ -80,7 +80,14 @@ fun rememberMediaPicker(
         contract = ActivityResultContracts.TakePicture(),
     ) { success ->
         val uri = pendingCameraUri
-        if (success && uri != null) onCameraPhotoPicked(uri)
+        pendingCameraUri = null
+        if (success && uri != null) {
+            onCameraPhotoPicked(uri)
+        } else if (uri != null) {
+            // Remove abandoned capture files when the user cancels or the
+            // camera reports failure; successful captures remain staged for review.
+            runCatching { context.contentResolver.delete(uri, null, null) }
+        }
     }
 
     return remember(imagesLauncher, videoLauncher, fileLauncher, audioLauncher, cameraLauncher) {
