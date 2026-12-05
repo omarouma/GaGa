@@ -1,68 +1,24 @@
-"""Generate GaGa Chat launcher icons (violet rounded square + white chat bubble).
-
-Run: python3 tools/gen_icons.py
-Produces mipmap-*/ic_launcher.png and ic_launcher_round.png plus a 512px Play icon.
-"""
-import os
+#!/usr/bin/env python3
+"""Generate fallback Android density icons from the official GaGa vector master."""
+from pathlib import Path
+import subprocess
+import sys
 from PIL import Image, ImageDraw
-
-ROOT = os.path.join(os.path.dirname(__file__), "..", "app", "src", "main", "res")
-VIOLET = (108, 76, 241, 255)
-WHITE = (255, 255, 255, 255)
-
-DENSITIES = {
-    "mipmap-mdpi": 48,
-    "mipmap-hdpi": 72,
-    "mipmap-xhdpi": 96,
-    "mipmap-xxhdpi": 144,
-    "mipmap-xxxhdpi": 192,
-}
-
-
-def draw_bubble(size, rounded):
-    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    if rounded:
-        d.ellipse([0, 0, size - 1, size - 1], fill=VIOLET)
-    else:
-        radius = int(size * 0.22)
-        d.rounded_rectangle([0, 0, size - 1, size - 1], radius=radius, fill=VIOLET)
-
-    # Chat bubble
-    pad = size * 0.24
-    bw = size - 2 * pad
-    bh = bw * 0.78
-    bx = pad
-    by = size * 0.30
-    d.rounded_rectangle([bx, by, bx + bw, by + bh], radius=int(bw * 0.28), fill=WHITE)
-    # Tail
-    tail = [
-        (bx + bw * 0.22, by + bh - 1),
-        (bx + bw * 0.22, by + bh + bh * 0.34),
-        (bx + bw * 0.52, by + bh - 1),
-    ]
-    d.polygon(tail, fill=WHITE)
-    # Three dots
-    dot_r = bw * 0.075
-    cy = by + bh / 2
-    for i, fx in enumerate((0.30, 0.50, 0.70)):
-        cx = bx + bw * fx
-        d.ellipse([cx - dot_r, cy - dot_r, cx + dot_r, cy + dot_r], fill=VIOLET)
-    return img
-
-
-def main():
-    for folder, size in DENSITIES.items():
-        out = os.path.join(ROOT, folder)
-        os.makedirs(out, exist_ok=True)
-        draw_bubble(size, rounded=False).save(os.path.join(out, "ic_launcher.png"))
-        draw_bubble(size, rounded=True).save(os.path.join(out, "ic_launcher_round.png"))
-    # Play Store icon
-    play = os.path.join(ROOT, "..", "..", "..", "..", "play", "icon-512.png")
-    os.makedirs(os.path.dirname(os.path.abspath(play)), exist_ok=True)
-    draw_bubble(512, rounded=False).save(os.path.abspath(play))
-    print("Icons generated.")
-
-
-if __name__ == "__main__":
-    main()
+ROOT = Path(__file__).resolve().parent
+ANDROID = ROOT.parent
+PLAY = ANDROID / "play"
+RES = ANDROID / "app" / "src" / "main" / "res"
+subprocess.run([sys.executable, str(PLAY / "make_icon.py")], check=True)
+master = Image.open(PLAY / "icon-512.png").convert("RGBA")
+DENSITIES = {"mipmap-mdpi":48,"mipmap-hdpi":72,"mipmap-xhdpi":96,"mipmap-xxhdpi":144,"mipmap-xxxhdpi":192}
+for folder, size in DENSITIES.items():
+    out = RES / folder
+    out.mkdir(parents=True, exist_ok=True)
+    icon = master.resize((size, size), Image.Resampling.LANCZOS)
+    icon.save(out / "ic_launcher.png", optimize=True)
+    round_icon = icon.copy()
+    mask = Image.new("L", (size, size), 0)
+    ImageDraw.Draw(mask).ellipse((0, 0, size - 1, size - 1), fill=255)
+    round_icon.putalpha(mask)
+    round_icon.save(out / "ic_launcher_round.png", optimize=True)
+print("Generated all GaGa fallback launcher densities and the Play Store icon.")
