@@ -44,6 +44,20 @@ fun GagaLogo(
     }
 }
 
+/** Compact G-shaped speech-bubble submark derived from the official master logo. */
+@Composable
+fun GagaMark(
+    modifier: Modifier = Modifier,
+    size: Dp = 28.dp,
+) {
+    Image(
+        painter = painterResource(R.drawable.ic_gaga_mark),
+        contentDescription = "GaGa",
+        contentScale = ContentScale.Fit,
+        modifier = modifier.size(size),
+    )
+}
+
 /** Official logo with optional product tagline; never duplicates the GaGa wordmark. */
 @Composable
 fun GagaBrandHeader(
