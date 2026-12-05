@@ -306,9 +306,19 @@ not. A regression test covers both the accepted and the wrong-version case.
 
 ### 8.6 What this pass did not touch
 
-The `publish-signed-android` workflow still asserts the update manifest
-advertises 2.9.0. That assertion is now *wrong* and will fail — but it lives in
-`.github/workflows/**`, which this token cannot write. It is included in
-`ci-workflow-fixes.patch` alongside the Firebase-literal and alias fixes. Until
-that patch is applied, expect that one workflow to fail on the version
-assertion; the manifest itself is correct.
+The `publish-signed-android` workflow assumes the release tag is
+`android-<version>`, but 2.9.1 is tagged `android-2.9.1-build83`, so it would
+look for an asset that does not exist. It also has no reason to assert a
+specific version any more — the manifest is the source of truth. Both are fixed
+in `ci-workflow-fixes.patch`, which now covers **four** workflows:
+
+| Workflow | Defect fixed by the patch |
+| --- | --- |
+| `android-repair` | stale Firebase literals (`oumagachat` / `545448312835`) |
+| `build-signed-candidate` | hardcoded alias `gaga` instead of `gaga-release` |
+| `build-play-upload-candidate` | hardcoded alias, `GaGa-2.8.26` literals, no `GAGA_VERSION` |
+| `publish-signed-android` | assumes `android-<version>` tag; cannot find `android-2.9.1-build83` |
+
+The patch applies cleanly against `main@f1d2df37` (`git apply --check` passes)
+and all four files still parse as YAML. It cannot be pushed from this session
+because the token lacks `workflows` write.
