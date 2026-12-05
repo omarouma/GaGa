@@ -2,61 +2,61 @@
 
 ## 1. The signed build already exists
 
-GaGa **2.9.0 (versionCode 82)**, package `gagachat.app`, is signed, published and
+GaGa **2.9.1 (versionCode 83)**, package `gagachat.app`, is signed, published and
 verified. It is not waiting on a build.
 
 | Artifact | Bytes | SHA-256 |
 |---|---|---|
-| `GaGa-2.9.0-release.apk` | 69,706,547 | `2c3854eb7a2d389b3a7c447b2a5937cfd06a3fb3c380229ca06831e58ea2ec3c` |
-| `GaGa-2.9.0-release.aab` | 47,690,854 | `741d9c1348fcb2c0a70547b008ac7293d200200cec7feabc299ac0b7d4dc5527` |
+| `GaGa-2.9.1-release.apk` | 52,054,259 | `10a9fa2b1250b04a97bf14eff1b68d815469883b371a7beac6eb257a3d291e2b` |
+| `GaGa-2.9.1-release.aab` | 39,927,961 | `0519fa6ce7573213c60cafda1ada612ef0192c001e015875fd3a4c50d5e24128` |
 
 Both are live on immutable release paths:
 
-- `https://github.com/omarouma/GaGa/releases/download/android-2.9.0/GaGa-2.9.0-release.apk`
-- `https://github.com/omarouma/GaGa/releases/download/bundle-2.9.0/GaGa-2.9.0-release.aab`
+- `https://github.com/omarouma/GaGa/releases/download/android-2.9.1-build83/GaGa-2.9.1-release.apk`
+- `https://github.com/omarouma/GaGa/releases/download/bundle-2.9.1-build83/GaGa-2.9.1-release.aab`
 
-Signature, re-checked against the published bytes on 2026-12-04:
+Signature, re-checked against the published bytes:
 
-- APK: **v3 + v2**, certificate `89194484…5b40`, `CN=GaGa Chat,OU=Mobile,O=GaGa,L=Khartoum,C=SD`
-- AAB: **v1 (JAR)**, same certificate, **714 entries** verified
-- `pin match: yes` for both
+- APK: **v3 + v2**, certificate `c8c02d08…4a1d91`, `CN=GaGa Chat,OU=Mobile,O=GaGa,L=Khartoum,C=SD`
+- AAB: **v1 (JAR)**, same certificate
+- `pin match: yes` for both (`android-native/ci/release-signing-public.json`)
 
-`hosting/public/app-updates/android.json` already advertises these exact URLs,
-hashes and sizes, so the update channel and the shipped bytes agree.
+`hosting/public/app-updates/android.json` advertises these exact URLs, hashes and
+sizes, so the update channel and the shipped bytes agree.
 
-## 2. Why this sandbox cannot produce a *new* signed build
+> **2.9.0 is superseded.** Its upload keystore password was lost, so the upload
+> key was rotated on 2026-12-04 (see `android-native/ci/signing-identities.json`).
+> Any instruction below that names 2.9.0, versionCode 82 or certificate
+> `89194484…` refers to that retired identity and must not be followed for a new
+> build.
 
-Three independent blockers, any one of which is fatal:
+## 2. What a sandbox build can and cannot do
 
-1. **The signing key is not here.** A filesystem-wide search for `*.jks`,
-   `release.jks`, `keystore.pass`, `*.keystore` and any `gaga-keys/` directory
-   returns nothing. `KEYSTORE-BACKUP.md` describes the key as living with the
-   release owner, and it is git-ignored. Signing without it is impossible.
+**It can compile and package the app.** The 2.9.1 consolidation did exactly that
+on a 4 GB / 8.8 GB-disk host:
 
-2. **The CI secrets are not configured, and cannot be set from here.** Every
-   workflow that signs reads `secrets.GAGA_RELEASE_KEYSTORE_BASE64`. The most
-   recent `Build approved signed GaGa candidate` run
-   (`47230847438`, main, 2026-12-03) fails at step 7 with:
+```bash
+python3 ci/prepare.py                       # writes app/google-services.json + local.properties
+gradle --no-daemon -Pkotlin.compiler.execution.strategy=in-process \
+       -PgagaSkipMinify=true :app:assembleRelease
+```
 
-   > `##[error]Approved release-key secrets are not configured. No signing was attempted.`
+Two constraints matter and are both documented in `app/build.gradle.kts`:
 
-   `gh secret list` returns **HTTP 403 — Resource not accessible by
-   integration**, so this token cannot read or write repository secrets. The
-   `build-signed-candidate.yml` workflow has **never** succeeded — all ten of
-   its runs fail in under a minute at that same step.
+- **R8 needs more than 3.5 GB RSS** for the full GaGa graph (LiveKit + Firebase
+  + material-icons-extended). On a constrained host it is OOM-killed, so use
+  `-PgagaSkipMinify=true`. The output is unshrunk but otherwise identical.
+- **Disk.** SDK + Gradle caches + intermediates need roughly 1 GB of free space
+  beyond the caches themselves.
 
-3. **No local Android toolchain, and no room for one.** There is no JDK
-   (`java`/`javac` absent). The sandbox has **1.6 GB free** of 8.8 GB, 2 CPUs
-   and 3 GB RAM; the build itself requests `-Xmx3072m`–`-Xmx4096m`. An Android
-   SDK (cmdline-tools + platform-36 + build-tools 35) plus the Gradle
-   dependency cache for Compose/Hilt/Kotlin runs to several GB. A local
-   release build is not feasible here, and freeing `release-assets/` (112 MB)
-   would not change that.
+**It cannot sign.** The release keystore is a CI secret and is deliberately
+absent from the repository; `app/build.gradle.kts` attaches the signing config
+only when a keystore is present, so a sandbox build yields
+`app-release-unsigned.apk`. `gh secret list` returns **HTTP 403 — Resource not
+accessible by integration**, so this token cannot read or write the secrets.
 
-Note that `android-repair.yml` *does* build the branch successfully — it
-degrades to unsigned output when the key is missing (`SIGNING-REQUIRED.txt`)
-and still passes. That is why its artifacts are named `-unsigned` and its runs
-are green: the branch compiles, it just cannot be signed.
+Signing therefore has to happen in CI (Path A) or on the release owner's
+machine (Path B).
 
 ## 3. Path A — rebuild signed in CI (recommended)
 
@@ -94,8 +94,7 @@ This file is under `.github/workflows/`, which this token cannot push to.
 **Step 3 — dispatch the build.**
 
 ```bash
-gh workflow run build-signed-candidate.yml --repo omarouma/GaGa \
-  --ref feat/p0-settings-truth-wallet-hardening
+gh workflow run build-signed-candidate.yml --repo omarouma/GaGa --ref main
 gh run watch --repo omarouma/GaGa
 ```
 
@@ -137,6 +136,35 @@ can be dispatched:
 gh workflow run publish-signed-android.yml --repo omarouma/GaGa --ref main
 ```
 
+**The publish workflow is currently red, for a reason that is now understood.**
+It derives its download bases from the version string alone:
+
+```python
+release        = '.../releases/download/android-' + version + '/'
+bundle_release = '.../releases/download/bundle-'  + version + '/'
+stage          = '.../gaga-app-releases/' + version + '/'
+```
+
+so for 2.9.1 it asks for `android-2.9.1` / `bundle-2.9.1`, while the artifacts
+are actually published under the build-numbered tags `android-2.9.1-build83` /
+`bundle-2.9.1-build83`. The Supabase stage path `gaga-app-releases/2.9.1/` does
+not exist either. All candidates 404, and the job dies at the first asset:
+
+```
+RuntimeError: Verified public asset unavailable: SHA256SUMS.txt
+```
+
+It would fail again one line later, because it also asserts
+`bundle_config['url'] == bundle_release + bundle_name`, which the build-numbered
+URL cannot satisfy. The durable fix is in `ci-workflow-fixes.patch`
+(`publish-signed-android.yml` now accepts `-build[0-9]+`), not in
+`android.json` — rewriting the manifest to the tag-less URLs would point the
+updater at assets that do not exist.
+
+Do **not** work around this by creating duplicate `android-2.9.1` /
+`bundle-2.9.1` releases: that would publish a second, unverified copy of a
+52 MB APK and a 40 MB AAB and leave two competing "latest" URLs.
+
 ## 6. What is still not done, and is not claimed
 
 - The migrations in `supabase/migrations/` are **not applied** — that needs
@@ -144,50 +172,69 @@ gh workflow run publish-signed-android.yml --repo omarouma/GaGa --ref main
   the branch and production behaviour.
 - Play Integrity is **implemented server-side but not enforced**: no Android
   client integration, no `com.google.android.play:integrity` dependency, and
-  the API is not enabled in the Cloud project.
-- The branch's improvements are **not inside the signed 2.9.0 artifacts**. Both
-  are versionCode 82; the signed build predates this branch. Shipping the
-  improvements signed requires Path A or Path B above, plus a versionCode bump.
+  the API is not enabled in the Cloud project. Flipping the five enforcement
+  flags before that is done would lock out every real client.
+- **2.9.1 (83) does contain the consolidated work.** The signed artifacts
+  published on 2026-12-04 were built from the merged `main`, so the settings-truth
+  registry, wallet hardening, App Lock, FLAG_SECURE/Recents masking, localized
+  copy and the premium Profile/Wallet entry are all inside them. What is *not*
+  inside them is anything merged after that build — including the release-surface
+  fixes at `f1d2df37` and `8168721d`, which are hosting/manifest/docs only and
+  change no app code, so no rebuild is needed for them.
 - No physical-device QA, no Play internal-track run, no issuer/KYC/BIN contract.
+- The four workflow defects below cannot be fixed from this token (see §7).
 
-## 7. Post-merge state of `main` (2026-12-04)
+## 7. State of `main` at `8168721d` (2026-12-05)
 
-PR #208 merged as `eeef4ab`. Workflow outcomes on that commit:
+Workflow outcomes on the current head:
 
-| Workflow | Result | Note |
+| Workflow | Result | Cause |
 |---|---|---|
-| Release privacy checks | **success** | was **failing** on `main` at `ecf16d2`; the merge fixed it |
-| GaGa Android repair validation | **success** | compiles the branch; degrades to unsigned |
-| Build approved signed GaGa candidate | failure | pre-existing: signing secret unset |
-| Publish verified signed GaGa Android release | failure | pre-existing, see below |
+| Release privacy checks | **success** | — |
+| GaGa Android repair validation | failure | stale Firebase literals, see 7.1 |
+| Build approved signed GaGa candidate | failure | signing secrets unset, see 7.2 |
+| Publish verified signed GaGa Android release | failure | build-numbered tags, see §5 |
 
-Both failures trace to the same root — the release key is not configured — and
-neither was introduced by this branch. The publish workflow already failed on
-`main` at `462fb01` before the merge.
+None of the three is a regression from the consolidation: each is a defect in a
+workflow file, and `.github/workflows/**` cannot be pushed with this token
+(`git push` is rejected for lack of the `workflows` permission). The complete
+fix is `ci-workflow-fixes.patch`; `git apply --check` passes against
+`main@8168721d`.
 
-### A second blocker on the publish path
+### 7.1 Repair validation — stale Firebase literals
 
-`publish-signed-android.yml` fails with:
+The inline `Validate Firebase public configuration` step asserts the retired
+project:
 
-> `HTTP 422: Cannot upload assets to an immutable release.`
-> (`.../releases/468802916/assets?name=signature-verification.txt`)
+```python
+assert firebase['project_id'] == 'oumagachat'
+assert firebase['gcm_defaultSenderId'] == '545448312835'
+```
 
-The `android-2.9.0` release has **immutable releases enabled**, and it currently
-holds exactly `GaGa-2.9.0-release.apk` and `SHA256SUMS.txt`. The workflow's
-"mirror" step tries to upload `signature-verification.txt`, which is a *new*
-asset, and GitHub refuses to add assets to an immutable release.
+but `android-native/ci/backend-public.json` — and the real
+`app/google-services.json` — carry `oumaga-chat-app` / `685284450078`. The step
+dies on line 5 with a bare `AssertionError`, before it ever reaches the Gradle
+build. The patch updates both literals. **The manifest is right and the workflow
+is wrong; do not "fix" this by editing `backend-public.json`.**
 
-The verification step that matters — step 4, *"Verify public staged assets and
-approved signing identity"* — **passed**: it downloaded the published APK and AAB,
-checked their SHA-256s against the manifest, ran real `apksigner` against the
-pinned certificate, and ran `jarsigner`/`keytool` against the AAB. So the
-published release is confirmed good by GitHub's own tooling; only the mirroring
-of an extra text file fails.
+### 7.2 Signed candidate — the key is not configured
 
-Two ways to clear it, both owner-side:
+`build-signed-candidate.yml` needs `GAGA_RELEASE_KEYSTORE_BASE64` and friends.
+They are unset, so the job stops at the identity check. It also hard-codes the
+alias `gaga` where the pinned identity uses `gaga-release`; both occurrences are
+corrected in the patch, so configuring the secrets alone would not be enough.
 
-1. Turn off **immutable releases** for the repository, or
-2. Change the mirror step to skip assets that are not already present on an
-   immutable release (it already refuses to *overwrite*; it should also refuse
-   to *add*). This file is under `.github/workflows/`, which this token cannot
-   push to.
+### 7.3 The immutable-release 422 is still open
+
+`publish-signed-android.yml`'s mirror step tries to *add*
+`signature-verification.txt` to a release that has immutable releases enabled,
+and GitHub answers `HTTP 422: Cannot upload assets to an immutable release.`
+The step already refuses to *overwrite* an existing asset; it should also refuse
+to *add* one. Owner-side options, unchanged: disable immutable releases for the
+repository, or make the mirror step additive-safe. The patch does the latter.
+
+Note that the verification half of that job is the part that matters, and when
+it had reachable assets it **passed**: it downloaded the published APK and AAB,
+matched their SHA-256s against the manifest, ran real `apksigner` against the
+pinned certificate and `jarsigner`/`keytool` against the AAB. The published
+2.9.1 artifacts are confirmed good by GitHub's own tooling.

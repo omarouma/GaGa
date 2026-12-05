@@ -319,6 +319,32 @@ in `ci-workflow-fixes.patch`, which now covers **four** workflows:
 | `build-play-upload-candidate` | hardcoded alias, `GaGa-2.8.26` literals, no `GAGA_VERSION` |
 | `publish-signed-android` | assumes `android-<version>` tag; cannot find `android-2.9.1-build83` |
 
-The patch applies cleanly against `main@f1d2df37` (`git apply --check` passes)
+The patch applies cleanly against `main@8168721d` (`git apply --check` passes)
 and all four files still parse as YAML. It cannot be pushed from this session
 because the token lacks `workflows` write.
+
+### 8.7 Runbook correction and confirmed CI failure signatures
+
+`docs/SIGNED_BUILD_RUNBOOK.md` had drifted badly: it still described 2.9.0/82 as
+the current release, claimed the consolidation's improvements were "not inside
+the signed artifacts", and asserted that this sandbox could not compile the app
+at all (no JDK, no disk). All three statements were false. Sections 1, 2, 5, 6
+and 7 were rewritten against the published 2.9.1 bytes, and section 3 now
+dispatches from `main` instead of the merged feature branch.
+
+The rewrite also replaced guesswork with the actual failure signatures observed
+on `main@8168721d`:
+
+| Workflow | Observed failure | Root cause |
+| --- | --- | --- |
+| `android-repair` | `AssertionError` at heredoc line 5, before Gradle runs | asserts `project_id == 'oumagachat'`; real value is `oumaga-chat-app` |
+| `build-signed-candidate` | aborts at the keystore identity check | `GAGA_RELEASE_KEYSTORE_BASE64` unset, plus hardcoded alias `gaga` |
+| `publish-signed-android` | `RuntimeError: Verified public asset unavailable: SHA256SUMS.txt` | derives `android-2.9.1` / `bundle-2.9.1` tags; real tags are `-build83` |
+
+The publish failure is worth recording precisely because it changed shape: the
+earlier `HTTP 422: Cannot upload assets to an immutable release` is still latent
+in the mirror step, but the job now dies earlier, at asset download, so the 422
+is no longer the first error. Both are fixed by the patch. Deliberately **not**
+done: creating duplicate `android-2.9.1` / `bundle-2.9.1` releases to satisfy the
+old tag assumption, which would publish a second unverified 92 MB copy of the
+artifacts and leave two competing "latest" URLs.
