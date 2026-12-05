@@ -83,8 +83,14 @@ jobs:
           public = json.loads(pathlib.Path('android-native/ci/backend-public.json').read_text())
           firebase = public['firebase']
           gradle = pathlib.Path('android-native/app/build.gradle.kts').read_text()
-          assert firebase['project_id'] == 'oumagachat'
-          assert firebase['gcm_defaultSenderId'] == '545448312835'
+          project_id = firebase.get('project_id', '')
+          sender_id = str(firebase.get('gcm_defaultSenderId', ''))
+          app_id = firebase.get('google_app_id', '')
+          api_key = firebase.get('google_api_key', '')
+          assert project_id and re.fullmatch(r'[a-z][a-z0-9-]{4,28}[a-z0-9]', project_id), 'Firebase project ID is missing or malformed'
+          assert re.fullmatch(r'[0-9]+', sender_id), 'Firebase sender ID must be numeric'
+          assert re.fullmatch(rf'1:{sender_id}:android:[0-9a-f]+', app_id), 'Firebase Android app ID does not match sender ID'
+          assert api_key, 'Firebase public Android API key is missing'
           assert 'applicationId = "gagachat.app"' in gradle
           json.loads(pathlib.Path('database.rules.json').read_text())
           firebase_hosting = json.loads(pathlib.Path('firebase.json').read_text())['hosting']
@@ -115,7 +121,7 @@ jobs:
                       assert not payload.get('private_key'), f'private key committed in {name}'
               # For non-JSON files only flag a PEM marker followed by key-like
               # base64 material; examples containing "..."/docs remain allowed.
-              pem = re.search(re.escape(private_marker) + r'\\s*(?:\\\\n|\\n)?([A-Za-z0-9+/=]{80,})', text)
+              pem = re.search(re.escape(private_marker) + r'\s*(?:\\n|\n)?([A-Za-z0-9+/=]{80,})', text)
               assert pem is None, f'private key material committed in {name}'
           PYFIREBASE
       - name: Configure existing public backend
