@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -54,6 +55,7 @@ fun GagaTiledMap(
     zoom: Int,
     onSelected: ((Double, Double) -> Unit)?,
     modifier: Modifier = Modifier.height(205.dp),
+    onZoomChanged: ((Int) -> Unit)? = null,
 ) {
     BoxWithConstraints(
         modifier = modifier.fillMaxWidth()
@@ -101,18 +103,60 @@ fun GagaTiledMap(
             }
         }
 
-        Box(Modifier.fillMaxSize().then(
-            if (onSelected != null) {
-                Modifier.pointerInput(latitude, longitude, zoom, wPx, hPx, tilePx) {
-                    detectTapGestures { pos: Offset ->
-                        val x = centerX + (pos.x - wPx / 2f) / tilePx
-                        val y = centerY + (pos.y - hPx / 2f) / tilePx
-                        val (lat, lon) = worldCoordinate(x, y, zoom)
-                        onSelected(lat, lon)
-                    }
-                }
-            } else Modifier
-        ))
+        // Read the latest centre and callback without restarting pointer input on
+        // every coordinate update. This keeps a drag continuous while tiles recompose.
+        val currentCenterX by rememberUpdatedState(centerX)
+        val currentCenterY by rememberUpdatedState(centerY)
+        val currentZoom by rememberUpdatedState(zoom)
+        val currentOnSelected by rememberUpdatedState(onSelected)
+        val currentOnZoomChanged by rememberUpdatedState(onZoomChanged)
+        Box(
+            Modifier.fillMaxSize()
+                .then(
+                    if (onSelected != null) {
+                        Modifier
+                            .pointerInput(Unit) {
+                                detectTapGestures { pos: Offset ->
+                                    val x = currentCenterX + (pos.x - wPx / 2f) / tilePx
+                                    val y = currentCenterY + (pos.y - hPx / 2f) / tilePx
+                                    val (lat, lon) = worldCoordinate(x, y, currentZoom)
+                                    currentOnSelected?.invoke(lat, lon)
+                                }
+                            }
+                            // Native map gestures: one finger pans continuously; a
+                            // two-finger pinch changes zoom while preserving the selected
+                            // centre. Pointer input stays alive while Compose redraws tiles.
+                            .pointerInput(tilePx) {
+                                var fractionalZoom = 0.0
+                                var lastReportedZoom = currentZoom
+                                detectTransformGestures { _, pan, zoomChange, _ ->
+                                    if (pan != Offset.Zero) {
+                                        val x = currentCenterX - pan.x / tilePx
+                                        val y = currentCenterY - pan.y / tilePx
+                                        val (lat, lon) = worldCoordinate(x, y, currentZoom)
+                                        currentOnSelected?.invoke(lat, lon)
+                                    }
+                                    if (currentZoom != lastReportedZoom) {
+                                        lastReportedZoom = currentZoom
+                                        fractionalZoom = 0.0
+                                    }
+                                    if (zoomChange.isFinite() && zoomChange > 0f && kotlin.math.abs(zoomChange - 1f) > 0.003f) {
+                                        fractionalZoom += kotlin.math.ln(zoomChange.toDouble()) / kotlin.math.ln(2.0)
+                                        val wholeSteps = fractionalZoom.toInt()
+                                        if (wholeSteps != 0) {
+                                            val nextZoom = (currentZoom + wholeSteps).coerceIn(3, 18)
+                                            fractionalZoom -= wholeSteps
+                                            if (nextZoom != currentZoom) {
+                                                lastReportedZoom = nextZoom
+                                                currentOnZoomChanged?.invoke(nextZoom)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                    } else Modifier
+                ),
+        )
         Icon(
             Icons.Outlined.LocationOn,
             contentDescription = "Selected location pin",

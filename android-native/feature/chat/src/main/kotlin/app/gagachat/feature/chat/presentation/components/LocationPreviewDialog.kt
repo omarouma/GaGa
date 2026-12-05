@@ -164,6 +164,7 @@ fun LocationPreviewDialog(
                             lookupError = null
                         },
                         modifier = Modifier.fillMaxSize(),
+                        onZoomChanged = { zoom = it },
                     )
                     Column(Modifier.align(Alignment.BottomEnd).padding(12.dp)) {
                         FilledTonalIconButton(onClick = { zoom = (zoom + 1).coerceAtMost(18) }) {
