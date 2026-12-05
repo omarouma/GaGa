@@ -10,8 +10,7 @@ create table if not exists public.chat_pinned_messages (
   message_id uuid not null references public.messages(id) on delete cascade,
   pinned_by uuid not null references auth.users(id) on delete cascade,
   pinned_at timestamptz not null default timezone('utc', now()),
-  primary key (chat_id, message_id),
-  constraint chat_pinned_messages_chat_message_unique unique (chat_id, message_id)
+  primary key (chat_id, message_id)
 );
 
 create index if not exists idx_chat_pinned_messages_chat_time
