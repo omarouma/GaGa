@@ -36,7 +36,7 @@ interface MediaResolverEntryPoint {
  * returned (null on first load), so the caller just shows its loading state.
  */
 @Composable
-fun rememberSignedMediaUrl(raw: String?, autoDownload: Boolean = true): String? {
+fun rememberSignedMediaUrl(raw: String?, autoDownload: Boolean = true, refreshKey: Int = 0): String? {
     if (raw.isNullOrBlank()) return null
     if (isLocalReference(raw)) return raw
     // When the user has disabled auto-download (or is on a metered network with a
@@ -56,8 +56,8 @@ fun rememberSignedMediaUrl(raw: String?, autoDownload: Boolean = true): String? 
     var resolved by remember(raw) {
         mutableStateOf(if (resolver.isPrivateStorageUrl(raw)) null else raw)
     }
-    LaunchedEffect(raw) {
-        resolved = resolver.resolve(raw)
+    LaunchedEffect(raw, refreshKey) {
+        resolved = resolver.resolve(raw, forceRefresh = refreshKey > 0)
     }
     return resolved
 }
