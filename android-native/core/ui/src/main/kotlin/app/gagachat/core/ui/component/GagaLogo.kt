@@ -1,16 +1,13 @@
 package app.gagachat.core.ui.component
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -25,39 +22,33 @@ import androidx.compose.ui.unit.dp
 import app.gagachat.core.ui.R
 import app.gagachat.core.ui.theme.GagaDimens
 
-/**
- * The GaGa brand mark. Renders the official green app icon with a soft shadow so
- * it reads cleanly on both light and dark surfaces. Used on the splash, sign-in
- * and registration screens as the primary brand anchor.
- */
+/** The official GaGa master artwork. The wordmark is part of the image itself. */
 @Composable
 fun GagaLogo(
     modifier: Modifier = Modifier,
-    size: Dp = 96.dp,
+    size: Dp = 112.dp,
     elevation: Dp = 8.dp,
 ) {
     Box(
         modifier = modifier
             .size(size)
-            .shadow(elevation, RoundedCornerShape(size * 0.24f))
-            .clip(RoundedCornerShape(size * 0.24f)),
+            .shadow(elevation, RoundedCornerShape(size * 0.22f))
+            .clip(RoundedCornerShape(size * 0.22f)),
     ) {
         Image(
             painter = painterResource(R.drawable.ic_gaga_logo),
-            contentDescription = "GaGa logo",
+            contentDescription = "GaGa",
             contentScale = ContentScale.Fit,
             modifier = Modifier.size(size),
         )
     }
 }
 
-/**
- * Logo + wordmark lockup used as the header of the authentication screens.
- */
+/** Official logo with optional product tagline; never duplicates the GaGa wordmark. */
 @Composable
 fun GagaBrandHeader(
     modifier: Modifier = Modifier,
-    logoSize: Dp = 96.dp,
+    logoSize: Dp = 104.dp,
     tagline: String? = null,
 ) {
     Column(
@@ -65,20 +56,13 @@ fun GagaBrandHeader(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        GagaAnimatedLogo(size = logoSize)
-        Spacer(Modifier.height(GagaDimens.space16))
-        Text(
-            text = "GaGa",
-            style = MaterialTheme.typography.displaySmall,
-            fontWeight = FontWeight.ExtraBold,
-            color = MaterialTheme.colorScheme.primary,
-        )
+        GagaAnimatedLogo(size = maxOf(logoSize, 88.dp))
         if (tagline != null) {
-            Spacer(Modifier.height(GagaDimens.space4))
+            Spacer(Modifier.height(GagaDimens.space12))
             Text(
                 text = tagline,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
