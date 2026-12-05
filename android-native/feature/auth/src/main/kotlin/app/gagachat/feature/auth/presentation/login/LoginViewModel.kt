@@ -14,6 +14,13 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class LoginUiState(
+    /**
+     * Shown as a persistent banner (not a snackbar) when the app dropped the
+     * session on its own -- revoked token, expired refresh token. The user was
+     * mid-chat and is now staring at a login form, so the reason has to stay on
+     * screen until they dismiss it or sign in.
+     */
+    val sessionNotice: String? = null,
     val recoveryNotice: String? = null,
     val recoveryBusy: Boolean = false,
     val identifier: String = "",
@@ -32,6 +39,18 @@ class LoginViewModel @Inject constructor(
 
     private val _state = MutableStateFlow(LoginUiState())
     val state: StateFlow<LoginUiState> = _state.asStateFlow()
+
+    init {
+        // Pick up an involuntary sign-out that happened before this screen was
+        // composed (e.g. the refresh failed during app start-up).
+        _state.update { it.copy(sessionNotice = authRepository.sessionEndedReason.value) }
+    }
+
+    /** Dismisses the "your session expired" banner. */
+    fun consumeSessionNotice() {
+        authRepository.consumeSessionEndedReason()
+        _state.update { it.copy(sessionNotice = null) }
+    }
 
     fun onIdentifierChange(value: String) {
         _state.update { it.copy(identifier = value, identifierError = null, errorMessage = null) }
@@ -68,7 +87,9 @@ class LoginViewModel @Inject constructor(
                 password = current.password,
             )
             when (result) {
-                is AppResult.Success -> _state.update { it.copy(isSubmitting = false, isAuthenticated = true) }
+                is AppResult.Success -> _state.update {
+                    it.copy(isSubmitting = false, isAuthenticated = true, sessionNotice = null)
+                }
                 is AppResult.Failure -> _state.update {
                     it.copy(isSubmitting = false, errorMessage = result.error.toUserMessage())
                 }
@@ -85,7 +106,9 @@ class LoginViewModel @Inject constructor(
             val result = authRepository.signInWithGoogle(idToken, nonce)
             when (result) {
                 is AppResult.Success ->
-                    _state.update { it.copy(isSubmitting = false, isAuthenticated = true) }
+                    _state.update {
+                        it.copy(isSubmitting = false, isAuthenticated = true, sessionNotice = null)
+                    }
                 is AppResult.Failure ->
                     _state.update { it.copy(isSubmitting = false, errorMessage = result.error.toUserMessage()) }
                 AppResult.Loading -> _state.update { it.copy(isSubmitting = false) }

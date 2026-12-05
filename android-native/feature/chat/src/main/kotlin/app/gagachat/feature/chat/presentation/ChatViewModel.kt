@@ -278,6 +278,23 @@ class ChatViewModel @Inject constructor(
     // loses what the user was typing (per-conversation drafts).
     private val draft = MutableStateFlow(draftStore.draft(conversationId))
 
+    /** Set as soon as the user types, so a late hydration can't overwrite them. */
+    @Volatile
+    private var draftTouched = false
+
+    init {
+        // Drafts are restored from disk asynchronously, so the first frame can
+        // legitimately be empty. Follow the store until the user starts typing
+        // instead of reading it once and missing a draft recovered after a kill.
+        viewModelScope.launch {
+            draftStore.all.collect { all ->
+                if (!draftTouched && draft.value.isBlank()) {
+                    draft.value = all[conversationId].orEmpty()
+                }
+            }
+        }
+    }
+
     /** Debounces media sends so a double-tap can't enqueue the same file twice. */
     @Volatile
     private var lastMediaSendAt = 0L
@@ -500,6 +517,7 @@ class ChatViewModel @Inject constructor(
     }
 
     fun onDraftChange(value: String) {
+        draftTouched = true
         draft.value = value
         draftStore.set(conversationId, value)
         // Broadcast typing: on while the user is composing, off once they pause.
@@ -533,8 +551,9 @@ class ChatViewModel @Inject constructor(
         }
         val text = draft.value.trim()
         if (text.isEmpty()) return
-        val replyId = replyTo.value?.serverMessageId
-        if (replyTo.value != null && replyId == null) {
+        val pendingReply = replyTo.value
+        val replyId = pendingReply?.serverMessageId
+        if (pendingReply != null && replyId == null) {
             error.value = "Wait until that message is sent before replying."
             return
         }
@@ -552,7 +571,12 @@ class ChatViewModel @Inject constructor(
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 if (e !is java.io.IOException) {
+                    // Restore the whole composer state, not just the text: the
+                    // reply target was cleared above, and losing it silently
+                    // turned a "reply" into a bare message on the next tap.
                     draft.value = text
+                    draftStore.set(conversationId, text)
+                    replyTo.value = pendingReply
                     error.value = "This message could not be sent. Check the recipient's message permissions and try again."
                     return@launch
                 }
@@ -568,7 +592,17 @@ class ChatViewModel @Inject constructor(
                 text = text,
                 replyToMessageId = replyId,
             )
-            if (result is AppResult.Failure) error.value = result.error.toUserMessage()
+            if (result is AppResult.Failure) {
+                // The optimistic row was never created, so nothing is queued:
+                // give the user their text (and reply target) back rather than
+                // dropping it on the floor.
+                if (draft.value.isBlank()) {
+                    draft.value = text
+                    draftStore.set(conversationId, text)
+                    replyTo.value = pendingReply
+                }
+                error.value = result.error.toUserMessage()
+            }
         }
     }
 
@@ -1447,11 +1481,24 @@ class ChatViewModel @Inject constructor(
 
     fun loadOlder() {
         if (loadingOlder.value || !hasMoreOlder.value) return
-        val oldest = state.value.messages.minByOrNull { it.sortTimestamp } ?: return
+        // The cursor must come from a *server* timestamp. `sortTimestamp` falls
+        // back to the device clock for messages that never reached the server, so
+        // using it here let one old unsent message (an offline draft from three
+        // days ago, or a device with a skewed clock) push the cursor days into the
+        // past and silently skip every message in between.
+        val oldestServerTimestamp = state.value.messages
+            .mapNotNull { it.createdAtServer }
+            .minOrNull()
+        if (oldestServerTimestamp == null) {
+            // Nothing loaded carries a server timestamp, so there is no older
+            // server page to ask for. Stop paging instead of retrying forever.
+            if (state.value.messages.isNotEmpty()) hasMoreOlder.value = false
+            return
+        }
         loadingOlder.value = true
         viewModelScope.launch {
             try {
-                when (val result = messageRepository.loadOlder(conversationId, oldest.sortTimestamp)) {
+                when (val result = messageRepository.loadOlder(conversationId, oldestServerTimestamp)) {
                     is AppResult.Success -> {
                         messageLimit.value += result.data.size
                         if (result.data.size < Constants.MESSAGE_PAGE_SIZE) hasMoreOlder.value = false

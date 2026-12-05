@@ -1,6 +1,7 @@
 package app.gagachat.navigation
 
 import android.content.Intent
+import android.util.Log
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
@@ -157,7 +158,19 @@ fun MainNavHost(pendingDeepLink: String?) {
 
     LaunchedEffect(pendingDeepLink) {
         if (!pendingDeepLink.isNullOrBlank()) {
-            runCatching { navController.navigate(pendingDeepLink) }
+            // A deep link to a route that is not in the graph used to be
+            // swallowed by runCatching: the app opened on the current tab and
+            // the notification looked broken. Log it and fall back to Home so
+            // the tap always does something predictable.
+            val target = pendingDeepLink
+            val known = runCatching { navController.graph.findNode(target) }.getOrNull() != null
+            if (known) {
+                runCatching { navController.navigate(target) }
+                    .onFailure { Log.w(TAG, "Deep link failed: $target", it) }
+            } else {
+                Log.w(TAG, "Deep link to an unregistered route: $target; opening Home")
+                runCatching { navController.navigate(HomeRoutes.HOME) }
+            }
             PendingDeepLink.consume()
         }
     }
@@ -445,3 +458,6 @@ private fun GagaBottomBar(
     }
     }
 }
+
+/** Log tag for deep-link routing diagnostics. */
+private const val TAG = "MainNavHost"

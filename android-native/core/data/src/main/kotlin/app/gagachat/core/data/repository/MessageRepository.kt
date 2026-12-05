@@ -577,9 +577,32 @@ class DefaultMessageRepository @Inject constructor(
             return@withContext AppResult.Success(Unit)
         }
         if (entity.localMediaPath != null && entity.mediaUrl == null) {
+            // "Not uploaded yet" is not a send failure. Reporting it as one made
+            // MessageSendWorker burn its retry budget on a message whose upload
+            // was still running, then mark it terminally FAILED -- while the
+            // upload finished seconds later with nothing left to deliver it.
+            // Loading means "not ready, ask again later" and the worker hands
+            // ownership back to the media pipeline instead of failing the row.
             outboxScheduler.enqueueMediaUpload()
-            return@withContext AppResult.Failure(AppError.Validation("Attachment upload is not complete yet."))
+            return@withContext AppResult.Loading
         }
+        // Preserve the order the user typed in. Every message gets its own
+        // unique WorkManager job, so two messages queued while offline run in
+        // parallel and can reach the server in the opposite order -- the
+        // conversation then reads as if the user answered before the question.
+        // An older queued message in the same conversation goes first; this
+        // returns Loading (not Failure) so it costs no retry budget, and the
+        // block is bounded because a message that exhausts its attempts is
+        // marked FAILED and stops being PENDING.
+        val blockedByOlder = messageDao.getPending().any { other ->
+            other.conversationId == entity.conversationId &&
+                other.localId != entity.localId &&
+                (
+                    other.createdAtClient < entity.createdAtClient ||
+                        (other.createdAtClient == entity.createdAtClient && other.localId < entity.localId)
+                    )
+        }
+        if (blockedByOlder) return@withContext AppResult.Loading
         messageDao.updateStatus(localId, MessageStatus.PENDING.name, null, null)
         // Surface the real outcome so the outbox worker can back off and retry
         // instead of treating every attempt as a success.

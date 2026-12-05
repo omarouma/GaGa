@@ -116,7 +116,13 @@ object DeepLinkRouter {
                 "chat" -> segments.firstOrNull()?.let { "chat/$it" }
                 "call" -> incomingCallRoute(uri, segments.firstOrNull())
                 "calls" -> "calls"
-                "today" -> "daily"
+                // "daily" was never registered in MainNavHost, so every
+                // gagachat://today link (and the matching notification) was a
+                // silent no-op: navigate() threw, runCatching swallowed it, and
+                // the user saw the app open on whatever tab was already there.
+                // Daily Life has no destination yet, so land on Home, which is
+                // where the entry point will live once it ships.
+                "today" -> "home"
                 "app-update" -> "settings/app-update"
                 "requests" -> "people/requests"
                 "friends" -> "people"
