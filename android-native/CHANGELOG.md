@@ -4,7 +4,45 @@ All notable changes to the GaGa Chat native Android app are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 the project adheres to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [2.9.3] — versionCode 86
+
+**Feature release. Additive Room v10→v11 migration (`liveUpdatedAt`); no backend
+schema or Storage policy change.**
+
+### Added
+- **Live location keeps updating in the background.** A non-exported location
+  foreground service owns the share, with a persistent low-importance
+  notification and a direct Stop action. The notification distinguishes waiting
+  for a first fix, active sharing and a delayed signal. Only the message id,
+  owner and expiry are persisted, so an eligible sticky restart can restore the
+  share after verifying the session owner, and it stops on account change.
+- **Recipients see a real freshness state.** Live shares render live / waiting /
+  update-delayed / ended instead of a stale pin, and the picker offers a
+  fresh-position action with a warning when the GPS fix is old or imprecise.
+- **Map picker drag-to-pan and pinch zoom.** The map moves continuously under a
+  fixed centre pin instead of jumping on release, with two-finger pinch zoom and
+  stable pointer handlers so tile recomposition cannot interrupt a gesture.
+- **Messenger-style media review.** Photo and video review keep Send/Cancel in a
+  pinned footer outside the scrolling details (keyboard-aware for video).
+- **Full-screen viewer recovery.** Double-tap zoom with pan clamped to the
+  viewport, and a Try again action that bypasses the signed-URL cache to mint a
+  fresh capability for private media.
+- **Accessible upload status.** Media upload progress and failures expose
+  descriptions and a labelled retry action.
+
+### Fixed
+- **Live coordinates never recovered after a disconnect.** Live shares mutate
+  `metadata` without touching `created_at`, so the cursor-based sync could never
+  observe an update missed while the realtime socket was down. A by-id
+  reconciliation path now re-reads running shares on realtime resubscribe and in
+  the periodic sync worker.
+- **Stopping a live share on a weak network could crash the app.** Stopping an
+  unsynced share now ends it locally only; the service is the single writer for
+  ending a share, a post-restart stop intent is handled without the service, and
+  the server acknowledgement is bounded by a 6 s timeout.
+- **Photo picker returned duplicate provider results.** Selections are
+  de-duplicated while preserving order and the 10-item cap, and a cancelled or
+  failed camera capture clears its pending state and temp file.
 
 ### Changed
 - Replaced the previous app mark with the approved GaGa master logo: white
@@ -18,8 +56,9 @@ the project adheres to [Semantic Versioning](https://semver.org/).
   master asset.
 
 ### Notes
-- Play Console artwork and physical-device launcher appearance still require
-  visual verification from a successful release build.
+- Physical-device background/battery qualification for live location and
+  two-account weak-network media tests remain manual QA gates; they are not
+  claimed by this release.
 
 ## [2.9.2] — versionCode 85
 
