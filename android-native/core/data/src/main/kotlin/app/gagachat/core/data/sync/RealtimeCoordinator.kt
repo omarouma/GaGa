@@ -168,6 +168,10 @@ class RealtimeCoordinator @Inject constructor(
                     conversationRepository.syncConversations()
                     conversationRepository.observeConversations().first().forEach {
                         messageRepository.syncNewMessages(it.id)
+                        // Live shares change metadata without changing created_at,
+                        // so the incremental cursor above cannot recover an update
+                        // missed during the disconnect. Re-read them by id.
+                        messageRepository.refreshLiveLocations(it.id)
                     }
                 }
             }
