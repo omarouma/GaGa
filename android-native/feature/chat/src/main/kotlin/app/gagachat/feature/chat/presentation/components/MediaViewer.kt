@@ -184,14 +184,17 @@ fun MediaViewerOverlay(
 
 @Composable
 private fun ImagePane(message: Message) {
-    val signed = rememberSignedMediaUrl(message.mediaUrl)
+    var refreshAttempt by remember(message.localId, message.mediaUrl) {
+        androidx.compose.runtime.mutableIntStateOf(0)
+    }
+    val signed = rememberSignedMediaUrl(message.mediaUrl, refreshKey = refreshAttempt)
     val model = rememberExistingLocalMedia(message.localMediaPath) ?: signed
     var scale by remember { mutableFloatStateOf(1f) }
     var offsetX by remember { mutableFloatStateOf(0f) }
     var offsetY by remember { mutableFloatStateOf(0f) }
 
     if (model.isNullOrBlank()) {
-        ViewerMessage("Photo unavailable")
+        ViewerMessage("Photo unavailable", onRetry = { refreshAttempt++ })
         return
     }
 
@@ -233,7 +236,7 @@ private fun ImagePane(message: Message) {
                 translationY = offsetY,
             ),
         loading = { ViewerLoading() },
-        error = { ViewerMessage("Couldn't load photo") },
+        error = { ViewerMessage("Couldn't load photo", onRetry = { refreshAttempt++ }) },
     )
 }
 
@@ -246,10 +249,13 @@ internal fun clampMediaViewerOffset(offsetPx: Float, viewportPx: Float, scale: F
 
 @Composable
 private fun VideoPane(message: Message, isMuted: Boolean) {
-    val signed = rememberSignedMediaUrl(message.mediaUrl)
+    var refreshAttempt by remember(message.localId, message.mediaUrl) {
+        androidx.compose.runtime.mutableIntStateOf(0)
+    }
+    val signed = rememberSignedMediaUrl(message.mediaUrl, refreshKey = refreshAttempt)
     val source = rememberExistingLocalMedia(message.localMediaPath) ?: signed
     if (source.isNullOrBlank()) {
-        ViewerMessage("Video unavailable")
+        ViewerMessage("Video unavailable", onRetry = { refreshAttempt++ })
         return
     }
     val context = LocalContext.current
@@ -275,7 +281,7 @@ private fun VideoPane(message: Message, isMuted: Boolean) {
         }
     }
     if (failed) {
-        ViewerMessage("Couldn't play video. Close it and try again.")
+        ViewerMessage("Couldn't play video.", onRetry = { failed = false; refreshAttempt++ })
         return
     }
     androidx.compose.runtime.key(source) {
@@ -312,7 +318,7 @@ private fun ViewerLoading() {
 }
 
 @Composable
-private fun ViewerMessage(text: String) {
+private fun ViewerMessage(text: String, onRetry: (() -> Unit)? = null) {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -331,6 +337,11 @@ private fun ViewerMessage(text: String) {
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.padding(top = 12.dp),
             )
+            if (onRetry != null) {
+                TextButton(onClick = onRetry) {
+                    Text("Try again", color = Color.White)
+                }
+            }
         }
     }
 }
