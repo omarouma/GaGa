@@ -29,6 +29,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 
 internal fun isLiveLocationFixUsable(
@@ -345,7 +346,11 @@ class LiveLocationService : Service(), LocationListener {
         clearActiveShare()
         scope.launch(Dispatchers.IO) {
             if (!id.isNullOrBlank() && auth.sessionFlow.value?.userId == owner) {
-                runCatching { messages.stopLiveLocation(id) }
+                // Bound the backend call: a hanging request must never keep the
+                // foreground notification (and the GPS listener) alive.
+                withTimeoutOrNull(STOP_ACK_TIMEOUT_MS) {
+                    runCatching { messages.stopLiveLocation(id) }
+                }
             }
             withContext(Dispatchers.Main) {
                 // A new share may have started while the previous stop was
@@ -355,6 +360,24 @@ class LiveLocationService : Service(), LocationListener {
                     stopSelf()
                 }
             }
+        }
+    }
+
+    /**
+     * Ends a share this process is not currently tracking. Used when the stop
+     * intent arrives after a process restart, so the recipient still sees the
+     * share end instead of a pin that silently stops moving.
+     */
+    private fun endShareWithoutService(id: String) {
+        if (auth.sessionFlow.value == null) auth.bootstrap()
+        val owner = auth.sessionFlow.value?.userId
+        scope.launch(Dispatchers.IO) {
+            if (!owner.isNullOrBlank()) {
+                withTimeoutOrNull(STOP_ACK_TIMEOUT_MS) {
+                    runCatching { messages.stopLiveLocation(id) }
+                }
+            }
+            withContext(Dispatchers.Main) { stopSelf() }
         }
     }
 
@@ -425,6 +448,7 @@ class LiveLocationService : Service(), LocationListener {
         private const val MIN_DISTANCE_METERS = 10f
         private const val UPDATE_RETRY_BACKOFF_MS = 8_000L
         private const val LOCATION_STALE_AFTER_MS = 150_000L
+        private const val STOP_ACK_TIMEOUT_MS = 6_000L
 
         fun startIntent(context: android.content.Context, messageId: String, ownerId: String, expiresAt: Long) =
             Intent(context, LiveLocationService::class.java).apply {

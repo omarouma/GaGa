@@ -1338,7 +1338,9 @@ class ChatViewModel @Inject constructor(
                             ),
                         )
                     }.onFailure {
-                        viewModelScope.launch { messageRepository.stopLiveLocation(result.data.localId) }
+                        viewModelScope.launch {
+                            runCatching { messageRepository.stopLiveLocation(result.data.localId) }
+                        }
                         error.value = "Could not start live location. Please try again while GaGa is open."
                     }
                 }
@@ -1357,14 +1359,19 @@ class ChatViewModel @Inject constructor(
 
     /** F21b: stops an active live-location share early. */
     fun stopLiveLocation(message: Message) {
-        // Target the message id so a restored ViewModel can still stop the
-        // matching service-owned share without accidentally stopping another.
-        runCatching {
+        // The service is the single writer for ending a share: it owns the
+        // notification, the GPS listener and the server acknowledgement, and it
+        // ends the share even when it is not the process that started it. Writing
+        // here as well would race two metadata updates and, while the initial
+        // share is still queued, throw from inside viewModelScope.
+        val handedOff = runCatching {
             context.startService(LiveLocationService.stopIntent(context, message.localId))
+        }.isSuccess
+        if (!handedOff) {
+            viewModelScope.launch {
+                runCatching { messageRepository.stopLiveLocation(message.localId) }
+            }
         }
-        // Also mark the selected message stopped locally/server-side. The service
-        // stop is idempotent and covers the background notification owner.
-        viewModelScope.launch { messageRepository.stopLiveLocation(message.localId) }
     }
 
     /**

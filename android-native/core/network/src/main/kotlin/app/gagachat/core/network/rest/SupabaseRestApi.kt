@@ -373,6 +373,23 @@ class SupabaseRestApi @Inject constructor(
         parameter("limit", limit)
     }.body()
 
+    /**
+     * Re-reads specific messages by primary key.
+     *
+     * Live-location shares mutate `metadata` (lat/lng/live_updated_at) without
+     * changing `created_at`, so [getMessagesSince] can never observe them. This
+     * is the reconciliation path for metadata updates missed while the realtime
+     * socket was down.
+     */
+    suspend fun getMessagesByIds(ids: List<String>): List<MessageRow> {
+        if (ids.isEmpty()) return emptyList()
+        return client.get("${config.restUrl}/messages") {
+            auth()
+            parameter("select", "*")
+            parameter("id", "in.(${ids.joinToString(",")})")
+        }.body()
+    }
+
     suspend fun getMessagesSince(conversationId: String, since: Long, limit: Int, offset: Int = 0): List<MessageRow> =
         client.get("${config.restUrl}/messages") {
             auth()

@@ -169,6 +169,19 @@ interface MessageDao {
     @Query("UPDATE messages SET liveExpiresAt = :expiresAt, liveUpdatedAt = :updatedAt WHERE localId = :localId")
     suspend fun updateLiveExpiry(localId: String, expiresAt: Long?, updatedAt: Long)
 
+    /**
+     * Live-location: server ids of shares in this conversation that are still
+     * running and already synced. Their coordinates change without touching
+     * `created_at`, so the incremental message cursor can never see the update;
+     * these ids are re-read directly instead.
+     */
+    @Query(
+        "SELECT serverMessageId FROM messages WHERE conversationId = :conversationId " +
+            "AND type = 'LOCATION' AND liveExpiresAt IS NOT NULL AND liveExpiresAt > :now " +
+            "AND serverMessageId IS NOT NULL",
+    )
+    suspend fun liveLocationServerIds(conversationId: String, now: Long): List<String>
+
     /** Restores a locally-hidden row (used when a chat is re-synced). */
     @Query("UPDATE messages SET hiddenForMe = 0 WHERE conversationId = :conversationId")
     suspend fun unhideAllInConversation(conversationId: String)

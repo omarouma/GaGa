@@ -110,11 +110,24 @@ interface MessageRepository {
         expiresAt: Long,
     ): AppResult<Message>
 
-    /** Pushes fresh coordinates for an existing live-location message. */
+    /**
+     * Pushes fresh coordinates for an existing live-location message.
+     *
+     * Throws [IllegalStateException] while the initial share is still unsynced;
+     * the background service treats that as "retry later" rather than a failure.
+     */
     suspend fun updateLiveLocation(localId: String, latitude: Double, longitude: Double)
 
     /** Ends a live-location share early (expiry set to now). */
     suspend fun stopLiveLocation(localId: String)
+
+    /**
+     * Re-reads the still-running live shares in [conversationId] and merges their
+     * current coordinates/freshness. Live shares update their metadata without
+     * touching `created_at`, so [syncNewMessages] cannot recover an update that
+     * was missed while the realtime socket was disconnected.
+     */
+    suspend fun refreshLiveLocations(conversationId: String): AppResult<Unit>
 
     /** Sends a poll message (question + 2..10 options). */
     suspend fun sendPoll(
@@ -323,32 +336,7 @@ class DefaultMessageRepository @Inject constructor(
                     } else {
                         restApi.getMessagesSince(conversationId, cursor, Constants.MESSAGE_PAGE_SIZE, offset)
                     }
-                    rows.map { it.toDomain() }.forEach { remote ->
-                        val local = messageDao.getByServerMessageId(remote.serverMessageId ?: "")
-                            ?: messageDao.getByClientMessageId(remote.clientMessageId)
-                        if (local == null) {
-                            messageDao.upsert(remote.toEntity())
-                            return@forEach
-                        }
-                        // Never clobber an unsent optimistic row, and never regress
-                        // a status already advanced by a realtime receipt.
-                        val mergedStatus = SyncPolicy.mergeStatus(local.status, remote.status.name)
-                        if (SyncPolicy.shouldApplyRemote(local.status)) {
-                            messageDao.upsert(
-                                remote.copy(
-                                    localId = local.localId,
-                                    status = MessageStatus.valueOf(mergedStatus),
-                                ).toEntity(),
-                            )
-                        } else {
-                            messageDao.updateStatus(
-                                local.localId,
-                                mergedStatus,
-                                remote.serverMessageId,
-                                remote.createdAtServer,
-                            )
-                        }
-                    }
+                    rows.map { it.toDomain() }.forEach { remote -> mergeRemote(remote) }
                     rows.mapNotNull { it.createdAt }.maxOrNull()?.let { timestamp ->
                         newest = maxOf(newest ?: timestamp, timestamp)
                     }
@@ -357,7 +345,51 @@ class DefaultMessageRepository @Inject constructor(
                 newest?.let { syncStateDao.upsert(SyncStateEntity(key, it, null)) }
                 AppResult.Success(Unit)
             } catch (t: Throwable) {
-            if (t is CancellationException) throw t
+                if (t is CancellationException) throw t
+                AppResult.Failure(ErrorMapper.map(t))
+            }
+        }
+
+    /**
+     * Merges one server row into the local cache without clobbering an optimistic
+     * row or regressing a status a realtime receipt already advanced.
+     */
+    private suspend fun mergeRemote(remote: Message) {
+        val local = messageDao.getByServerMessageId(remote.serverMessageId ?: "")
+            ?: messageDao.getByClientMessageId(remote.clientMessageId)
+        if (local == null) {
+            messageDao.upsert(remote.toEntity())
+            return
+        }
+        val mergedStatus = SyncPolicy.mergeStatus(local.status, remote.status.name)
+        if (SyncPolicy.shouldApplyRemote(local.status)) {
+            messageDao.upsert(
+                remote.copy(
+                    localId = local.localId,
+                    status = MessageStatus.valueOf(mergedStatus),
+                ).toEntity(),
+            )
+        } else {
+            messageDao.updateStatus(
+                local.localId,
+                mergedStatus,
+                remote.serverMessageId,
+                remote.createdAtServer,
+            )
+        }
+    }
+
+    override suspend fun refreshLiveLocations(conversationId: String): AppResult<Unit> =
+        withContext(dispatchers.io) {
+            try {
+                val ids = messageDao
+                    .liveLocationServerIds(conversationId, timeProvider.nowMillis())
+                    .take(MAX_LIVE_LOCATION_REFRESH)
+                if (ids.isEmpty()) return@withContext AppResult.Success(Unit)
+                restApi.getMessagesByIds(ids).map { it.toDomain() }.forEach { mergeRemote(it) }
+                AppResult.Success(Unit)
+            } catch (t: Throwable) {
+                if (t is CancellationException) throw t
                 AppResult.Failure(ErrorMapper.map(t))
             }
         }
@@ -483,7 +515,15 @@ class DefaultMessageRepository @Inject constructor(
             val entity = messageDao.getByLocalId(localId) ?: return@withContext
             val now = timeProvider.nowMillis()
             val serverId = entity.serverMessageId
-                ?: throw IllegalStateException("Live location message is not synced yet")
+            if (serverId == null) {
+                // The initial share is still queued in the outbox. End it locally
+                // only: when the send finally goes out it carries a past
+                // live_expires_at, so recipients see an already-ended share rather
+                // than a live one that never updates. Throwing here would crash
+                // callers that stop a share while offline or on a weak network.
+                messageDao.updateLiveExpiry(localId, now, now)
+                return@withContext
+            }
             val meta = buildJsonObject {
                 entity.latitude?.let { put("lat", it) }
                 entity.longitude?.let { put("lng", it) }
@@ -1102,5 +1142,10 @@ class DefaultMessageRepository @Inject constructor(
                 )
             }
         }
+    }
+
+    private companion object {
+        /** Bounds the by-id reconciliation query; a chat rarely has more shares running. */
+        const val MAX_LIVE_LOCATION_REFRESH = 50
     }
 }

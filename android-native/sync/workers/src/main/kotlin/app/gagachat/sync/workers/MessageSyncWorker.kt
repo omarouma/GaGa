@@ -26,7 +26,12 @@ class MessageSyncWorker @AssistedInject constructor(
     override suspend fun doWork(): Result {
         val conversationId = inputData.getString(OutboxWork.KEY_CONVERSATION_ID)
             ?: return Result.failure()
-        return when (messageRepository.syncNewMessages(conversationId)) {
+        val result = messageRepository.syncNewMessages(conversationId)
+        if (result is AppResult.Success) {
+            // Metadata-only live-location updates are invisible to the cursor.
+            messageRepository.refreshLiveLocations(conversationId)
+        }
+        return when (result) {
             is AppResult.Success -> Result.success()
             is AppResult.Failure -> if (runAttemptCount < 5) Result.retry() else Result.failure()
             AppResult.Loading -> Result.retry()
