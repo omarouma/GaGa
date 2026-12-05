@@ -216,7 +216,6 @@ fun MediaReviewSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.size(GagaDimens.space12))
-            Spacer(Modifier.size(GagaDimens.space12))
             }
             Surface(
                 modifier = Modifier.fillMaxWidth(),
