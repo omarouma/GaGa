@@ -24,6 +24,8 @@ jobs:
         run: |
           python3 - <<'PY'
           import json, hashlib, urllib.request, urllib.error, pathlib, os, re, subprocess, sys
+          from urllib.parse import urlparse
+          GITHUB_RELEASE_ROOT = 'https://github.com/omarouma/GaGa/releases/download/'
           sys.path.insert(0, "hosting")
           from release_policy import validate_manifest
           manifest = json.loads(pathlib.Path('hosting/public/app-updates/android.json').read_text())
@@ -34,22 +36,38 @@ jobs:
           pin = json.loads(pathlib.Path('android-native/ci/direct-apk-signing-public.json').read_text())['sha256']
           play_pin = json.loads(pathlib.Path('android-native/ci/release-signing-public.json').read_text())['sha256']
           stage = 'https://fcjgbbmfqdkucfpqjxae.supabase.co/storage/v1/object/public/gaga-app-releases/' + version + '/'
-          release = 'https://github.com/omarouma/GaGa/releases/download/android-' + version + '/'
-          bundle_release = 'https://github.com/omarouma/GaGa/releases/download/bundle-' + version + '/'
-          out = pathlib.Path('signed-release'); out.mkdir()
-          def download(name):
-              for base in (stage, bundle_release if name.endswith('.aab') else release):
+          apk_name = f'GaGa-{version}-release.apk'
+          bundle_name = f'GaGa-{version}-release.aab'
+          def release_asset_url(url, expected_name):
+              parsed = urlparse(url or '')
+              parts = parsed.path.split('/')
+              assert url.startswith(GITHUB_RELEASE_ROOT), 'Release asset URL must use the official GaGa GitHub releases path'
+              assert parsed.scheme == 'https' and parsed.netloc == 'github.com'
+              assert len(parts) >= 7 and parts[3:5] == ['releases', 'download']
+              assert parts[1:3] == ['omarouma', 'GaGa'] and parts[-1] == expected_name
+              return url, '/'.join(parts[:-1]) + '/'
+          apk_url, release_dir = release_asset_url(manifest['channels']['apk']['url'], apk_name)
+          bundle_config = manifest.get('artifacts', {}).get('aab')
+          bundle_url, bundle_dir = (
+              release_asset_url(bundle_config['url'], bundle_name) if bundle_config else (None, None)
+          )
+          out = pathlib.Path('signed-release')
+          out.mkdir(exist_ok=True)
+          def download(name, urls):
+              for url in urls:
+                  if not url:
+                      continue
                   try:
-                      with urllib.request.urlopen(base + name, timeout=120) as response:
+                      with urllib.request.urlopen(url, timeout=120) as response:
                           (out / name).write_bytes(response.read())
                       return out / name
                   except urllib.error.HTTPError as error:
-                      if error.code not in (400, 404): raise
+                      if error.code not in (400, 404):
+                          raise
               raise RuntimeError('Verified public asset unavailable: ' + name)
-          sums = download('SHA256SUMS.txt')
+          sums = download('SHA256SUMS.txt', [stage + 'SHA256SUMS.txt', release_dir + 'SHA256SUMS.txt'])
           hashes = dict((line.split()[1], line.split()[0]) for line in sums.read_text().splitlines())
-          apk_name, bundle_name = f'GaGa-{version}-release.apk', f'GaGa-{version}-release.aab'
-          apk = download(apk_name)
+          apk = download(apk_name, [stage + apk_name, apk_url])
           assert hashlib.sha256(apk.read_bytes()).hexdigest() == hashes[apk_name] == manifest['channels']['apk']['sha256']
           assert apk.stat().st_size == manifest['channels']['apk']['sizeBytes']
           tools = pathlib.Path(os.environ['ANDROID_HOME']) / 'build-tools' / '35.0.0'
@@ -58,10 +76,9 @@ jobs:
           (out / 'signature-verification.txt').write_text(report)
           badging = subprocess.check_output([str(tools / 'aapt'), 'dump', 'badging', str(apk)], text=True)
           assert "name='gagachat.app'" in badging and f"versionCode='{code}'" in badging and f"versionName='{version}'" in badging
-          bundle_config = manifest.get('artifacts', {}).get('aab')
           if bundle_config:
-              assert bundle_config['url'] == bundle_release + bundle_name
-              bundle = download(bundle_name)
+              assert bundle_config['url'] == bundle_url
+              bundle = download(bundle_name, [stage + bundle_name, bundle_url])
               assert hashlib.sha256(bundle.read_bytes()).hexdigest() == hashes[bundle_name] == bundle_config['sha256']
               assert bundle.stat().st_size == bundle_config['sizeBytes']
               assert 'jar verified.' in subprocess.check_output(['jarsigner', '-verify', str(bundle)], text=True)
@@ -77,8 +94,13 @@ jobs:
         run: |
           python3 - <<'PY'
           import hashlib, json, os, pathlib, subprocess, urllib.request
-          version = os.environ['RELEASE_VERSION']; tag = 'android-' + version
+          from urllib.parse import urlparse
+          version = os.environ['RELEASE_VERSION']
+          manifest = json.loads(pathlib.Path('hosting/public/app-updates/android.json').read_text())
+          apk_path = urlparse(manifest['channels']['apk']['url']).path.split('/')
           repository = os.environ['GITHUB_REPOSITORY']
+          assert apk_path[1:3] == repository.split('/') and apk_path[3:5] == ['releases', 'download']
+          tag = apk_path[5]
           existing = subprocess.run(['gh','release','view',tag,'--repo',repository,'--json','assets'],capture_output=True,text=True)
           out = pathlib.Path('signed-release')
           subprocess.run(['python3', 'android-native/ci/verify_release_privacy.py', '--public-dir', str(out), '--version', version], check=True)
@@ -97,7 +119,9 @@ jobs:
               subprocess.run(['gh','release','create',tag,*[str(p) for p in sorted(out.iterdir()) if p.suffix != '.aab'],'--repo',repository,'--target',os.environ['GITHUB_SHA'],'--title','GaGa '+version,'--notes',notes],check=True)
           bundle = out / ('GaGa-' + version + '-release.aab')
           if bundle.is_file():
-              bundle_tag = 'bundle-' + version
+              bundle_path = urlparse(manifest['artifacts']['aab']['url']).path.split('/')
+              assert bundle_path[1:3] == repository.split('/') and bundle_path[3:5] == ['releases', 'download']
+              bundle_tag = bundle_path[5]
               previous = subprocess.run(['gh','release','view',bundle_tag,'--repo',repository,'--json','assets'],capture_output=True,text=True)
               if previous.returncode == 0:
                   names = {item['name'] for item in json.loads(previous.stdout)['assets']}
