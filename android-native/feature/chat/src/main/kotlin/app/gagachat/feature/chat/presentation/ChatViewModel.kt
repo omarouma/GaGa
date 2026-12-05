@@ -6,11 +6,13 @@ import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
 import android.os.Build
+import android.os.CancellationSignal
 import android.media.MediaMetadataRetriever
 import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewModelScope
 import app.gagachat.core.common.Constants
 import app.gagachat.core.common.network.NetworkMonitor
@@ -48,6 +50,7 @@ import app.gagachat.core.model.UserStatus
 import app.gagachat.core.ui.util.TimeFormat
 import app.gagachat.core.ui.util.toUserMessage
 import app.gagachat.feature.chat.presentation.components.VoiceRecorder
+import app.gagachat.feature.chat.location.LiveLocationService
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -321,6 +324,8 @@ class ChatViewModel @Inject constructor(
     // F21: a fix captured by [shareLocation] that is awaiting user confirmation.
     private val _pendingLocation = MutableStateFlow<LocationPreview?>(null)
     val pendingLocation: StateFlow<LocationPreview?> = _pendingLocation.asStateFlow()
+    private val _isRefreshingLocation = MutableStateFlow(false)
+    val isRefreshingLocation: StateFlow<Boolean> = _isRefreshingLocation.asStateFlow()
 
     /**
      * Private, owner-scoped location favourites shown in the location picker.
@@ -355,8 +360,6 @@ class ChatViewModel @Inject constructor(
 
     // F21b: refreshes an active live-location share until it expires.
     private var liveLocationJob: Job? = null
-    private var activeLiveLocationId: String? = null
-    private var chatScreenVisible = false
 
     private val voiceRecorder = VoiceRecorder(context)
     private var recordingTicker: Job? = null
@@ -1142,6 +1145,42 @@ class ChatViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Reacquires a fresh device fix while the location picker is open. The
+     * selected custom pin is reset to the newly confirmed device position.
+     */
+    fun refreshLocationPreview() {
+        if (_isRefreshingLocation.value) return
+        viewModelScope.launch {
+            if (_pendingLocation.value == null) return@launch
+            _isRefreshingLocation.value = true
+            try {
+                val fine = context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)
+                val coarse = context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)
+                if (fine != PackageManager.PERMISSION_GRANTED && coarse != PackageManager.PERMISSION_GRANTED) {
+                    notice.value = "Enable location permission to refresh your position."
+                    return@launch
+                }
+                val location = acquireLocation()
+                if (location == null) {
+                    notice.value = "Could not get a fresh location. Check GPS or network and try again."
+                    return@launch
+                }
+                if (_pendingLocation.value != null) {
+                    _pendingLocation.value = LocationPreview(
+                        latitude = location.latitude,
+                        longitude = location.longitude,
+                        accuracyMeters = if (location.hasAccuracy()) location.accuracy else null,
+                        ageMillis = (System.currentTimeMillis() - location.time).coerceAtLeast(0L),
+                        provider = location.provider,
+                    )
+                }
+            } finally {
+                _isRefreshingLocation.value = false
+            }
+        }
+    }
+
     /** F21: user confirmed the staged fix — send it as a LOCATION message. */
     fun confirmShareLocation(latitude: Double, longitude: Double) {
         val preview = _pendingLocation.value ?: return
@@ -1285,7 +1324,23 @@ class ChatViewModel @Inject constructor(
                 )
             ) {
                 is AppResult.Success -> {
-                    startLiveLocationUpdates(result.data.localId, expiresAt)
+                    // Start while the chat is visible so Android's while-in-use
+                    // location permission rules are satisfied. The service owns
+                    // updates after this ViewModel or screen is destroyed.
+                    runCatching {
+                        ContextCompat.startForegroundService(
+                            context,
+                            LiveLocationService.startIntent(
+                                context,
+                                result.data.localId,
+                                currentUserId,
+                                expiresAt,
+                            ),
+                        )
+                    }.onFailure {
+                        viewModelScope.launch { messageRepository.stopLiveLocation(result.data.localId) }
+                        error.value = "Could not start live location. Please try again while GaGa is open."
+                    }
                 }
                 is AppResult.Failure -> error.value = result.error.toUserMessage()
                 AppResult.Loading -> Unit
@@ -1294,47 +1349,22 @@ class ChatViewModel @Inject constructor(
     }
 
     /**
-     * A live share keeps its expiry running while the chat is in the background,
-     * but position updates are paused until the user returns. This avoids
-     * acquiring location in the background while still honouring the duration the
-     * user picked, and it means stepping away never silently ends the share.
+     * Live updates are owned by LiveLocationService, not by screen visibility.
+     * Kept as a compatibility hook for existing screen callers; navigating away
+     * must never pause an explicitly active share.
      */
-    fun onChatScreenVisibilityChanged(visible: Boolean) {
-        chatScreenVisible = visible
-    }
-
-    private fun stopActiveLiveLocation() {
-        val id = activeLiveLocationId ?: return
-        activeLiveLocationId = null
-        liveLocationJob?.cancel()
-        liveLocationJob = null
-        viewModelScope.launch { messageRepository.stopLiveLocation(id) }
-    }
+    fun onChatScreenVisibilityChanged(visible: Boolean) = Unit
 
     /** F21b: stops an active live-location share early. */
     fun stopLiveLocation(message: Message) {
-        if (message.localId == activeLiveLocationId) {
-            stopActiveLiveLocation()
-        } else {
-            viewModelScope.launch { messageRepository.stopLiveLocation(message.localId) }
+        // Target the message id so a restored ViewModel can still stop the
+        // matching service-owned share without accidentally stopping another.
+        runCatching {
+            context.startService(LiveLocationService.stopIntent(context, message.localId))
         }
-    }
-
-    private fun startLiveLocationUpdates(localId: String, expiresAt: Long) {
-        // At most one foreground share may update from this chat at a time.
-        stopActiveLiveLocation()
-        activeLiveLocationId = localId
-        liveLocationJob = viewModelScope.launch {
-            while (System.currentTimeMillis() < expiresAt) {
-                delay(30_000)
-                if (System.currentTimeMillis() >= expiresAt) break
-                val loc = acquireLocation() ?: continue
-                if (chatScreenVisible && activeLiveLocationId == localId) {
-                    messageRepository.updateLiveLocation(localId, loc.latitude, loc.longitude)
-                }
-            }
-            if (activeLiveLocationId == localId) activeLiveLocationId = null
-        }
+        // Also mark the selected message stopped locally/server-side. The service
+        // stop is idempotent and covers the background notification owner.
+        viewModelScope.launch { messageRepository.stopLiveLocation(message.localId) }
     }
 
     /**
@@ -1345,30 +1375,53 @@ class ChatViewModel @Inject constructor(
     private suspend fun acquireLocation(): Location? {
         val manager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
             ?: return null
-        val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+        val hasFinePermission =
+            context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        // Do not request GPS with coarse-only permission. Prefer GPS outdoors
+        // when fine access is granted, then fall back to the faster network fix.
+        val preferredProviders = buildList {
+            if (hasFinePermission) add(LocationManager.GPS_PROVIDER)
+            add(LocationManager.NETWORK_PROVIDER)
+        }
+        val providers = preferredProviders
             .filter { runCatching { manager.isProviderEnabled(it) }.getOrDefault(false) }
-            .ifEmpty { listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER) }
+            .ifEmpty { preferredProviders }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val fresh = withTimeoutOrNull(8_000) {
-                suspendCancellableCoroutine { cont ->
-                    val consumer = Consumer<Location> { loc -> if (cont.isActive) cont.resume(loc) }
-                    try {
-                        manager.getCurrentLocation(
-                            providers.first(),
-                            null,
-                            context.mainExecutor,
-                            consumer,
-                        )
-                    } catch (_: Throwable) {
-                        if (cont.isActive) cont.resume(null)
+            val fresh = withTimeoutOrNull(8_000L) {
+                for (provider in providers) {
+                    val providerFix = withTimeoutOrNull(4_000L) {
+                        suspendCancellableCoroutine { cont ->
+                            val cancellationSignal = CancellationSignal()
+                            cont.invokeOnCancellation { cancellationSignal.cancel() }
+                            val consumer = Consumer<Location> { loc ->
+                                if (cont.isActive) cont.resume(loc)
+                            }
+                            try {
+                                manager.getCurrentLocation(
+                                    provider,
+                                    cancellationSignal,
+                                    context.mainExecutor,
+                                    consumer,
+                                )
+                            } catch (_: SecurityException) {
+                                if (cont.isActive) cont.resume(null)
+                            } catch (_: IllegalArgumentException) {
+                                if (cont.isActive) cont.resume(null)
+                            }
+                        }
                     }
+                    if (providerFix != null && isUsableSharedLocationFix(
+                            providerFix.latitude,
+                            providerFix.longitude,
+                            providerFix.time,
+                            System.currentTimeMillis(),
+                        )
+                    ) return@withTimeoutOrNull providerFix
                 }
+                null
             }
-            if (fresh != null && isUsableSharedLocationFix(
-                    fresh.latitude, fresh.longitude, fresh.time, System.currentTimeMillis(),
-                )
-            ) return fresh
+            if (fresh != null) return fresh
         }
 
         // Android may cache fixes from hours or days ago. A recent-location

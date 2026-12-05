@@ -52,6 +52,8 @@ data class Message(
     // Live location: when set, this LOCATION message is a live share that expires
     // at this epoch-millis instant (null = a one-shot static pin).
     @SerialName("live_expires_at") val liveExpiresAt: Long? = null,
+    // Timestamp of the most recent accepted coordinate update (epoch millis).
+    @SerialName("live_updated_at") val liveUpdatedAt: Long? = null,
     // Poll payload - rendered when [pollQuestion] is non-blank.
     @SerialName("poll_question") val pollQuestion: String? = null,
     @SerialName("poll_options") val pollOptions: List<String> = emptyList(),

@@ -57,6 +57,8 @@ private fun Address.toCandidate(): AddressCandidate? {
 fun LocationPreviewDialog(
     preview: LocationPreview,
     savedPlaces: List<SavedPlace> = emptyList(),
+    isRefreshingLocation: Boolean = false,
+    onRefreshLocation: () -> Unit = {},
     onConfirm: (Double, Double) -> Unit,
     onSaveFavourite: (label: String, detail: String, latitude: Double, longitude: Double) -> Unit = { _, _, _, _ -> },
     onDeleteFavourite: (String) -> Unit = {},
@@ -78,6 +80,16 @@ fun LocationPreviewDialog(
     var pinAuto by remember { mutableStateOf(true) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+
+    LaunchedEffect(preview) {
+        // A refreshed device fix replaces any previously searched/custom pin.
+        pinAuto = true
+        showingSearchResults = false
+        pinLabel = "Current location"
+        pinDetail = ""
+        candidates = emptyList()
+        lookupError = null
+    }
 
     // Nearby reverse-address suggestions, not unverified commercial venues.
     LaunchedEffect(latitude, longitude, showingSearchResults) {
@@ -143,9 +155,14 @@ fun LocationPreviewDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                 )
-                if (usesCapturedFix && accuracy != null && accuracy > 1000f) {
+                if (usesCapturedFix && (fixAgeSeconds > 120 || accuracy == null || accuracy > 200f)) {
+                    val warning = when {
+                        fixAgeSeconds > 120 -> "This location fix is old. Refresh your position before sharing."
+                        accuracy == null -> "GPS accuracy is unavailable. Refresh your position or adjust the map pin."
+                        else -> "Low-accuracy GPS fix — refresh or move the pin before sharing."
+                    }
                     Text(
-                        "Approximate GPS fix — move the pin if needed before sending.",
+                        warning,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.error,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
@@ -173,15 +190,18 @@ fun LocationPreviewDialog(
                         FilledTonalIconButton(onClick = { zoom = (zoom - 1).coerceAtLeast(3) }) {
                             Icon(Icons.Outlined.Remove, contentDescription = "Zoom out")
                         }
-                        FilledTonalIconButton(onClick = {
-                            latitude = preview.latitude
-                            longitude = preview.longitude
-                            showingSearchResults = false
-                            pinAuto = true
-                            pinLabel = "Current location"
-                            pinDetail = ""
-                        }) {
-                            Icon(Icons.Outlined.MyLocation, contentDescription = "My location")
+                        FilledTonalIconButton(
+                            onClick = onRefreshLocation,
+                            enabled = !isRefreshingLocation,
+                        ) {
+                            if (isRefreshingLocation) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(20.dp),
+                                    strokeWidth = 2.dp,
+                                )
+                            } else {
+                                Icon(Icons.Outlined.MyLocation, contentDescription = "Refresh current location")
+                            }
                         }
                     }
                 }
