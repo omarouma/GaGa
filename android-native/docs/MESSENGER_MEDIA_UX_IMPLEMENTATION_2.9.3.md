@@ -1,6 +1,6 @@
 # GaGa Chat — Messenger-style media UX implementation (2.9.3)
 
-Status: implementation specification and review baseline. This document does not claim the UX work is complete.
+Status: active implementation in PR #222. Source changes are committed; automated and physical-device validation remain open. This document does not claim the UX work is complete.
 
 ## Baseline inspected
 
@@ -17,6 +17,26 @@ Relevant existing implementation:
 - `MediaViewer.kt` already supports full-screen viewing, photo pinch-zoom/pan, video playback, album paging, save/share/forward/favorite/edit actions.
 - `MessageBubble.kt` already renders image/video message types and multi-image grids.
 - `AttachmentBrowserSheet.kt` currently provides Chat, Favorites, Gallery and Phone files tabs; Gallery hands off to the Android system picker rather than rendering an in-app thumbnail grid.
+
+
+## Implementation progress in PR #222
+
+Committed on `feature/messenger-style-media-ux-2.9.3`:
+
+- Photo and video review sheets now keep their Send/Cancel footer outside the scrolling editor details. The video footer also responds to the IME so it remains reachable while entering captions.
+- Added stable UI test tags for photo and video Send controls.
+- Added a photo-review UI regression test that scrolls review details and asserts the Send footer remains visible.
+- Updated the video-review UI test to target the pinned Send control and verify the send latch.
+- Full-screen photo viewing now supports double-tap zoom/reset and clamps pan offsets to the visible zoomed viewport so the image cannot be dragged entirely off-screen.
+- Added focused gesture tests for pan bounds and safe scale/viewport handling.
+- Picker results are normalized in a dedicated helper: duplicate URIs are removed while preserving selection order and the 10-photo limit. Added regression tests for order, deduplication, cap and empty selection.
+- Cancelled or failed camera captures clear the pending URI and attempt to delete the abandoned temporary capture.
+- Upload status surfaces expose a concise accessibility description and a named retry action for TalkBack users.
+
+Validation snapshot:
+- GitHub privacy checks have passed on earlier commits in this PR; checks on the latest commit are still queued/in progress.
+- Android emulator UI/build checks have not yet been confirmed green for the latest commit.
+- No physical-device, two-account or weak-network test has been run from this PR.
 
 ## UX target
 
