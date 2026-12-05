@@ -15,7 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -55,6 +55,7 @@ fun GagaTiledMap(
     zoom: Int,
     onSelected: ((Double, Double) -> Unit)?,
     modifier: Modifier = Modifier.height(205.dp),
+    onZoomChanged: ((Int) -> Unit)? = null,
 ) {
     BoxWithConstraints(
         modifier = modifier.fillMaxWidth()
@@ -108,6 +109,7 @@ fun GagaTiledMap(
         val currentCenterY by rememberUpdatedState(centerY)
         val currentZoom by rememberUpdatedState(zoom)
         val currentOnSelected by rememberUpdatedState(onSelected)
+        val currentOnZoomChanged by rememberUpdatedState(onZoomChanged)
         Box(
             Modifier.fillMaxSize()
                 .then(
@@ -121,18 +123,23 @@ fun GagaTiledMap(
                                     currentOnSelected?.invoke(lat, lon)
                                 }
                             }
-                            // Update the map centre during the drag, not only on release.
-                            // The fixed centre pin therefore feels like a native map picker.
+                            // Native map gestures: one finger pans continuously; a
+                            // two-finger pinch changes zoom while preserving the selected
+                            // centre. Pointer input stays alive while Compose redraws tiles.
                             .pointerInput(tilePx) {
-                                detectDragGestures(
-                                    onDrag = { change, dragAmount ->
-                                        change.consume()
-                                        val x = currentCenterX - dragAmount.x / tilePx
-                                        val y = currentCenterY - dragAmount.y / tilePx
+                                detectTransformGestures { _, pan, zoomChange, _ ->
+                                    if (pan != Offset.Zero) {
+                                        val x = currentCenterX - pan.x / tilePx
+                                        val y = currentCenterY - pan.y / tilePx
                                         val (lat, lon) = worldCoordinate(x, y, currentZoom)
                                         currentOnSelected?.invoke(lat, lon)
-                                    },
-                                )
+                                    }
+                                    if (zoomChange.isFinite() && zoomChange > 0f && kotlin.math.abs(zoomChange - 1f) > 0.015f) {
+                                        val delta = (kotlin.math.ln(zoomChange.toDouble()) / kotlin.math.ln(2.0))
+                                        val nextZoom = (currentZoom + delta).roundToInt().coerceIn(3, 18)
+                                        if (nextZoom != currentZoom) currentOnZoomChanged?.invoke(nextZoom)
+                                    }
+                                }
                             }
                     } else Modifier
                 ),
