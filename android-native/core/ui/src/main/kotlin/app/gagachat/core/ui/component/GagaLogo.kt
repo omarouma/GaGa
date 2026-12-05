@@ -25,7 +25,7 @@ import app.gagachat.core.ui.theme.GagaDimens
 @Composable
 fun GagaLogo(
     modifier: Modifier = Modifier,
-    size: Dp = 112.dp,
+    size: Dp = 120.dp,
     elevation: Dp = 8.dp,
 ) {
     Box(
@@ -47,7 +47,7 @@ fun GagaLogo(
 @Composable
 fun GagaMark(
     modifier: Modifier = Modifier,
-    size: Dp = 28.dp,
+    size: Dp = 32.dp,
 ) {
     Image(
         painter = painterResource(R.drawable.ic_gaga_mark),
@@ -61,7 +61,7 @@ fun GagaMark(
 @Composable
 fun GagaBrandHeader(
     modifier: Modifier = Modifier,
-    logoSize: Dp = 104.dp,
+    logoSize: Dp = 112.dp,
     tagline: String? = null,
 ) {
     Column(
@@ -69,7 +69,7 @@ fun GagaBrandHeader(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        GagaAnimatedLogo(size = maxOf(logoSize, 88.dp))
+        GagaAnimatedLogo(size = maxOf(logoSize, 96.dp))
         if (tagline != null) {
             Spacer(Modifier.height(GagaDimens.space12))
             Text(
