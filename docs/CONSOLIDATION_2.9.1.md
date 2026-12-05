@@ -348,3 +348,73 @@ is no longer the first error. Both are fixed by the patch. Deliberately **not**
 done: creating duplicate `android-2.9.1` / `bundle-2.9.1` releases to satisfy the
 old tag assumption, which would publish a second unverified 92 MB copy of the
 artifacts and leave two competing "latest" URLs.
+
+## 9. App-level pass: the update screen was dead for direct-download users
+
+Auditing the update path against the published 2.9.1 bytes surfaced two
+user-facing defects and one contradiction between documents.
+
+### 9.1 The download button did nothing
+
+`AppUpdateScreen` guarded its button with a hand-written allow-list:
+
+```kotlin
+if (update.destination.startsWith("https://play.google.com/") ||
+    update.destination.startsWith("https://gagachat.app/")) { ... }
+```
+
+`AppUpdateRepository.APK_DESTINATION` is
+`https://github.com/omarouma/GaGa/releases/latest`, so for every direct-download
+install the condition was false and the tap was **silently discarded**. The user
+saw a primary button labelled "Open official download" that did nothing at all.
+
+The allow-list now lives in `AppUpdateRepository.isAllowedDestination`, next to
+the constant that produces the destination, and the screen calls it. A dropped
+tap is worse than a visible error, so this is one predicate with one owner.
+
+### 9.2 A 2.9.1 update cannot install over 2.9.0
+
+`docs/REVIEW_PASS_2026-12-05.md` deliberately kept the registry at 2.9.0/82 for
+this reason, while this consolidation moved it to 2.9.1/83. Both were half
+right: the registry *should* advertise the newest build, but nothing told the
+user that the install would fail.
+
+`ci/signing-identities.json` states it directly for the active identity: *"only
+direct-download APKs require a fresh install."* Android enforces that as
+`INSTALL_FAILED_UPDATE_INCOMPATIBLE`, because the 2.9.0 upload key was lost and
+replaced on 2026-12-04.
+
+The fix is to make the rotation visible rather than to hide the release:
+
+| Layer | Change |
+| --- | --- |
+| registry | `channels.apk.signingCertSha256` |
+| producer | `prepare_android_release.py` writes the digest it just verified against the APK |
+| model | `GaGaUpdate.publishedSigningCertSha256` / `installedSigningCertSha256` |
+| rule | `GaGaUpdate.requiresFreshInstall` — true only when **both** digests are known and differ |
+| UI | error-tinted explanation: download, uninstall, install; local-only data is cleared |
+| installer | `isInAppInstallable` also requires `!requiresFreshInstall` |
+
+Two deliberate safety properties:
+
+- **An unknown digest is never a mismatch.** A registry that omits the field, or
+  a device where the signer cannot be read, must not tell every user to uninstall
+  the app. Both sides must be present before the warning appears.
+- **`GET_SIGNING_CERTIFICATES` on API 28+.** The deprecated `GET_SIGNATURES` path
+  reports the *original* signer on a rotated install, which would make a
+  genuinely incompatible update look compatible — the exact failure this is
+  meant to catch.
+
+### 9.3 Gates after this pass
+
+| Gate | Result |
+| --- | --- |
+| `:core:data:compileDebugKotlin` | BUILD SUCCESSFUL |
+| `:feature:settings:compileDebugKotlin` | BUILD SUCCESSFUL |
+| `AppUpdateVersionTest` | 30 tests, 0 failures (7 new) |
+| `python3 -m unittest discover -s android-native/ci` | 96 tests, OK |
+| `python3 -m unittest discover -s hosting/tests` | 27 tests, OK |
+| `check_settings_truth.py` | passed |
+| `check_integrity_pins.py` | passed |
+| `verify_release_privacy.py` | passed |
+| `verify_assetlinks.py --strict` | passed (11 served, 0 unattributed) |

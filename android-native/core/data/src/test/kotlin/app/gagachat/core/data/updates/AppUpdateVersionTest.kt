@@ -102,6 +102,70 @@ class AppUpdateVersionTest {
         assertFalse(update.isInAppInstallable)
     }
 
+    // ---- Signing-identity rotation (2.9.0 -> 2.9.1 key change) ----
+
+    private val oldKey = "89194484c1c7a2f9d0d5b3e6a4f8c2b1d9e7f6a5c4b3d2e1f0a9b8c7d6e5f4a3"
+    private val newKey = "c8c02d08fb92a228eabd06c7a08651a0119e696ed50d97a4f914a709f84a1d91"
+
+    @Test fun sameCertificateDoesNotRequireFreshInstall() {
+        val update = update(channel = GaGaUpdate.CHANNEL_APK, url = APK_URL)
+            .copy(publishedSigningCertSha256 = newKey, installedSigningCertSha256 = newKey)
+        assertFalse(update.requiresFreshInstall)
+        assertTrue(update.isInAppInstallable)
+    }
+
+    @Test fun rotatedCertificateRequiresFreshInstallAndBlocksInAppInstall() {
+        val update = update(channel = GaGaUpdate.CHANNEL_APK, url = APK_URL)
+            .copy(publishedSigningCertSha256 = newKey, installedSigningCertSha256 = oldKey)
+        assertTrue(update.requiresFreshInstall)
+        // Android would reject this as an update, so the app must not offer it.
+        assertFalse(update.isInAppInstallable)
+    }
+
+    @Test fun unknownCertificateIsNeverTreatedAsAMismatch() {
+        // A registry that omits the field must not tell every user to uninstall.
+        val missingPublished = update(channel = GaGaUpdate.CHANNEL_APK, url = APK_URL)
+            .copy(publishedSigningCertSha256 = null, installedSigningCertSha256 = oldKey)
+        assertFalse(missingPublished.requiresFreshInstall)
+
+        val missingInstalled = update(channel = GaGaUpdate.CHANNEL_APK, url = APK_URL)
+            .copy(publishedSigningCertSha256 = newKey, installedSigningCertSha256 = null)
+        assertFalse(missingInstalled.requiresFreshInstall)
+    }
+
+    @Test fun colonSeparatedFingerprintComparesEqualToPlainHex() {
+        val colonised = newKey.chunked(2).joinToString(":").uppercase()
+        val update = update(channel = GaGaUpdate.CHANNEL_APK, url = APK_URL)
+            .copy(publishedSigningCertSha256 = colonised, installedSigningCertSha256 = newKey)
+        assertFalse(update.requiresFreshInstall)
+    }
+
+    // ---- Browser destination allow-list ----
+
+    @Test fun githubReleasesPageIsAnAllowedDestination() {
+        // Regression: the update screen used to accept only play.google.com and
+        // gagachat.app, so the APK fallback button did nothing at all.
+        assertTrue(AppUpdateRepository.isAllowedDestination("https://github.com/omarouma/GaGa/releases/latest"))
+        assertTrue(
+            AppUpdateRepository.isAllowedDestination(
+                "https://github.com/omarouma/GaGa/releases/download/android-2.9.1-build83/GaGa-2.9.1-release.apk",
+            ),
+        )
+    }
+
+    @Test fun firstPartyDestinationsAreAllowed() {
+        assertTrue(AppUpdateRepository.isAllowedDestination("https://play.google.com/store/apps/details?id=gagachat.app"))
+        assertTrue(AppUpdateRepository.isAllowedDestination("https://gagachat.app/download.html"))
+        assertTrue(AppUpdateRepository.isAllowedDestination("https://www.gagachat.app/download.html"))
+    }
+
+    @Test fun lookalikeAndThirdPartyDestinationsAreRejected() {
+        assertFalse(AppUpdateRepository.isAllowedDestination("https://github.com.evil.example/omarouma/GaGa/releases/latest"))
+        assertFalse(AppUpdateRepository.isAllowedDestination("https://evil.example/gagachat.app"))
+        assertFalse(AppUpdateRepository.isAllowedDestination("http://gagachat.app/download.html"))
+        assertFalse(AppUpdateRepository.isAllowedDestination("https://notgagachat.app/"))
+    }
+
     // ---- Download host allow-list ----
 
     @Test fun firstPartyHostsAreAllowed() {
@@ -142,6 +206,11 @@ class AppUpdateVersionTest {
     @Test fun progressFractionIsComputedAndClamped() {
         assertEquals(0.5f, DownloadProgress(50, 100).fraction!!, 0.0f)
         assertEquals(1f, DownloadProgress(120, 100).fraction!!, 0.0f)
+    }
+
+    private companion object {
+        const val APK_URL =
+            "https://github.com/omarouma/GaGa/releases/download/android-2.9.1-build83/GaGa-2.9.1-release.apk"
     }
 
     private fun update(channel: String, url: String) = GaGaUpdate(

@@ -11,6 +11,7 @@
       "versionCode": 83,
       "url": "https://github.com/omarouma/GaGa/releases/download/android-2.9.1-build83/GaGa-2.9.1-release.apk",
       "sha256": "10a9fa2b1250b04a97bf14eff1b68d815469883b371a7beac6eb257a3d291e2b",
+      "signingCertSha256": "c8c02d08fb92a228eabd06c7a08651a0119e696ed50d97a4f914a709f84a1d91",
       "sizeBytes": 52054259
     },
     "play": {

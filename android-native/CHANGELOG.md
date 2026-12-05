@@ -18,8 +18,25 @@ workstreams folded in, so the uploaded bundle and `main` describe the same app.
   `Unavailable`.
 - **Wallet transfer send-guard**: a queued double-tap can no longer start a
   second transfer, with regression tests.
+- **`signingCertSha256` in the update registry**, written by
+  `hosting/prepare_android_release.py` from the digest it has just verified
+  against the APK, so a future release cannot silently drop it.
 
 ### Fixed
+- **The update screen's "Open official download" button did nothing for
+  direct-download installs.** The screen re-implemented its own destination
+  allow-list (`play.google.com` and `gagachat.app` only), so once the APK
+  fallback moved to the GitHub releases page every tap was silently dropped.
+  The allow-list now lives in `AppUpdateRepository.isAllowedDestination` beside
+  the code that chooses the destination, and the screen cannot drift from it.
+- **Signing-key rotation is now explained instead of failing.** 2.9.0's upload
+  key was lost and replaced on 2026-12-04, so Android refuses to install 2.9.1
+  over a 2.9.0 direct-download install (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`).
+  The registry now publishes `signingCertSha256`, the client compares it with
+  the certificate that signed the installed app, and `GaGaUpdate.requiresFreshInstall`
+  turns that into a plain-language "uninstall, then install" warning before the
+  user spends 52 MB on a download that cannot apply. Play installs are
+  unaffected because Play App Signing re-signs them.
 - **Album uploads** no longer publish a partial album when one attachment in the
   group failed; the whole message is marked failed and stays retryable instead
   of spinning WorkManager on already-uploaded siblings.

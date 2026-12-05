@@ -35,8 +35,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.gagachat.core.ui.component.GagaDivider
+import app.gagachat.core.data.updates.AppUpdateRepository
 import app.gagachat.core.data.updates.GaGaUpdate
+import app.gagachat.core.ui.component.GagaDivider
 import app.gagachat.core.ui.component.GagaPrimaryButton
 import app.gagachat.core.ui.component.GagaScaffold
 import app.gagachat.core.ui.component.GagaSecondaryButton
@@ -123,11 +124,18 @@ fun AppUpdateScreen(
                         }
                         Spacer(Modifier.height(GagaDimens.space16))
                         Text(
-                            text = if (update.channel == GaGaUpdate.CHANNEL_PLAY)
-                                "Google Play securely manages installation and updates."
-                            else "Download from the official website, then open the completed download and confirm Update in Android. Keep GaGa installed to preserve your local data. If Android blocks installation, allow this browser to install apps when prompted.",
+                            text = when {
+                                update.channel == GaGaUpdate.CHANNEL_PLAY ->
+                                    "Google Play securely manages installation and updates."
+                                update.requiresFreshInstall ->
+                                    "This build is signed with a new GaGa certificate, so Android cannot install it over the version you have. Download it, then uninstall GaGa and install the download to finish. Your chats live on GaGa's servers and return when you sign in again; anything stored only on this device (drafts, downloaded media, local settings) will be cleared."
+                                else ->
+                                    "Download from the official website, then open the completed download and confirm Update in Android. Keep GaGa installed to preserve your local data. If Android blocks installation, allow this browser to install apps when prompted."
+                            },
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (update.requiresFreshInstall)
+                                MaterialTheme.colorScheme.error
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = GagaDimens.space16),
                         )
                         Spacer(Modifier.height(GagaDimens.space8))
@@ -137,9 +145,10 @@ fun AppUpdateScreen(
                             leadingIcon = Icons.Outlined.Download,
                             modifier = Modifier.padding(horizontal = GagaDimens.space16),
                             onClick = {
-                                // Destination is selected by AppUpdateRepository, never by notification input.
-                                if (update.destination.startsWith("https://play.google.com/") ||
-                                    update.destination.startsWith("https://gagachat.app/")) {
+                                // Destination is chosen by AppUpdateRepository, never by
+                                // notification input, and the allow-list lives beside it so
+                                // this screen cannot drift out of sync again.
+                                if (AppUpdateRepository.isAllowedDestination(update.destination)) {
                                     runCatching {
                                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.destination)))
                                     }

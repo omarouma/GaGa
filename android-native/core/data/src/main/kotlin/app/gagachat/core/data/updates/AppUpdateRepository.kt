@@ -1,10 +1,12 @@
 package app.gagachat.core.data.updates
 
 import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Build
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
@@ -40,7 +42,33 @@ data class GaGaUpdate(
     val installedVersionCode: Long = 0L,
     val installedVersionName: String = "",
     val channel: String = CHANNEL_APK,
+    /** Lowercase hex SHA-256 of the certificate that signed the published APK. */
+    val publishedSigningCertSha256: String? = null,
+    /** Lowercase hex SHA-256 of the certificate that signed the *installed* app. */
+    val installedSigningCertSha256: String? = null,
 ) {
+    /**
+     * True when the published build is signed by a different certificate than the
+     * installed one, so Android will refuse to apply it as an update
+     * (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`).
+     *
+     * This is not hypothetical: the 2.9.0 upload key was lost and replaced on
+     * 2026-12-04 (`ci/signing-identities.json`), so every direct-download install
+     * of 2.9.0 or earlier carries a certificate that 2.9.1 no longer uses. Play
+     * installs are unaffected because Play App Signing re-signs them with the
+     * managed deployment key.
+     *
+     * Only reported when *both* digests are known. An unknown digest must never
+     * be treated as a mismatch, or a registry that omits the field would tell
+     * every user to uninstall the app.
+     */
+    val requiresFreshInstall: Boolean
+        get() {
+            val published = publishedSigningCertSha256?.normaliseFingerprint() ?: return false
+            val installed = installedSigningCertSha256?.normaliseFingerprint() ?: return false
+            return published != installed
+        }
+
     /**
      * True when this update can be downloaded and installed inside the app.
      *
@@ -55,6 +83,7 @@ data class GaGaUpdate(
      */
     val isInAppInstallable: Boolean
         get() = channel == CHANNEL_APK &&
+            !requiresFreshInstall &&
             downloadUrl.startsWith("https://") &&
             !isMutableDownloadAlias(downloadUrl) &&
             downloadUrl.substringBefore('?').substringBefore('#').endsWith(".apk", ignoreCase = true)
@@ -74,6 +103,10 @@ data class GaGaUpdate(
             MUTABLE_DOWNLOAD_ALIASES.any { url.contains(it, ignoreCase = true) }
     }
 }
+
+/** Lowercases and strips `:`/whitespace so a colon-separated digest still compares. */
+internal fun String.normaliseFingerprint(): String =
+    lowercase().replace(":", "").replace(" ", "").trim()
 
 /** Installed build identity, resolved from the package manager. */
 data class InstalledVersion(val versionCode: Long, val versionName: String)
@@ -132,6 +165,41 @@ class AppUpdateRepository @Inject constructor(
         }
         InstalledVersion(code, info.versionName.orEmpty())
     }.getOrDefault(InstalledVersion(0L, ""))
+
+    /**
+     * SHA-256 of the certificate that signed the installed app, lowercase hex, or
+     * null when it cannot be read.
+     *
+     * `GET_SIGNING_CERTIFICATES` (API 28+) is the only API that returns the
+     * current signer after a key rotation; the deprecated `GET_SIGNATURES` path
+     * reports the *original* certificate on a rotated install, which would make a
+     * genuinely incompatible update look compatible. Below API 28 there is no
+     * rotation support to worry about, so the legacy path is correct there.
+     *
+     * Any failure is swallowed: this is advisory information for a UI hint, and
+     * must never make an update check fail.
+     */
+    fun installedSigningCertSha256(): String? = runCatching {
+        val packageManager = context.packageManager
+        val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            packageManager.getPackageInfo(
+                context.packageName,
+                PackageManager.GET_SIGNING_CERTIFICATES,
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            packageManager.getPackageInfo(context.packageName, PackageManager.GET_SIGNATURES)
+        }
+        val signer = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            info.signingInfo?.apkContentsSigners?.firstOrNull()
+        } else {
+            @Suppress("DEPRECATION")
+            info.signatures?.firstOrNull()
+        } ?: return@runCatching null
+        MessageDigest.getInstance("SHA-256")
+            .digest(signer.toByteArray())
+            .joinToString("") { "%02x".format(it.toInt() and 0xFF) }
+    }.getOrNull()
 
     /** The channel this installation was delivered through. */
     fun channel(): String {
@@ -194,6 +262,10 @@ class AppUpdateRepository @Inject constructor(
                 installedVersionCode = installed.versionCode,
                 installedVersionName = installed.versionName,
                 channel = channel,
+                publishedSigningCertSha256 = target.optString("signingCertSha256")
+                    .takeIf { it.isNotBlank() }
+                    ?.normaliseFingerprint(),
+                installedSigningCertSha256 = installedSigningCertSha256(),
             ),
         )
     }
@@ -225,5 +297,25 @@ class AppUpdateRepository @Inject constructor(
          */
         fun shouldOfferUpdate(installed: Long, published: Long, latest: Long): Boolean =
             installed >= 0 && published > installed && published <= latest
+
+        /**
+         * Destinations the update screen is allowed to open in a browser.
+         *
+         * Kept as one shared predicate because the screen used to re-implement it
+         * and drifted: it accepted only `play.google.com` and `gagachat.app`, so
+         * once the direct-download fallback moved to the GitHub releases page the
+         * "Open official download" button silently did nothing for every APK
+         * install. A dropped tap is worse than a visible error.
+         */
+        private val ALLOWED_DESTINATIONS = listOf(
+            "https://play.google.com/",
+            "https://gagachat.app/",
+            "https://www.gagachat.app/",
+            "https://github.com/omarouma/GaGa/releases/",
+        )
+
+        /** True when [url] is a first-party destination the UI may hand to a browser. */
+        fun isAllowedDestination(url: String): Boolean =
+            ALLOWED_DESTINATIONS.any { url.startsWith(it) }
     }
 }

@@ -37,7 +37,14 @@ def prepare(artifacts: pathlib.Path, apksigner: pathlib.Path, include_bundle=Fal
                     publishedAt=datetime.now(timezone.utc).isoformat(),
                     releaseNotes=f'GaGa {version}: signed Android update. Update installation requires your confirmation.')
     manifest['channels']['apk'] = dict(versionCode=code, url=public_base + apk.name,
-                                       sha256=hashes[apk.name], sizeBytes=apk.stat().st_size)
+                                       sha256=hashes[apk.name],
+                                       # Written from the digest just verified against the
+                                       # APK itself, not copied from the previous manifest.
+                                       # The client uses it to detect a signing-key rotation
+                                       # and warn that a fresh install is required instead of
+                                       # attempting an update Android will reject.
+                                       signingCertSha256=pin['sha256'],
+                                       sizeBytes=apk.stat().st_size)
     manifest.pop('artifacts', None)
     (ROOT / 'hosting/public/app-updates/android.json').write_text(json.dumps(manifest, indent=2) + '\n')
     firebase = json.loads((ROOT / 'firebase.json').read_text())

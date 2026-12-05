@@ -39,6 +39,10 @@ class PrivateRepositoryReleaseTest(unittest.TestCase):
             self.assertEqual(manifest['channels']['play'], play)
             self.assertEqual(manifest['channels']['apk']['url'], 'https://fcjgbbmfqdkucfpqjxae.supabase.co/storage/v1/object/public/gaga-app-releases/2.8.21/GaGa-2.8.21-release.apk')
             self.assertNotIn('artifacts', manifest)
+            # The client needs the signing certificate to detect a key rotation.
+            # It must be written from the digest verified against the APK, never
+            # carried over blindly from the previous manifest.
+            self.assertEqual(manifest['channels']['apk']['signingCertSha256'], pin)
             redirects = {r['source']: r['destination'] for r in json.loads((root / 'firebase.json').read_text())['hosting']['redirects']}
             self.assertNotIn('/downloads/gaga-latest.aab', redirects)
             self.assertEqual(redirects['/downloads/SHA256SUMS.txt'], '/downloads/releases/2.8.21/SHA256SUMS.txt')

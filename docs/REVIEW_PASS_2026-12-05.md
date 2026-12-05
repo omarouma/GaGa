@@ -131,12 +131,16 @@ A ready-made patch for the first row is kept at
 
 ## Deliberately not changed
 
-- **`hosting/public/app-updates/android.json` stays at 2.9.0 / 82.** The 2.9.0
-  direct-download APK was signed with the keystore whose password was lost. A
-  2.9.1 APK signed with the replacement key cannot install over it
-  (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`), so advertising 2.9.1 on the `apk`
-  channel would push an uninstallable update to those users. Play-distributed
-  installs are unaffected because Play App Signing re-signs them.
+- **`hosting/public/app-updates/android.json` stays at 2.9.0 / 82.**
+  *Superseded — see `CONSOLIDATION_2.9.1.md` §9.2.* The reasoning was correct
+  (a 2.9.1 APK signed with the replacement key cannot install over a 2.9.0
+  install: `INSTALL_FAILED_UPDATE_INCOMPATIBLE`), but freezing the registry was
+  the wrong remedy because it also withheld the release from every install that
+  *can* upgrade. The registry now advertises 2.9.1 and publishes
+  `signingCertSha256`; the client compares it with the installed certificate and
+  shows an explicit "uninstall, then install" warning instead of letting the
+  user download 52 MB that Android will refuse. Play installs are unaffected
+  because Play App Signing re-signs them.
 - **The 10 `unattributed-legacy` App Link fingerprints stay.** Their own
   recorded reason says to remove them only *after* a Play release confirms no
   live install depends on them. 2.9.1 has not shipped yet.
