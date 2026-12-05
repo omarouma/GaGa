@@ -144,4 +144,62 @@ class MessageRegressionTest {
         coVerify { api.updateMessageDelivery("srv", "delivered", any(), any()) }
         coVerify { messages.updateStatus("in", "DELIVERED", null, null) }
     }
+
+    /** Minimal pending row; only the fields the outbox ordering guard reads matter. */
+    private fun pendingRow(
+        localId: String,
+        conversationId: String,
+        createdAtClient: Long,
+    ) = MessageEntity(
+        localId = localId,
+        clientMessageId = localId,
+        serverMessageId = null,
+        conversationId = conversationId,
+        senderId = "me",
+        type = "TEXT",
+        text = "hello",
+        mediaUrl = null,
+        thumbnailUrl = null,
+        replyToMessageId = null,
+        createdAtClient = createdAtClient,
+        createdAtServer = null,
+        sortTimestamp = createdAtClient,
+        status = MessageStatus.PENDING.name,
+        editedAt = null,
+        deletedAt = null,
+        senderName = null,
+        senderAvatar = null,
+        uploadProgress = null,
+        localMediaPath = null,
+        mediaMime = null,
+        mediaSize = null,
+        mediaDurationMs = null,
+        latitude = null,
+        longitude = null,
+    )
+
+    @Test fun retryWaitsForAnOlderQueuedMessageInTheSameConversation() = runTest {
+        val repo = repo(StandardTestDispatcher(testScheduler))
+        val newer = pendingRow("newer", "chat", createdAtClient = 200L)
+        coEvery { messages.getByLocalId("newer") } returns newer
+        coEvery { messages.getPending() } returns listOf(pendingRow("older", "chat", 100L), newer)
+
+        val result = repo.retry("newer")
+
+        // Loading, not Failure: waiting for the older message must not burn the
+        // retry budget that exists for real send failures.
+        assertTrue(result is AppResult.Loading)
+        coVerify(exactly = 0) { api.insertMessage(any()) }
+    }
+
+    @Test fun retryIsNotBlockedByAQueuedMessageInAnotherConversation() = runTest {
+        val repo = repo(StandardTestDispatcher(testScheduler))
+        val newer = pendingRow("newer", "chat", createdAtClient = 200L)
+        coEvery { messages.getByLocalId("newer") } returns newer
+        coEvery { messages.getPending() } returns listOf(pendingRow("other", "other-chat", 100L), newer)
+
+        val result = repo.retry("newer")
+
+        assertFalse(result is AppResult.Loading)
+    }
 }

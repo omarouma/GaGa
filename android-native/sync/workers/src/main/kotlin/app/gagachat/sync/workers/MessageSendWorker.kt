@@ -39,7 +39,12 @@ class MessageSendWorker @AssistedInject constructor(
                     messageRepository.markFailed(clientMessageId)
                     Result.failure()
                 }
-            AppResult.Loading -> Result.retry()
+            // "Not ready yet" (e.g. the attachment is still uploading) must not
+            // consume the retry budget that exists for *send* failures. Once the
+            // attempts run out we simply stop: the media pipeline owns the row
+            // and re-enqueues this worker after a successful upload.
+            AppResult.Loading ->
+                if (runAttemptCount < Constants.OUTBOX_MAX_ATTEMPTS) Result.retry() else Result.success()
         }
     }
 }

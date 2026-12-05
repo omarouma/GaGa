@@ -38,6 +38,7 @@ import androidx.compose.material.icons.automirrored.filled.CallMade
 import androidx.compose.material.icons.automirrored.filled.CallMissed
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.outlined.CloudQueue
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.filled.DoneAll
@@ -58,6 +59,7 @@ import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -1571,9 +1573,13 @@ private fun StatusTick(status: MessageStatus, onRetry: () -> Unit) {
             modifier = Modifier.size(14.dp),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        // A queued message is *not* scheduled and may be waiting for the network
+        // for hours. Sharing the clock icon with SCHEDULED (and announcing
+        // "Sending" to TalkBack the whole time) told the user the opposite of
+        // what was happening.
         MessageStatus.PENDING -> Icon(
-            Icons.Outlined.Schedule,
-            contentDescription = "Sending",
+            Icons.Outlined.CloudQueue,
+            contentDescription = "Waiting to send",
             modifier = Modifier.size(14.dp),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -1595,14 +1601,23 @@ private fun StatusTick(status: MessageStatus, onRetry: () -> Unit) {
             modifier = Modifier.size(14.dp),
             tint = MaterialTheme.colorScheme.primary,
         )
-        MessageStatus.FAILED -> Icon(
-            Icons.Filled.ErrorOutline,
-            contentDescription = "Failed, tap to retry",
+        // The retry affordance used to be a bare 16dp tap target -- a third of
+        // the 48dp Material minimum, and the only way to rescue a failed
+        // message. The box now enforces the minimum touch area while the icon
+        // keeps its visual size.
+        MessageStatus.FAILED -> Box(
             modifier = Modifier
-                .size(16.dp)
-                .clickable(onClick = onRetry),
-            tint = MaterialTheme.colorScheme.error,
-        )
+                .minimumInteractiveComponentSize()
+                .clickable(onClickLabel = "Retry sending", onClick = onRetry),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                Icons.Filled.ErrorOutline,
+                contentDescription = "Message failed to send",
+                modifier = Modifier.size(16.dp),
+                tint = MaterialTheme.colorScheme.error,
+            )
+        }
     }
 }
 

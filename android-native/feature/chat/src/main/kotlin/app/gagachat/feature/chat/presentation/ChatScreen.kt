@@ -49,6 +49,7 @@ import androidx.compose.material.icons.automirrored.outlined.NoteAdd
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.CloudQueue
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.outlined.Download
@@ -707,6 +708,16 @@ fun ChatRoute(
                                 latestPlanMessage.conversationId, latestPlanMessage.serverMessageId.orEmpty())
                         },
                         onDismiss = { dismissedPlanMessageId = latestPlanMessage.localId },
+                    )
+                }
+                // A queued message used to look identical whether the phone was
+                // online or had been offline for hours: a small cloud icon on the
+                // bubble and nothing else. Say it plainly, above the composer,
+                // where the user is looking after tapping send.
+                if (state.hasQueued && !selectionMode) {
+                    QueuedSendBanner(
+                        queued = state.messages.count { it.status == MessageStatus.PENDING },
+                        online = state.isOnline,
                     )
                 }
                 MessageComposer(
@@ -1772,4 +1783,44 @@ private fun isSameDay(a: Long, b: Long): Boolean {
     val calB = java.util.Calendar.getInstance().apply { timeInMillis = b }
     return calA.get(java.util.Calendar.YEAR) == calB.get(java.util.Calendar.YEAR) &&
         calA.get(java.util.Calendar.DAY_OF_YEAR) == calB.get(java.util.Calendar.DAY_OF_YEAR)
+}
+
+/**
+ * Explains what is happening to messages that have not reached the server yet.
+ *
+ * The wording is deliberately different for the two cases: offline means the
+ * message is safe and will go by itself, online means the send is in flight and
+ * the user should wait rather than tap send again.
+ */
+@Composable
+private fun QueuedSendBanner(queued: Int, online: Boolean) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.CloudQueue,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+            )
+            Text(
+                text = if (online) {
+                    if (queued == 1) "Sending 1 message\u2026" else "Sending $queued messages\u2026"
+                } else {
+                    if (queued == 1) {
+                        "You're offline. This message will send automatically when you reconnect."
+                    } else {
+                        "You're offline. $queued messages will send automatically when you reconnect."
+                    }
+                },
+                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.padding(start = 8.dp),
+            )
+        }
+    }
 }

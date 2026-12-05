@@ -5,15 +5,21 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -102,6 +108,10 @@ fun LoginRoute(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Top,
         ) {
+            state.sessionNotice?.let { notice ->
+                SessionEndedBanner(notice = notice, onDismiss = viewModel::consumeSessionNotice)
+                Spacer(Modifier.height(GagaDimens.space16))
+            }
             Spacer(Modifier.height(GagaDimens.space24))
             GagaBrandHeader(logoSize = 72.dp, tagline = "Chat. Organize. Get things done.")
             Spacer(Modifier.height(GagaDimens.space32))
@@ -197,6 +207,42 @@ fun LoginRoute(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
             )
+        }
+    }
+}
+
+/**
+ * Explains an involuntary sign-out.
+ *
+ * The session gate swaps to this graph the instant the session becomes null, so
+ * without this the user goes from reading a chat to a blank login form with no
+ * explanation and no way to tell a bug from a deliberate logout.
+ */
+@Composable
+private fun SessionEndedBanner(notice: String, onDismiss: () -> Unit) {
+    Surface(
+        color = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        shape = RoundedCornerShape(GagaDimens.space12),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier.padding(GagaDimens.space12),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Info,
+                contentDescription = null,
+                modifier = Modifier.width(GagaDimens.space20),
+            )
+            Text(
+                text = notice,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = GagaDimens.space8),
+            )
+            GagaTextButton(text = "Dismiss", onClick = onDismiss)
         }
     }
 }

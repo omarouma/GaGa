@@ -27,6 +27,17 @@ import javax.inject.Singleton
 interface AuthRepository {
     val sessionFlow: StateFlow<AuthSession?>
 
+    /**
+     * Why the app dropped back to the auth graph, when it was not the user's
+     * choice. The session gate swaps to Sign In the instant [sessionFlow] goes
+     * null, which used to happen with no explanation at all: the user was typing
+     * in a chat and then simply staring at a login form.
+     */
+    val sessionEndedReason: StateFlow<String?>
+
+    /** Acknowledges [sessionEndedReason] once it has been shown. */
+    fun consumeSessionEndedReason()
+
     /** Fast, offline-safe: returns the persisted session without any network call. */
     fun bootstrap(): AuthSession?
 
@@ -90,10 +101,18 @@ class DefaultAuthRepository @Inject constructor(
     @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
     private val database: app.gagachat.core.database.GagaDatabase,
     private val config: app.gagachat.core.network.config.SupabaseConfig,
+    private val draftStore: app.gagachat.core.data.preferences.DraftStore,
 ) : AuthRepository {
 
     private val _sessionFlow = MutableStateFlow(sessionStore.load())
     override val sessionFlow: StateFlow<AuthSession?> = _sessionFlow.asStateFlow()
+
+    private val _sessionEndedReason = MutableStateFlow<String?>(null)
+    override val sessionEndedReason: StateFlow<String?> = _sessionEndedReason.asStateFlow()
+
+    override fun consumeSessionEndedReason() {
+        _sessionEndedReason.value = null
+    }
 
     override fun bootstrap(): AuthSession? = sessionStore.load().also { _sessionFlow.value = it }
 
@@ -101,6 +120,7 @@ class DefaultAuthRepository @Inject constructor(
         val session = sessionStore.load() ?: return@withContext AppResult.Success(Unit)
         try {
             if (!restApi.isSessionActive()) {
+                _sessionEndedReason.value = SESSION_EXPIRED_MESSAGE
                 clearLocalSession()
                 return@withContext AppResult.Failure(AppError.Unauthorized("This session was revoked. Sign in again."))
             }
@@ -123,6 +143,7 @@ class DefaultAuthRepository @Inject constructor(
             if (error is AppError.Unauthorized) {
                 // Expired/revoked session → clear protected session (PDF §3).
                 logger.i(TAG, "Session revoked; clearing local session")
+                _sessionEndedReason.value = SESSION_EXPIRED_MESSAGE
                 clearLocalSession()
             }
             AppResult.Failure(error)
@@ -261,6 +282,8 @@ class DefaultAuthRepository @Inject constructor(
             val token = sessionStore.accessToken()
             runCatching { restApi.unregisterCurrentDevice(android.provider.Settings.Secure.getString(context.contentResolver, android.provider.Settings.Secure.ANDROID_ID) ?: "unknown-device") }
             if (token != null) runCatching { authApi.signOut(token) }
+            // Signing out is deliberate: no "session ended" notice afterwards.
+            _sessionEndedReason.value = null
             clearLocalSession()
         }
     }
@@ -292,6 +315,8 @@ class DefaultAuthRepository @Inject constructor(
     ): AppResult<AuthSession> = try {
         val session = block()
         sessionStore.save(session)
+        // A fresh sign-in supersedes any "your session expired" notice.
+        _sessionEndedReason.value = null
         when (newAccount) {
             true -> onboardingPreferences.markPending(session.userId)
             false -> onboardingPreferences.markCompleted(session.userId)
@@ -307,6 +332,11 @@ class DefaultAuthRepository @Inject constructor(
     private fun clearLocalSession() {
         androidx.work.WorkManager.getInstance(context).cancelAllWork()
         database.clearAllTables()
+        // Drafts are keyed by conversation id, and conversation ids survive a
+        // sign-out, so an unsent draft could reappear in the composer for the
+        // next account that signs in on this device. They are the user's own
+        // words and must go with the session.
+        draftStore.clearAll()
         context.cacheDir.listFiles()?.forEach { runCatching { it.deleteRecursively() } }
         sessionStore.clear()
         _sessionFlow.value = null
@@ -314,5 +344,9 @@ class DefaultAuthRepository @Inject constructor(
 
     private companion object {
         const val TAG = "AuthRepository"
+
+        /** Shown on the sign-in screen after an involuntary sign-out. */
+        const val SESSION_EXPIRED_MESSAGE =
+            "Your session expired, so GaGa signed you out. Sign in again to continue."
     }
 }
