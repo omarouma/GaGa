@@ -4,7 +4,7 @@ All notable changes to the GaGa Chat native Android app are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 the project adheres to [Semantic Versioning](https://semver.org/).
 
-## [2.9.2] — versionCode 84
+## [2.9.2] — versionCode 85
 
 **Correctness release. No new screens, no schema change.** Ships the twelve fixes
 from the five-area review pass (`docs/REVIEW_PASS_2026-12-06.md`) and bumps the

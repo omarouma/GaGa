@@ -43,7 +43,7 @@ android {
 
     defaultConfig {
         applicationId = "gagachat.app"
-        versionCode = 84
+        versionCode = 85
         versionName = "2.9.2"
 
         // LiveKit ships its WebRTC native libraries for the two ABIs every real
