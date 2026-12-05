@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
   "packageName": "gagachat.app",
-  "latestVersionCode": 83,
-  "latestVersionName": "2.9.1",
+  "latestVersionCode": 85,
+  "latestVersionName": "2.9.2",
   "minimumSupportedVersionCode": 0,
-  "publishedAt": "2026-12-04T20:11:20+00:00",
-  "releaseNotes": "GaGa 2.9.1: premium Profile and Wallet entry, localized copy in English, Bengali and Chinese, a cleaner call panel and message composer, group header wrapping fixes, wallet accessibility and layout fixes, reliable album uploads with opt-in Wi-Fi-only uploads, and a wallet transfer guard. Same production certificate as 2.9.0.",
+  "publishedAt": "2026-12-05T15:03:00+00:00",
+  "releaseNotes": "GaGa 2.9.2: messages no longer disappear from the chat list after a cold start, queued messages now show what they are doing instead of a blank tick, outbox ordering is enforced so a queued message cannot jump ahead of an older one, the false failed tick on media-not-ready sends is gone, session expiry is explained with a login banner instead of a silent bounce, chat history pagination no longer duplicates or skips pages, gagachat://today resolves to the home tab, and accessibility improvements including a 48 dp retry target and an announced queued state. Same production certificate as 2.9.1.",
   "channels": {
     "apk": {
-      "versionCode": 83,
-      "url": "https://github.com/omarouma/GaGa/releases/download/android-2.9.1-build83/GaGa-2.9.1-release.apk",
-      "sha256": "10a9fa2b1250b04a97bf14eff1b68d815469883b371a7beac6eb257a3d291e2b",
+      "versionCode": 85,
+      "url": "https://github.com/omarouma/GaGa/releases/download/android-2.9.2-build85/GaGa-2.9.2-release.apk",
+      "sha256": "60c620403b24476ffe6441cfbd564080660b499b8605cfae5fd6cba710bd68b0",
       "signingCertSha256": "c8c02d08fb92a228eabd06c7a08651a0119e696ed50d97a4f914a709f84a1d91",
-      "sizeBytes": 52054259
+      "sizeBytes": 52070651
     },
     "play": {
       "versionCode": 0,
@@ -21,10 +21,10 @@
   },
   "artifacts": {
     "aab": {
-      "versionCode": 83,
-      "url": "https://github.com/omarouma/GaGa/releases/download/bundle-2.9.1-build83/GaGa-2.9.1-release.aab",
-      "sha256": "0519fa6ce7573213c60cafda1ada612ef0192c001e015875fd3a4c50d5e24128",
-      "sizeBytes": 39927961
+      "versionCode": 85,
+      "url": "https://github.com/omarouma/GaGa/releases/download/bundle-2.9.2-build85/GaGa-2.9.2-release.aab",
+      "sha256": "41ed32180b420bea709c976e754a1a72bf085a3f0534ef90d7b06250bab3ad21",
+      "sizeBytes": 39967377
     }
   }
 }
