@@ -1,7 +1,7 @@
 # GaGa 2.9.2 — release notes
 
 **Baseline:** `main@4d4595b9` (2.9.1 / versionCode 83 plus the review pass)
-**Release:** `2.9.2` / versionCode **84**
+**Release:** `2.9.2` / versionCode **85**
 **Package:** `gagachat.app`
 **Signing identity:** unchanged — alias `gaga-release`, certificate
 `c8c02d08fb92a228eabd06c7a08651a0119e696ed50d97a4f914a709f84a1d91`
