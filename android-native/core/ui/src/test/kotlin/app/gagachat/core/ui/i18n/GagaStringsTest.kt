@@ -99,12 +99,12 @@ class GagaStringsTest {
         assertThat(allLanguages.getValue(GagaLanguages.CHINESE).profileWalletTitle)
             .isEqualTo("GaGa 钱包")
         allLanguages.values.forEach { strings ->
-            assertThat(strings.profileWalletSubtitle).isNotBlank()
-            assertThat(strings.profileWalletAction).isNotBlank()
-            assertThat(strings.profileWalletActionDescription).isNotBlank()
-            assertThat(strings.inboxTitle).isNotBlank()
-            assertThat(strings.securityHubHeroTitle).isNotBlank()
-            assertThat(strings.securityHubHeroSubtitle).isNotBlank()
+            assertThat(strings.profileWalletSubtitle.isNotBlank()).isTrue()
+            assertThat(strings.profileWalletAction.isNotBlank()).isTrue()
+            assertThat(strings.profileWalletActionDescription.isNotBlank()).isTrue()
+            assertThat(strings.inboxTitle.isNotBlank()).isTrue()
+            assertThat(strings.securityHubHeroTitle.isNotBlank()).isTrue()
+            assertThat(strings.securityHubHeroSubtitle.isNotBlank()).isTrue()
         }
     }
 }
