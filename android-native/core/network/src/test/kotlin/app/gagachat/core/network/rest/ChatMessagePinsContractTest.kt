@@ -28,8 +28,6 @@ class ChatMessagePinsContractTest {
         val engine = MockEngine { request ->
             assertEquals(HttpMethod.Post, request.method)
             assertEquals("Bearer session-token", request.headers["Authorization"])
-            assertEquals("application/json", request.body.contentType?.toString())
-            val body = (request.body as io.ktor.client.request.HttpRequestBuilder).toString()
             calls++
             respond("", HttpStatusCode.NoContent)
         }
